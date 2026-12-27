@@ -8,7 +8,7 @@ Only directives actually used in checked-in example rule files are listed. They 
 
 | Option | Layer | Type | Required | Default | Context | Short description |
 | --- | --- | --- | --- | --- | --- | --- |
-| [`IncludeOptional`](#includeoptional) | ModSecurity Engine | ModSecurity engine directive | no | No default is inferred from examples. | Loaded ModSecurity configuration/rule file | Loads optional engine configuration/rules if present. |
+| [`Include`](#include) | ModSecurity Engine | ModSecurity engine directive | no | No default is inferred from examples. | Loaded ModSecurity configuration/rule file | Loads required engine configuration/rules. CRS remains opt-in in the examples: install the reviewed files, then uncomment both Include lines. Missing selected files fail configuration loading. |
 | [`SecAuditEngine`](#secauditengine) | ModSecurity Engine | ModSecurity engine directive | no | No default is inferred from examples. | Loaded ModSecurity configuration/rule file | Enables the selected audit-log policy. |
 | [`SecAuditLog`](#secauditlog) | ModSecurity Engine | ModSecurity engine directive | no | No default is inferred from examples. | Loaded ModSecurity configuration/rule file | Sets the engine audit-log path. |
 | [`SecAuditLogParts`](#secauditlogparts) | ModSecurity Engine | ModSecurity engine directive | no | No default is inferred from examples. | Loaded ModSecurity configuration/rule file | Selects audit-log parts. |
@@ -37,17 +37,17 @@ After response commit a connector cannot reliably replace the visible status lin
 
 ## Option details
 
-<a id="includeoptional"></a>
-## `IncludeOptional`
+<a id="include"></a>
+## `Include`
 
 ### Short description
 
-Loads optional engine configuration/rules if present.
+Loads required engine configuration/rules. CRS remains opt-in in the examples: install the reviewed files, then uncomment both Include lines. Missing selected files fail configuration loading.
 
 ### Syntax
 
 ```text
-IncludeOptional <path-or-glob>
+Include <path-or-glob>
 ```
 
 ### Valid contexts
@@ -76,7 +76,7 @@ Merge: Engine-specific; include order and rule configuration determine effective
 
 See directive runtime effect.
 
-Loads optional engine configuration/rules if present.
+Loads required engine configuration/rules. CRS remains opt-in in the examples: install the reviewed files, then uncomment both Include lines. Missing selected files fail configuration loading.
 
 ### Validation and errors
 

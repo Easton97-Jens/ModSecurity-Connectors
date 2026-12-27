@@ -481,6 +481,11 @@ Der [Rückhalt](../../docs/phase4-mode-budget.de.md#rückhalt-der-antwort) kopie
 Proxy-Puffer inzwischen wiederverwenden kann. `modsecurity_phase4_streaming_only on`
 schaltet ihn für eine Location ab.
 
+Jeder Modus schreibt eine Phase-4-Regelentscheidung in `modsecurity_phase4_log`,
+wenn es gesetzt ist. In `off` schneidet der native Fehlerpfad eine bereits
+committete Response weiterhin ab; das Log nennt dann die Regel vor dem Ereignis
+`invalid_engine_response`.
+
 `off` deaktiviert weder ModSecurity noch dessen konfigurierte Phase-4-Inspection.
 `SecResponseBodyAccess`, `SecResponseBodyMimeType`, `SecResponseBodyMimeTypesClear`
 und die eigenen Body-Limit-Einstellungen der Bibliothek gelten weiterhin.

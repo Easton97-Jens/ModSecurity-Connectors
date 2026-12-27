@@ -452,6 +452,10 @@ The [response hold](../../docs/phase4-mode-budget.md#response-hold) copies the w
 proxy buffers meanwhile. `modsecurity_phase4_streaming_only on` disables it for a
 location.
 
+Every mode writes a Phase-4 rule decision to `modsecurity_phase4_log` when it
+is set. In `off`, a committed response is still cut off by the native error
+path; the log then names the rule before the `invalid_engine_response` event.
+
 `off` does not disable ModSecurity or its configured Phase-4 inspection.
 `SecResponseBodyAccess`, `SecResponseBodyMimeType`, `SecResponseBodyMimeTypesClear`,
 and the library's own body-limit settings still apply. This is not a claim that

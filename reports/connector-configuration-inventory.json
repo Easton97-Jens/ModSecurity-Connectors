@@ -1050,7 +1050,7 @@
     },
     {
       "connector": "engine",
-      "name": "IncludeOptional",
+      "name": "Include",
       "configuration_layer": "modsecurity_engine",
       "source_file": "examples/apache/rules/p1-p4-safe.conf",
       "source_symbol": "used engine directive in checked-in rule examples",
@@ -1058,7 +1058,7 @@
       "selected_integration_mode": "libmodsecurity-engine",
       "documented_in": "examples/common/modsecurity-directives.md",
       "german_documented_in": "examples/common/modsecurity-directives.de.md",
-      "syntax": "IncludeOptional <path-or-glob>",
+      "syntax": "Include <path-or-glob>",
       "value_type": "ModSecurity engine directive",
       "allowed_values": "path or glob",
       "default": "No default is inferred from examples.",
@@ -1070,12 +1070,12 @@
       "validation": "The host/libmodsecurity rejects invalid engine syntax when loading the rule file.",
       "phase_relevance": "See directive runtime effect.",
       "security_relevance": "Engine policy can inspect, log, detect, or disrupt traffic; protect rule and audit-log paths.",
-      "runtime_effect": "Loads optional engine configuration/rules if present.",
+      "runtime_effect": "Loads required engine configuration/rules. CRS remains opt-in in the examples: install the reviewed files, then uncomment both Include lines. Missing selected files fail configuration loading.",
       "example_file": "examples/apache/rules/p1-p4-safe.conf",
       "example_value": "",
       "compatibility_only": false,
       "deprecated": false,
-      "description": "Loads optional engine configuration/rules if present."
+      "description": "Loads required engine configuration/rules. CRS remains opt-in in the examples: install the reviewed files, then uncomment both Include lines. Missing selected files fail configuration loading."
     },
     {
       "connector": "engine",
@@ -7885,12 +7885,12 @@
       "validation": "ngx_conf_set_rules_file calls msc_rules_add_file while nginx -t/configuration loading runs. A missing, unreadable, or syntactically invalid top-level rule file (including an engine Include failure) returns the loader error and rejects the NGINX configuration.",
       "phase_relevance": "P1 controls integration; rules and P4 controls affect the stated phase only.",
       "security_relevance": "Keep the file, its parent directories, and any engine-included files non-writable by untrusted identities. Prefer an absolute path so a changed working directory cannot select unintended policy.",
-      "runtime_effect": "During NGINX configuration loading, ngx_conf_set_rules_file passes the supplied path to libmodsecurity's msc_rules_add_file. The NGINX setter neither canonicalizes nor requires an absolute path; use an absolute path to avoid a process-working-directory dependency. A missing, unreadable, or invalid top-level rule file returns the libmodsecurity loader error and fails the configuration check/reload. Include and IncludeOptional inside that file are then interpreted by libmodsecurity, not expanded by the NGINX parser. Unlike modsecurity_rules, which sends one inline configuration string to msc_rules_add, this directive sends a file path to msc_rules_add_file; both contribute to the configured rule set and its normal parent/child merge.",
+      "runtime_effect": "During NGINX configuration loading, ngx_conf_set_rules_file passes the supplied path to libmodsecurity's msc_rules_add_file. The NGINX setter neither canonicalizes nor requires an absolute path; use an absolute path to avoid a process-working-directory dependency. A missing, unreadable, or invalid top-level rule file returns the libmodsecurity loader error and fails the configuration check/reload. Include directives inside that file are interpreted by libmodsecurity, not expanded by the NGINX parser. IncludeOptional is not supported by the selected libmodsecurity versions. Unlike modsecurity_rules, which sends one inline configuration string to msc_rules_add, this directive sends a file path to msc_rules_add_file; both contribute to the configured rule set and its normal parent/child merge.",
       "example_file": "examples/nginx/off/nginx.conf",
       "example_value": "",
       "compatibility_only": false,
       "deprecated": false,
-      "description": "During NGINX configuration loading, ngx_conf_set_rules_file passes the supplied path to libmodsecurity's msc_rules_add_file. The NGINX setter neither canonicalizes nor requires an absolute path; use an absolute path to avoid a process-working-directory dependency. A missing, unreadable, or invalid top-level rule file returns the libmodsecurity loader error and fails the configuration check/reload. Include and IncludeOptional inside that file are then interpreted by libmodsecurity, not expanded by the NGINX parser. Unlike modsecurity_rules, which sends one inline configuration string to msc_rules_add, this directive sends a file path to msc_rules_add_file; both contribute to the configured rule set and its normal parent/child merge."
+      "description": "During NGINX configuration loading, ngx_conf_set_rules_file passes the supplied path to libmodsecurity's msc_rules_add_file. The NGINX setter neither canonicalizes nor requires an absolute path; use an absolute path to avoid a process-working-directory dependency. A missing, unreadable, or invalid top-level rule file returns the libmodsecurity loader error and fails the configuration check/reload. Include directives inside that file are interpreted by libmodsecurity, not expanded by the NGINX parser. IncludeOptional is not supported by the selected libmodsecurity versions. Unlike modsecurity_rules, which sends one inline configuration string to msc_rules_add, this directive sends a file path to msc_rules_add_file; both contribute to the configured rule set and its normal parent/child merge."
     },
     {
       "connector": "nginx",

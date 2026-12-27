@@ -2,6 +2,16 @@
 
 **Sprache:** [English](envoy.md) | Deutsch
 
+## Aktueller Stand — 15.12.2026
+
+🟡 **Gelb:** Der gepinnte HTTP/1.1-Basishostlauf vom 15.12.2026
+bestand 2/2 ausgewählte Fälle. Ein getrennter echter HTTP/2-Hostlauf bestand 7/7 Fälle. Der Produktfix in PR #573 bestand auf seinem eigenen Commit einen ausgewählten CRS-Fall; dieser Fix gehört nicht zu diesem PR. Der zentrale
+[Readiness-Bericht](../../reports/current/readiness.de.md) bleibt offen, weil
+kein Sechs-Connector-Kernlauf bestand. Der [ausführliche Testbericht](../../reports/testing/2026-12-15-envoy-ext-proc-test-results.de.md)
+nennt ausgeführte Zahlen und Grenzen. Vollständige Chunked-Phase-2-
+Backendbelege für alle Routen und die Inspektion komprimierter Antworten
+bleiben offen.
+
 ## Hier beginnen
 
 Envoy besitzt zwei logische Profile. `envoy-ext-proc` ist die direkte
@@ -93,14 +103,18 @@ ein vorhandenes `path_prefix: /auth` entfernen. Envoys `allowed_headers`
 regelt die Sichtbarkeit der Header separat.
 
 **ModSecurity prüft nur die Header, die Envoy an diesen Dienst weiterreicht.**
-Die mitgelieferten `ext_authz`-Beispiele reichen nur wenige weiter. Regeln für
-andere Header, zum Beispiel `User-Agent`, `Cookie` oder eigene Header, greifen
-dann nie, und es erscheint keine Fehlermeldung. Das betrifft auch viele
-CRS-Regeln. Wer sich auf solche Regeln verlässt, muss vorher jeden benötigten
-Header in `allowed_headers` aufnehmen und jede Header-Regel mit einer
-Testanfrage prüfen. Weitergereichte Cookies und Anmeldedaten erreichen den
-Autorisierungsdienst, deshalb muss er auf Loopback bleiben. Die Route `ext_proc`
-sieht alle Request-Header.
+Die mitgelieferten `ext_authz`-Beispiele reichen mit einem Muster in
+`allowed_headers` alle weiter. Wer das Muster enger fasst, muss wissen: Regeln für
+die fehlenden Header, zum Beispiel `User-Agent` oder `Cookie`, greifen dann nie, und
+es erscheint keine Fehlermeldung. Das betrifft auch viele CRS-Regeln.
+Weitergereichte Cookies und Anmeldedaten erreichen den Autorisierungsdienst,
+deshalb muss er auf Loopback bleiben. Die Route `ext_proc` sieht alle
+Request-Header.
+
+`ext_authz` ist eine eingeschränkte Variante. Sie unterstützt kein Strict, prüft
+Request-Bodys nur bis `max_request_bytes` und braucht für die Phasen 3 und 4 einen
+zweiten Dienst. Soll sich Envoy wie die anderen Connectoren verhalten, `ext_proc`
+verwenden.
 
 Das <code>ext_authz</code>-Request-Protokoll transportiert keinen Response-
 Stream. Für den gemeinsamen Vertrag übergibt es deshalb die lebende

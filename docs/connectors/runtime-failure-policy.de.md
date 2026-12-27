@@ -68,6 +68,25 @@ Zustand zu zerstören.
 `NOT_EXECUTED` macht keinen Erfolgsclaim. `NOT_APPLICABLE` bezeichnet einen
 Vektor, den die betreffende Protokollroute nicht besitzt.
 
+### Vorübergehender Ressourcenmangel
+
+Der HAProxy-SPOP-Agent, die Traefik-Engine, der gemeinsame
+Autorisierungsdienst und der lighttpd-Stock-Sidecar behalten ihren Listener,
+wenn `accept` einen vorübergehenden Fehler meldet. Nach `EMFILE`, `ENFILE`,
+`ENOBUFS` oder `ENOMEM` warten sie 100 ms und versuchen es erneut. Sie
+schreiben eine Logzeile zu Beginn eines Mangels und etwa alle fünf Sekunden
+eine weitere, solange er anhält. SPOP-Agent und Traefik-Engine behandeln einen
+fehlgeschlagenen Worker-Start genauso und schließen nur diese Verbindung. Ein
+dauerhafter Listener-Fehler beendet den Dienst weiterhin.
+
+### Transaktions-IDs aus einer Anfrage
+
+Die Common-Runtime übernimmt eine Transaktions-ID vom Host oder aus dem Header
+`transaction_id_header` nur, wenn sie aus ASCII-Buchstaben, Ziffern und den
+Zeichen `.`, `_`, `-`, `:`, `+` und `=` besteht. Bei jedem anderen Wert nutzt
+die Transaktion eine erzeugte ID. Die Anfrage wird in beiden Fällen geprüft.
+Eine ungültige `transaction_id` in der Konfiguration bleibt ein Fehler.
+
 ## Connector-spezifische Policy und Evidence
 
 Die folgenden Tabellen wiederholen die 17 Vektoren je Connector. Die
@@ -126,8 +145,8 @@ Das beobachtete Apache-`502` ist nur diagnostische Evidence für den erwarteten
 Proxy-Fehlermodus. Es ist kein V7-Abnahmeresultat: Die Follow-up-Fixture war
 ungültig und die aktuelle Sandbox kann die zwei verbliebenen Listener nicht
 sicher zuordnen oder bereinigen. Frühere isolierte Allow/Block-Fälle ersetzen
-diese V7-spezifische Cleanup-Lücke nicht; sie wird als `FND-HOST-0007`
-verfolgt.
+diese V7-spezifische Cleanup-Lücke nicht; sichere Listener-Zuordnung und
+Bereinigung bleiben offen.
 
 ### NGINX
 
@@ -482,7 +501,7 @@ Client-EOF, gefolgt von Restart-Controls `200 -> 403 -> 200`. Dies sind
 begrenzte Host-/Transport-Beobachtungen; sie heben V12--V15 oder die vollständige
 17-Vektor-Abnahme nicht hoch. Die PIDFD-/Session-/Port-/UDS-Receipts bestanden
 für den ersten und den Ersatz-Host. Die älteren fünfsekündigen Timeout-Receipts
-bleiben als historische FND-PARENT-0311-Evidence erhalten und werden nicht
+bleiben als historische Closure-Diagnose-Evidence erhalten und werden nicht
 still umgeschrieben.
 
 ### lighttpd Patched
@@ -495,11 +514,11 @@ still umgeschrieben.
 | V4 | I | NOT_EXECUTED: ungültiges Engine-Ergebnis |
 | V5 | I | NOT_EXECUTED: unvollständiges Engine-Ergebnis |
 | V6 | P | SELF_TEST_PASS: 27/64 benigne und P2-Marker-TCP-RST-Fälle lassen den Host am Leben und ein frisches Follow-up liefert `200` |
-| V7 | P | NOT_EXECUTED: kontrollierter Upstream-Receipt zeichnete 5/64 Byte und danach fünfsekündigen Frontend-Timeout auf, nicht EOF/definierten Fehler oder unmittelbares Cleanup vor Host-Stop; FND-PARENT-0311 |
+| V7 | P | NOT_EXECUTED: kontrollierter Upstream-Receipt zeichnete 5/64 Byte und danach fünfsekündigen Frontend-Timeout auf, nicht EOF/definierten Fehler oder unmittelbares Cleanup vor Host-Stop; Upstream-/Frontend-Abschluss bleibt unbelegt |
 | V8 | P | NOT_APPLICABLE: kein Agent-Handshake |
 | V9 | P | SELF_TEST_PASS: TCP-RST während Request-Verarbeitung bleibt enthalten; normale und ASan/UBSan-Hosts haben keinen Abort/keine Sanitizer-Diagnostik |
 | V10 | I | SELF_TEST_PASS: vorzeitiger Request-Body-TCP-RST erzeugt keinen synthetischen P2-Abbruch; unabhängiges Follow-up liefert `200` |
-| V11 | P | NOT_EXECUTED: partieller Response-Receipt belegt nicht, dass der Frontend-Stream vor Host-Stop abschloss oder transaktionslokalen Zustand freigab; FND-PARENT-0311 |
+| V11 | P | NOT_EXECUTED: partieller Response-Receipt belegt nicht, dass der Frontend-Stream vor Host-Stop abschloss oder transaktionslokalen Zustand freigab; Upstream-/Frontend-Abschluss bleibt unbelegt |
 | V12 | C | NOT_EXECUTED: Live-Host-Terminierung |
 | V13 | C | NOT_EXECUTED: Live-Modul-Terminierung |
 | V14 | L | NOT_EXECUTED: paralleler Host-Run |
@@ -521,8 +540,8 @@ nachfolgendes legitimes Block-Event auf. Es beobachtete vor dem kontrollierten
 Host-Stop weder Frontend-EOF/definierten Fehler noch ein separates Connector-
 `peer_error`-Event oder unmittelbares Stream-/FD-/Transaktions-Cleanup. Seine
 partielle Response, späteren Controls und Post-Stop-Cleanup sind keine V7/V11-
-Hochstufungs-Evidence; FND-PARENT-0311 verfolgt den erforderlichen rohen
-Upstream-/Frontend-Closure-Harness.
+Hochstufungs-Evidence. Der erforderliche rohe Upstream-/Frontend-Closure-
+Harness bleibt offen.
 
 ## Grenze der Konfigurationsdokumentation
 

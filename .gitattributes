@@ -1,3 +1,8 @@
 # This is a literal release-pinned unified diff.  Its context prefixes and
 # upstream tab indentation are patch data, not whitespace in repository source.
 connectors/lighttpd/patches/*.patch -whitespace
+
+# Inheritance digests bind the policy bytes on every supported checkout host.
+.codex/context/** text eol=lf
+.codex/**/*.toml text eol=lf
+AGENTS.md text eol=lf

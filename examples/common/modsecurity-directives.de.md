@@ -8,7 +8,7 @@ Aufgeführt werden nur Direktiven, die tatsächlich in eingecheckten Beispielreg
 
 | Option | Layer | Type | Required | Default | Context | Short description |
 | --- | --- | --- | --- | --- | --- | --- |
-| [`IncludeOptional`](#includeoptional) | ModSecurity Engine | ModSecurity-Engine-Direktive | nein | Aus den Beispielen wird kein Standardwert abgeleitet. | geladene ModSecurity-Konfigurations-/Regeldatei | Lädt optionale Engine-Konfiguration/Regeln, sofern vorhanden. |
+| [`Include`](#include) | ModSecurity Engine | ModSecurity-Engine-Direktive | nein | Aus den Beispielen wird kein Standardwert abgeleitet. | geladene ModSecurity-Konfigurations-/Regeldatei | Lädt erforderliche Engine-Konfiguration/Regeln. CRS bleibt in den Beispielen optional: geprüfte Dateien installieren und danach beide Include-Zeilen aktivieren. Fehlende ausgewählte Dateien lassen das Konfigurationsladen fehlschlagen. |
 | [`SecAuditEngine`](#secauditengine) | ModSecurity Engine | ModSecurity-Engine-Direktive | nein | Aus den Beispielen wird kein Standardwert abgeleitet. | geladene ModSecurity-Konfigurations-/Regeldatei | Aktiviert die ausgewählte Audit-Log-Policy. |
 | [`SecAuditLog`](#secauditlog) | ModSecurity Engine | ModSecurity-Engine-Direktive | nein | Aus den Beispielen wird kein Standardwert abgeleitet. | geladene ModSecurity-Konfigurations-/Regeldatei | Setzt den Engine-Audit-Log-Pfad. |
 | [`SecAuditLogParts`](#secauditlogparts) | ModSecurity Engine | ModSecurity-Engine-Direktive | nein | Aus den Beispielen wird kein Standardwert abgeleitet. | geladene ModSecurity-Konfigurations-/Regeldatei | Wählt Audit-Log-Teile aus. |
@@ -37,17 +37,17 @@ Nach dem Response-Commit kann ein Connector die sichtbare Statuszeile nicht zuve
 
 ## Optionsdetails
 
-<a id="includeoptional"></a>
-## `IncludeOptional`
+<a id="include"></a>
+## `Include`
 
 ### Kurzbeschreibung
 
-Lädt optionale Engine-Konfiguration/Regeln, sofern vorhanden.
+Lädt erforderliche Engine-Konfiguration/Regeln. CRS bleibt in den Beispielen optional: geprüfte Dateien installieren und danach beide Include-Zeilen aktivieren. Fehlende ausgewählte Dateien lassen das Konfigurationsladen fehlschlagen.
 
 ### Syntax
 
 ```text
-IncludeOptional <path-or-glob>
+Include <path-or-glob>
 ```
 
 ### Gültige Kontexte
@@ -76,7 +76,7 @@ Zusammenführung: Engine-spezifisch; Include-Reihenfolge und Regelkonfiguration 
 
 P1–P4-Relevanz: Siehe Laufzeitwirkung der Direktive.
 
-Lädt optionale Engine-Konfiguration/Regeln, sofern vorhanden.
+Lädt erforderliche Engine-Konfiguration/Regeln. CRS bleibt in den Beispielen optional: geprüfte Dateien installieren und danach beide Include-Zeilen aktivieren. Fehlende ausgewählte Dateien lassen das Konfigurationsladen fehlschlagen.
 
 ### Validierung und Fehler
 

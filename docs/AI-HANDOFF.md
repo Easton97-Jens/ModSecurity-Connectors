@@ -2,100 +2,28 @@
 
 **Language:** English | [Deutsch](AI-HANDOFF.de.md)
 
-## Snapshot and goal
+## Current task and scope
 
-Snapshot **2026-11-28 UTC** (Claude Code). Goal: take over upstream
-ModSecurity-nginx #410 (`satisfy any`), the #411 request-body post-handler
-context check, and the open upstream PRs #421 (chunked/`Connection` headers
-seen by the rules) and #423 (absolute `Location` seen by the rules) into the
-Parent NGINX connector, and apply them to every other connector where the
-same defect exists. Parent branch: `claude/nginx-upstream-sync-20261128`;
-base `48c4672dc07458411288570515bb8357f1e9e581`. Delivery target: a Draft PR
-from this branch on `Easton97-Jens/ModSecurity-conector`; read back its
-current head, CI and Sonar state before continuing. No merge is authorized.
+Snapshot: 2026-12-27. Execute the user's complete connector-development assignment and remove branch-local command-proxy and named analysis-service instructions. The overall assignment remains **IN PROGRESS**.
 
-The previous MRTS → Framework → Parent pin chain is complete: Parent #460
-(`d21e34eb`) integrated Framework `b4d619127a3fbd2a4074998e874c592d693413b9`.
-Its details remain in the
-[2026-11-22 Change Record (historical)](https://github.com/Easton97-Jens/ModSecurity-conector/blob/0c8252d118b40afe680eab7f5cc88913568b8ba7/reports/audits/change-records/CR-20261122-reviewed-mrts-pin-chain.md).
+Parent branch: `ModSecurity-conectoren`, base `10aa688637ee15303e01e1c5cb53b003a8a153b2`. Framework branch: `master2`, base `2b9929b561e203a6cb82c7efed47536e565e8bf3`. Preserve other work in both checkouts. No push, merge, release or production deployment is authorized.
 
-## Relevant components and completed work
+## Implemented and verified
 
-- `connectors/nginx/src/ngx_http_modsecurity_access.c`:
-  `ngx_http_modsecurity_access_result()` finalizes access-phase interventions
-  under `satisfy any`, keeps returning the status under `satisfy all`, and
-  reports `NGX_OK` as `NGX_DECLINED`; `ngx_http_modsecurity_request_read()`
-  handles a missing context.
-- `connectors/nginx/src/ngx_http_modsecurity_header_filter.c`:
-  `ngx_http_modsecurity_chunked_outcome()` (#421) and
-  `ngx_http_modsecurity_location()` (#423).
-- Provenance in `connectors/nginx/SOURCE_MAP.json` and the EN/DE origin map
-  and README; facts, commands and runtime results in
-  [CR-20261128-nginx-upstream-access-and-response-headers](../reports/audits/change-records/CR-20261128-nginx-upstream-access-and-response-headers.md).
+- Removed the branch-local service policy, its routing/catalog/inheritance entries and command-rewriting hook. Independent CI checks remain applicable.
+- Limited the structure validator to active control-plane inputs. Three regression methods pass; the archive/product-document regression failed before the fix.
+- Enforced LF policy bytes and refreshed reviewed inheritance digests. Parent structure, Parent inheritance and the separate Framework inheritance check pass.
+- Seven native Common/connector test programs pass in optimized and ASan/UBSan builds against libModSecurity 3.0.18: 14 successful executions. These are native unit results, not host acceptance.
+- The Common benchmark and TSan harness pass for 1-16 threads, including event-chain validation. The optimized 16-thread round measured 9187.5 transactions/s; this is a Common measurement, not HTTP throughput.
 
-Cross-connector review: Apache (phase 1 in `post_read_request`, phase 2 in
-`fixups`), HAProxy (HTX `http_reply_and_close()`, SPOE by operator rule
-order), Envoy, Traefik and lighttpd have no equivalent defect, so no other
-connector source changed.
+## Work state and evidence
 
-## Changes selected for the PR
+The local execution plan is `.codex/plans/20261227-connectors.md`. The local TODO inventory is `.codex/plans/20261227-todo-inventory.json`: 273 source checkbox entries, 103 open. Historical checked entries have not been reverified. See [the Change Record](../reports/audits/change-records/CR-20261227-autonomous-connector-start.md).
 
-The two NGINX source files, `SOURCE_MAP.json`, the EN/DE origin map and
-README, the EN/DE Change Record and this handoff pair. No Framework, MRTS,
-gitlink, workflow or Common change.
+Isolated server work is under `/var/tmp/codex/ModSecurity-conector/runs/master-master-20261227-01a2b82e`. Preserve private logs and task-owned source snapshots. Framework changes and their evidence are recorded separately. Parent gitlink and MRTS remain unchanged.
 
-## Decisions, rejected approaches and open work
+## Remaining acceptance
 
-- The `satisfy any` handling sits at the single handler exit instead of at
-  the five upstream call sites, because the Parent handler funnels all
-  results through `ngx_http_modsecurity_request_result()`.
-- No Framework case was added: the scenarios need host-specific NGINX
-  directives, the I12 path is frozen, and the compact default suite was not
-  expanded. Run-private before/after checks are the evidence.
-- 407 is normalized to 403 by the Common block-status table, and requests
-  without `Host` are rejected by the Common request mapper; both are existing
-  local policy, not changed here.
-- Open: HTTP/3 runtime; a follow-up sync if upstream #421/#423 change before
-  they merge; upstream #414/#416/#417 touch the same resolvers.
+Finish the six-host execution and inspect every result, then continue the per-connector backlog, P1-P4, compatibility, security review, performance, stability and practical documentation checks. Production readiness and final current-head CI acceptance remain unproven. Do not substitute native unit, inventory or static PASS results for those requirements.
 
-## Executed checks and limitations
-
-| Scope | Result and boundary |
-| --- | --- |
-| `SECURITY_TOOLS_AUTO=0 make check-nginx-c-standards` | passed (C17, C23, c2y with `-Wall -Wextra -Werror`) |
-| NGINX 1.31.8 builds via `prepare-nginx-build.sh` | h1 and h1-h2, fix and `origin/master` baseline; pinned libModSecurity v3.0.17 and PCRE2 from the Codex cache |
-| run-private H1 checks (39) | fix 35/39, baseline 20/39; the four deviations are the Common 407 and `Host` policies |
-| run-private H2/TLS checks (8) | fix 8/8, baseline 4/8 |
-| `make check-nginx-common-adoption` | failed with the old pin `b4d6191` (pre-#423 collection contract); passes with Framework `3ee3ac86`, now pinned on `master` by #465 |
-
-HTTP/3, sanitizers, Valgrind, specialist smokes and Framework cases were not
-run. Raw results:
-`$CODEX_RUN_ROOT/nginx-upstream-sync-20261128/` (local run root, not
-committed).
-Documentation and Change Record check results are in the Change Record.
-
-## Repository-derived start, build and test commands
-
-Use current `AGENTS.md`, routed policies, the root `Makefile` and the pinned
-Framework. Relevant checks for this change: `make check-nginx-c-standards`,
-`make check-bilingual-docs`, `make check-doc-links`,
-`ci/tools/new-change-record.py check` and `bypass git diff --check`.
-Local NGINX builds use `modules/ModSecurity-test-Framework/ci/provisioning/prepare-nginx-build.sh`
-with a run-scoped `BUILD_ROOT` and `MSCONNECTOR_COMMON_SRC` set to `common/src`.
-
-## Next steps
-
-1. Done: Framework #189 merged (`3ee3ac86`); the gitlink was updated on
-   Parent `master` by #465 (`update-submodules.yml`, merged as `0c2698a2`),
-   because the local pre-commit hook admits a staged gitlink only with an
-   operator-owned admission. Follow-up for SonarCloud `c:S1659`: Framework
-   #195 (`987cd754`) and Parent pin #466 (`252991a5`) merged; both
-   declarations are split in this branch. The local Sonar integration is
-   suspended at the user's direction (scanner: "Pending workspace limit
-   reached"); commits and pushes run without the local Sonar hook while PR
-   CI secret scanning and SonarCloud stay in force.
-2. Read back the Draft PR head, CI checks, reviews and the Sonar Quality Gate
-   for this branch; remediate only task-owned findings with follow-up commits.
-3. If upstream #421 or #423 change before merging, compare their final heads
-   with `connectors/nginx/SOURCE_MAP.json` and sync again.
-4. Optional: HTTP/3 runtime check with the `h1-h2-h3-quic` profile.
+The requested binding load/stability criteria are versioned in [production acceptance](production-acceptance.md): No CRS 1000 RPS / P95 50 ms / P99 100 ms / 128 in flight / 1 GiB; CRS PL1 300 RPS / P95 100 ms / P99 250 ms / 128 in flight / 2 GiB; 24-hour stability per logical profile at 100 RPS and up to 64 in flight. These HTTP/host targets have not been verified.

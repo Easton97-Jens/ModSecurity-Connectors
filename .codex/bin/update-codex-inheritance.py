@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Update explicitly reviewed V3.2 inheritance digests; dry-run by default.
-Caller must complete selected-file Secrets preflight before invocation.
 Writes require caller-coordinated exclusive ownership of the selected files.
 Input checks are optimistic; atomic replacement is not a kernel compare-and-swap.
 No policy-content, authentication, scanner, hook, trust or Git writes.
@@ -57,7 +56,7 @@ def read_regular(path):
 def git_identity(root, role):
  safe_path(root)
  def query(*args):
-  result = subprocess.run(["rtk", "bypass", "git", "-C", str(root), *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False)
+  result = subprocess.run(["git", "-C", str(root), *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False)
   if result.returncode:
    raise Refused("repository identity cannot be verified")
   return result.stdout.decode("utf-8").strip()

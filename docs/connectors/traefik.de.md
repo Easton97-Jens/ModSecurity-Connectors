@@ -2,6 +2,16 @@
 
 **Sprache:** [English](traefik.md) | Deutsch
 
+## Aktueller Stand — 15.12.2026
+
+🟡 **Gelb:** Der gepinnte HTTP/1.1-Basishostlauf vom 15.12.2026
+bestand 2/2 ausgewählte Fälle. Ein getrennter echter HTTP/2-Hostlauf bestand 8/8 Fälle. Der zentrale
+[Readiness-Bericht](../../reports/current/readiness.de.md) bleibt offen, weil
+kein Sechs-Connector-Kernlauf bestand. Der [ausführliche Testbericht](../../reports/testing/2026-12-15-traefik-native-test-results.de.md)
+nennt ausgeführte Zahlen und Grenzen. Vollständige Chunked-Phase-2-
+Backendbelege für alle Routen und die Inspektion komprimierter Antworten
+bleiben offen.
+
 ## Hier beginnen
 
 Traefik besitzt zwei logische Profile. `traefik-native-uds` ist die direkte
@@ -89,15 +99,18 @@ Nachweis befördert werden.
 ### Request-Header bei forwardAuth
 
 **ModSecurity prüft nur die Header, die Traefik an diesen Dienst weiterreicht.**
-Die mitgelieferten forwardAuth-Beispiele begrenzen sie mit `authRequestHeaders`
-auf `X-Request-Id`, `Content-Type` und `Content-Length`. Regeln für andere
-Header, zum Beispiel `User-Agent`, `Cookie` oder eigene Header, greifen dann nie,
-und es erscheint keine Fehlermeldung. Das betrifft auch viele CRS-Regeln. Wer
-sich auf solche Regeln verlässt, muss vorher jeden benötigten Header in
-`authRequestHeaders` aufnehmen und jede Header-Regel mit einer Testanfrage
-prüfen. Weitergereichte Cookies und Anmeldedaten erreichen den
-Autorisierungsdienst, deshalb muss er auf Loopback bleiben. Die native UDS-Route
-sieht alle Request-Header.
+Die mitgelieferten forwardAuth-Beispiele setzen `authRequestHeaders` nicht, deshalb
+reicht Traefik alle weiter. Wer diese Liste setzt, muss wissen: Regeln für Header,
+die darin fehlen, zum Beispiel `User-Agent` oder `Cookie`, greifen dann nie, und es
+erscheint keine Fehlermeldung. Das betrifft auch viele CRS-Regeln. Weitergereichte
+Cookies und Anmeldedaten erreichen den Autorisierungsdienst, deshalb muss er auf
+Loopback bleiben. Die native UDS-Route sieht alle Request-Header.
+
+`forwardAuth` ist eine eingeschränkte Variante. Sie unterstützt kein Strict, prüft
+Request-Bodys nur bis `maxBodySize` und braucht für die Phasen 3 und 4 das
+Observer-Plugin. Das Plugin prüft unter Linux die Identität des Companion-Prozesses
+und braucht deshalb `useUnsafe: true` in der statischen Konfiguration. Soll sich
+Traefik wie die anderen Connectoren verhalten, die native UDS-Route verwenden.
 
 ## forwardAuth als logischer Response-Companion
 

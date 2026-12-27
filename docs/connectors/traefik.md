@@ -2,6 +2,15 @@
 
 **Language:** English | [Deutsch](traefik.de.md)
 
+## Current status — 2026-12-15
+
+🟡 **Yellow:** The pinned 2026-12-15 HTTP/1.1 basic host run passed 2/2
+selected cases. A separate real HTTP/2 host run passed 8/8 cases. The central
+[readiness report](../../reports/current/readiness.md) remains open because
+neither six-connector core run passed. The [detailed test report](../../reports/testing/2026-12-15-traefik-native-test-results.md)
+lists executed counts and their limits. Complete chunked Phase-2 backend
+receipts across all routes and compressed-response inspection remain open.
+
 ## Start here
 
 Traefik exposes two logical profiles. `traefik-native-uds` is the direct
@@ -83,14 +92,18 @@ visibility; do not promote a forwardAuth request result as native P3/P4 proof.
 ### Request headers with forwardAuth
 
 **ModSecurity checks only the headers that Traefik forwards to this service.**
-The shipped forwardAuth examples limit them with `authRequestHeaders` to
-`X-Request-Id`, `Content-Type`, and `Content-Length`. Rules for other headers,
-for example `User-Agent`, `Cookie`, or your own headers, then never match, and no
-error appears. This also affects many CRS rules. Before you rely on such rules,
-add every header that they need to `authRequestHeaders`, and send one test
-request per header rule. Forwarded cookies and credentials reach the
+The shipped forwardAuth examples do not set `authRequestHeaders`, so Traefik
+forwards all of them. If you set this list, rules for headers that it does not
+name, for example `User-Agent` or `Cookie`, never match, and no error appears. This
+also affects many CRS rules. Forwarded cookies and credentials reach the
 authorization service, so keep it on loopback. The native UDS route sees all
 request headers.
+
+`forwardAuth` is a restricted variant. It does not support Strict, it checks
+request bodies only up to `maxBodySize`, and it needs the observer plugin for
+phases 3 and 4. The plugin checks the identity of the companion process on Linux
+and therefore needs `useUnsafe: true` in the static configuration. Use the native
+UDS route when Traefik must behave like the other connectors.
 
 ## forwardAuth logical response companion
 

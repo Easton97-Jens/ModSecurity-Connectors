@@ -40,6 +40,17 @@ voraus. Remote-Regel-Zugangsdaten und Endpunkte benötigen Betreiberkonfiguratio
 Syntax, Kontexte und Defaults stehen in der generierten
 [Konfigurationsreferenz](configuration-reference.de.md).
 
+## OWASP CRS
+
+Die eingecheckten Regelbeispiele laden ohne CRS. Für CRS die geprüfte
+CRS-Konfiguration und Regeln an den ausgewählten Pfaden installieren und danach
+beide `Include`-Zeilen in der gewählten Regeldatei aktivieren. Vor Start oder
+Reload die vollständige Hostkonfiguration prüfen. Eine ausgewählte fehlende
+Datei muss das Laden fehlschlagen lassen. `IncludeOptional` wird von den
+ausgewählten libModSecurity-Versionen nicht unterstützt. Eine Engine auf `On`
+liefert selbst keine CRS-Regeln; den vorgesehenen Regelsatz vor dem
+Produktionsbetrieb ausdrücklich auswählen und prüfen.
+
 ## Profile
 
 ### DetectionOnly-Profil

@@ -66,6 +66,24 @@ described path and returned success. `SOURCE_VALIDATED` means focused source or
 contract tests passed. `BLOCKED_ENVIRONMENT` means the repository did not have
 the selected host/runtime prerequisite. `NOT_EXECUTED` means no claim is made.
 
+### Temporary resource shortage
+
+The HAProxy SPOP agent, the Traefik engine, the common authorization service
+and the lighttpd Stock sidecar keep their listener when `accept` reports a
+temporary error. After `EMFILE`, `ENFILE`, `ENOBUFS` or `ENOMEM` they wait
+100 ms and try again. They write one log line at the start of a shortage and
+about one every five seconds while it lasts. The SPOP agent and the Traefik
+engine treat a failed worker start the same way and close only that
+connection. A permanent listener error still ends the service.
+
+### Transaction IDs from a request
+
+The Common runtime accepts a transaction ID from the host or from the header
+`transaction_id_header` only when it consists of ASCII letters, digits and the
+characters `.`, `_`, `-`, `:`, `+` and `=`. For any other value the transaction
+uses a generated ID. The request is evaluated in both cases. An invalid
+`transaction_id` in the configuration remains an error.
+
 ## Connector-specific policy and evidence
 
 The following tables deliberately repeat all 17 vectors for each connector.
@@ -120,7 +138,7 @@ The observed Apache `502` is diagnostic evidence for the expected proxy
 failure mode only. It is not a V7 acceptance result: the follow-up fixture was
 invalid, and the current sandbox cannot attribute or clean the two retained
 listeners safely. Earlier isolated Allow/Block cases do not supersede this
-V7-specific cleanup gap; it is tracked as `FND-HOST-0007`.
+V7-specific cleanup gap; safe listener attribution and cleanup remain open.
 
 ### NGINX
 
@@ -464,7 +482,7 @@ EOF followed by restart controls `200 -> 403 -> 200`. These are bounded
 host/transport observations; they do not promote V12--V15 or full 17-vector
 acceptance. The pidfd/session/port/UDS receipts passed for both the first and
 replacement host. The older five-second timeout receipts remain retained as
-historical FND-PARENT-0311 evidence and are not silently rewritten.
+historical closure-diagnostic evidence and are not silently rewritten.
 
 ### lighttpd Patched
 
@@ -476,11 +494,11 @@ historical FND-PARENT-0311 evidence and are not silently rewritten.
 | V4 | I | NOT_EXECUTED: invalid engine result |
 | V5 | I | NOT_EXECUTED: incomplete engine result |
 | V6 | P | SELF_TEST_PASS: 27/64 benign and P2-marker TCP RST cases leave the host alive and a fresh follow-up returns `200` |
-| V7 | P | NOT_EXECUTED: controlled upstream receipt recorded 5/64 bytes followed by a five-second frontend timeout, not EOF/defined error or immediate cleanup before host stop; FND-PARENT-0311 |
+| V7 | P | NOT_EXECUTED: controlled upstream receipt recorded 5/64 bytes followed by a five-second frontend timeout, not EOF/defined error or immediate cleanup before host stop; upstream/frontend closure remains unproven |
 | V8 | P | NOT_APPLICABLE: patched module has no agent handshake |
 | V9 | P | SELF_TEST_PASS: TCP RST during request processing is contained; normal and ASan/UBSan hosts have no abort/sanitizer diagnostic |
 | V10 | I | SELF_TEST_PASS: premature request-body TCP RST emits no synthetic P2 abort; independent follow-up returns `200` |
-| V11 | P | NOT_EXECUTED: partial response receipt does not prove that the frontend stream completed or released transaction-local state before host stop; FND-PARENT-0311 |
+| V11 | P | NOT_EXECUTED: partial response receipt does not prove that the frontend stream completed or released transaction-local state before host stop; upstream/frontend closure remains unproven |
 | V12 | C | NOT_EXECUTED: live patched-host shutdown |
 | V13 | C | NOT_EXECUTED: live module termination |
 | V14 | L | NOT_EXECUTED: parallel host run |
@@ -500,8 +518,8 @@ The narrow patched V7/V11 fixture retained only a subsequent legitimate Block
 event in its JSONL. It did not observe frontend EOF/defined failure, a separate
 connector `peer_error` event, or immediate stream/FD/transaction cleanup
 before the controlled host stop. Its partial response, later controls, and
-post-stop cleanup are not V7/V11 promotion evidence; FND-PARENT-0311 tracks
-the required raw upstream/frontend closure harness.
+post-stop cleanup are not V7/V11 promotion evidence. The required raw
+upstream/frontend closure harness remains open.
 
 ## Configuration-documentation boundary
 

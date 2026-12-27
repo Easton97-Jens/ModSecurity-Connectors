@@ -17,7 +17,7 @@ Before merge, establish for the current head SHA:
 - final diff and PR description are current;
 - required local checks and current-SHA GitHub checks pass;
 - required reviews/conversations are satisfied;
-- applicable SonarQube Cloud Quality Gate passes;
+- applicable CI Quality Gates pass;
 - no actionable task-owned feedback remains;
 - repository protections/rulesets/deployment requirements are satisfied;
 - no task-owned process/subagent remains active;

@@ -36,6 +36,16 @@ validated, unique host-generated value. Read the generated
 [configuration reference](configuration-reference.md) for syntax, defaults,
 and merge behavior.
 
+## OWASP CRS
+
+The checked-in rule examples load without CRS. To enable CRS, install the
+reviewed CRS setup and rules at the selected paths, then uncomment both
+`Include` lines in the selected rule file. Validate the complete configuration
+before starting or reloading the host. A selected missing file must fail loading.
+`IncludeOptional` is not supported by the selected libModSecurity versions.
+An engine set to `On` does not supply CRS rules by itself; select and validate
+the intended ruleset explicitly before production use.
+
 ## Profiles
 
 ### DetectionOnly profile
