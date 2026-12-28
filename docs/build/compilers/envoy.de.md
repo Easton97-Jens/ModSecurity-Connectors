@@ -6,7 +6,7 @@
 
 ## 1. Zweck und ausgewählter Integrationspfad
 
-Dieser Guide beschreibt den manuellen Entwicklungs- und Integrationsbuild für `ext_proc` bei Envoy. Der manuelle Source-Build ist der Hauptpfad; der Repository-Testweg folgt danach als automatisierte Prüfstrecke.
+Dieser Guide beschreibt Hosteinrichtung und den Repository-Integrationsweg für `ext_proc` bei Envoy. Zum Kompilieren eines einzelnen Connectors für den eigenen Proxy ohne internen Builder oder Test-Framework mit [den manuellen Komponenten](../manual-components.de.md) beginnen. Der Repository-Testweg ist eine getrennte automatisierte Prüfstrecke.
 
 ## 2. Komponenten des Builds
 
@@ -123,6 +123,8 @@ test -x "$WORKDIR/envoy"
 Ein vollständiger Bazel-Build ist ressourcenintensiv und absichtlich nicht Teil des Einsteigerwegs. Vor der Nutzung als Host-Override die [offizielle Envoy-Source-Build-Anleitung](https://www.envoyproxy.io/docs/envoy/latest/start/building/local_docker_build.html) für den ausgewählten Release befolgen.
 
 ## 7. Connector bauen und einbinden
+
+Für direkte Compiler-/Linkerbefehle an der eigenen Envoy-Installation die [unabhängige Build-Anleitung](../manual-components.de.md#envoy) verwenden. Dieser Weg benötigt weder internen Builder noch Test-Framework. Die folgenden Befehle sind der alternative Repository-Buildweg und können dessen Helfer aufrufen.
 
 Das repository-eigene ext_proc-Executable ist die aus Source gebaute Komponente. Es linkt die Common-/libmodsecurity-Bridge und ist nicht Teil eines offiziellen Envoy-Binaries. Die erzeugte Hostkonfiguration verwendet `envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor`, einen HTTP/2-gRPC-Cluster und einen Router nach diesem Filter. Den Service in einen externen Root bauen und danach beide Konfigurationen erzeugen.
 

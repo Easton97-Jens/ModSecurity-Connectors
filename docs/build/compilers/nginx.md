@@ -6,7 +6,7 @@
 
 ## 1. Purpose and selected integration path
 
-This guide describes the manual development and integration build for `native-nginx-http-module` on NGINX. The manual source build is the primary path; the repository test path follows it as an automated verification route.
+This guide describes host setup and the repository-managed integration path for `native-nginx-http-module` on NGINX. To compile an individual connector for your own proxy without the internal builder or test Framework, start with [manual components](../manual-components.md). The repository test path is a separate automated verification route.
 
 ## 2. Build components
 
@@ -108,6 +108,8 @@ test -f "$WORKDIR/nginx-$VERSION/configure"
 ### Source build and integrity checks
 
 ## 7. Build and integrate the connector
+
+For direct compiler/linker commands against your own NGINX installation, follow [the independent build instructions](../manual-components.md#nginx). That path uses no internal builder or test Framework. The commands below are the alternative repository-managed path and may invoke its helpers.
 
 Section 6 provided only the NGINX host source. The adapter-owned connector is already in this checkout under `connectors/nginx/`; build it as the selected dynamic NGINX module. The Common and libmodsecurity paths below are explicit so the dynamic module is built from the same repository and engine inputs. `make install` installs the dynamic module at the configured modules path; do not copy it a second time.
 

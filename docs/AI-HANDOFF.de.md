@@ -4,26 +4,54 @@
 
 ## Aktueller Auftrag und Umfang
 
-Stand: 2026-12-27. Den vollständigen Connector-Entwicklungsauftrag umsetzen und die branchlokalen Befehlsproxy- und benannten Analysedienst-Anweisungen entfernen. Der Gesamtauftrag bleibt **IN ARBEIT**.
+Den vollständigen Connector-Entwicklungsauftrag im eigenständigen
+[Connector-Repository](https://github.com/Easton97-Jens/ModSecurity-Connectors)
+und [Test-Framework](https://github.com/Easton97-Jens/ModSecurity-Connector-Tests)
+fortsetzen. Der Gesamtauftrag bleibt **IN ARBEIT**. Andere Arbeiten, den
+vorhandenen Framework-Gitlink und die separate MRTS-Grenze erhalten.
 
-Parent-Branch: `ModSecurity-conectoren`, Basis `10aa688637ee15303e01e1c5cb53b003a8a153b2`. Framework-Branch: `master2`, Basis `2b9929b561e203a6cb82c7efed47536e565e8bf3`. Andere Arbeiten in beiden Checkouts erhalten. Push, Merge, Release oder produktive Bereitstellung sind nicht freigegeben.
+Dokumentationslieferung und Connector-Runtime-Änderungen verwenden getrennte
+Aufgabenbranches. Vor der Fortsetzung eines dieser Arbeitsbereiche die
+tatsächlich ausgewählten Quellrevisionen prüfen.
+[Framework-Draft-PR #2](https://github.com/Easton97-Jens/ModSecurity-Connector-Tests/pull/2)
+nicht mergen. Private Advisories und zugehörige unveröffentlichte Befunde oder
+Korrekturen benötigen vor einer Veröffentlichung die begrenzte Maintainerfreigabe.
 
-## Implementiert und verifiziert
+## Quellen und Dokumentation
 
-- Branchlokale Dienst-Policy samt Routing-, Katalog- und Vererbungseinträgen sowie den Befehlsumschreibungs-Hook entfernt. Unabhängige CI-Prüfungen gelten weiterhin.
-- Strukturvalidator auf aktive Kontrollplan-Eingaben begrenzt. Drei Regressionsmethoden bestehen; die Archiv-/Produktdokument-Regression schlug vor der Korrektur fehl.
-- LF-Policy-Bytes festgelegt und geprüfte Vererbungsdigests aktualisiert. Parent-Struktur, Parent-Vererbung und die separate Framework-Vererbungsprüfung bestehen.
-- Sieben native Common-/Connector-Testprogramme bestehen jeweils optimiert und mit ASan/UBSan gegen libModSecurity 3.0.18: 14 erfolgreiche Ausführungen. Dies sind native Unit-Ergebnisse, keine Host-Abnahme.
-- Common-Benchmark und TSan-Harness bestehen mit 1-16 Threads einschließlich Eventketten-Prüfung. Die optimierte 16-Thread-Runde maß 9187.5 Transaktionen/s; dies ist eine Common-Messung, kein HTTP-Durchsatz.
+Die [README](../README.de.md) erklärt Repository-Zuständigkeiten und Profilauswahl.
+[Manuelle Connector-Builds](build/manual-components.de.md) beschreiben direkte
+Compiler-, Linker- und Upstream-Buildbefehle ohne internen Builder. Vor dem Laden
+Proxyversion, Header, Modul-ABI und libmodsecurity aufeinander abstimmen.
+Englisch und Deutsch gemeinsam pflegen und generierte Guides über ihren Generator
+ändern.
 
-## Arbeitsstand und Nachweise
+Die [Change-Record-Konvention](change-traceability.de.md) und den
+[Record-Index](../reports/audits/change-records/README.de.md) verwenden.
+Messwerte, Logs und Laufartefakte außerhalb der Repositories aufbewahren.
 
-Der lokale Ausführungsplan liegt in `.codex/plans/20261227-connectors.md`. Das lokale TODO-Inventar liegt in `.codex/plans/20261227-todo-inventory.json`: 273 Checkbox-Einträge aus den Quellen, davon 103 offen. Historisch abgehakte Einträge wurden nicht erneut verifiziert. Siehe [Change Record](../reports/audits/change-records/CR-20261227-autonomous-connector-start.de.md).
+## Verbleibende Arbeit
 
-Isolierte Serverarbeiten liegen unter `/var/tmp/codex/ModSecurity-conector/runs/master-master-20261227-01a2b82e`. Vertrauliche Logs und aufgabeneigene Quellstände erhalten. Framework-Änderungen und deren Nachweise sind separat dokumentiert. Parent-Gitlink und MRTS bleiben unverändert.
+Die native Sonar-Migration mit echten Compile-Eingaben und den passenden
+Analysen des jeweiligen aktuellen Heads fortsetzen. Die Phase-4-Migration
+abschließen: Safe protokolliert gültige Phase-4-Regelinterventionen nur;
+Strict blockiert und schließt die betroffene HTTP/1.1-Verbindung beziehungsweise
+bricht nur den betroffenen HTTP/2- oder HTTP/3-Stream ab. Echte Engine-Fehler und
+Engine-eigene Limits behalten ihre Fehlerbehandlung. Dies sind Migrationsvorgaben,
+keine Erklärung, dass alle Hosts sie bereits implementieren oder qualifizieren.
 
-## Verbleibende Abnahme
+Die Arbeiten am Envoy-Response-Observer und an großen HAProxy-Requests fortsetzen.
+Phase 2 muss vor der Upstream-Freigabe abgeschlossen sein; ein Host-Kanalpuffer
+ist kein Engine-Limit für Request-Bodys. Backlog je Connector, Kompatibilität,
+Security-Review, Stabilität und praktische Konfigurationsprüfungen im aktiven
+Arbeitsplan weiterführen.
 
-Sechs-Host-Ausführung abschließen und jedes Ergebnis prüfen; anschließend den Backlog je Connector, P1-P4, Kompatibilität, Security-Review, Performance, Stabilität und praktische Dokumentationsprüfungen fortsetzen. Produktionsreife und finale CI-Abnahme des aktuellen Heads sind nicht nachgewiesen. Native Unit-, Inventar- oder statische PASS-Ergebnisse erfüllen diese Anforderungen nicht stellvertretend.
+## Abnahme und Nachweisgrenze
 
-Die angeforderten verbindlichen Last-/Stabilitätskriterien stehen versioniert in der [Produktionsabnahme](production-acceptance.de.md): ohne CRS 1000 RPS / P95 50 ms / P99 100 ms / 128 gleichzeitig / 1 GiB; CRS PL1 300 RPS / P95 100 ms / P99 250 ms / 128 gleichzeitig / 2 GiB; 24-Stunden-Stabilität je logischem Profil bei 100 RPS und höchstens 64 gleichzeitig. Diese HTTP-/Hostziele sind nicht verifiziert.
+[ADR-006](decisions/ADR-006-production-readiness-criteria.de.md) definiert die
+Kriterien für Produktionsreife. [Tests und Nachweise](testing-and-evidence.de.md)
+beschreibt die Validierungsebenen. Build, Konfigurationsladen, Inventar und
+Scannerergebnisse belegen keine Host-Abnahme, Protokollabdeckung oder
+Produktionsreife. Revisionsbezogene Validierung außerhalb des Quellbaums
+aufbewahren und jeden ausgewählten Host samt Profil prüfen, bevor eine
+Fähigkeit hochgestuft wird.

@@ -6,7 +6,7 @@
 
 ## 1. Purpose and selected integration path
 
-This guide describes the manual development and integration build for `native-httpd-module` on Apache HTTP Server. The manual source build is the primary path; the repository test path follows it as an automated verification route.
+This guide describes host setup and the repository-managed integration path for `native-httpd-module` on Apache HTTP Server. To compile an individual connector for your own proxy without the internal builder or test Framework, start with [manual components](../manual-components.md). The repository test path is a separate automated verification route.
 
 ## 2. Build components
 
@@ -165,6 +165,8 @@ test -x "$INSTALL_DIR/bin/apxs"
 ```
 
 ## 7. Build and integrate the connector
+
+For direct compiler/linker commands against your own Apache HTTP Server installation, follow [the independent build instructions](../manual-components.md#apache). That path uses no internal builder or test Framework. The commands below are the alternative repository-managed path and may invoke its helpers.
 
 The adapter used in this guide is under [connectors/apache](../../../connectors/apache/README.md). Its productive module code is under [connectors/apache/src](../../../connectors/apache/src/). Use the APXS checked in Section 6; the package path normally exposes apxs, while the optional source-host assignment below selects the matching private APXS explicitly. The supported materialization step keeps generated Autotools templates in an external worktree while preserving connectors/apache/ as the adapter source of record.
 

@@ -6,7 +6,7 @@
 
 ## 1. Zweck und ausgewählter Integrationspfad
 
-Dieser Guide beschreibt den manuellen Entwicklungs- und Integrationsbuild für `native-middleware` bei Traefik. Der manuelle Source-Build ist der Hauptpfad; der Repository-Testweg folgt danach als automatisierte Prüfstrecke.
+Dieser Guide beschreibt Hosteinrichtung und den Repository-Integrationsweg für `native-middleware` bei Traefik. Zum Kompilieren eines einzelnen Connectors für den eigenen Proxy ohne internen Builder oder Test-Framework mit [den manuellen Komponenten](../manual-components.de.md) beginnen. Der Repository-Testweg ist eine getrennte automatisierte Prüfstrecke.
 
 ## 2. Komponenten des Builds
 
@@ -149,6 +149,8 @@ export TRAEFIK_BIN="$WORKDIR/traefik-source/dist/traefik"
 ```
 
 ## 7. Connector bauen und einbinden
+
+Für direkte Compiler-/Linkerbefehle an der eigenen Traefik-Installation die [unabhängige Build-Anleitung](../manual-components.de.md#traefik) verwenden. Dieser Weg benötigt weder internen Builder noch Test-Framework. Die folgenden Befehle sind der alternative Repository-Buildweg und können dessen Helfer aufrufen.
 
 Ein Standard-Traefik-Binary enthält weder die native ModSecurity-Middleware noch den persistenten Engine-Service. Abschnitt 7 kompiliert und testet das repository-eigene Go-Middleware-Paket und baut danach den C/C++-Service außerhalb dieses Checkouts; Abschnitt 8 stellt die Pluginquelle für den lokalen Lauf bereit. Der Engine-Socket muss für den lokalen Run privat sein und darf nicht als geteilter Systemendpunkt wiederverwendet werden.
 

@@ -3702,10 +3702,17 @@ def apache_connector_build(german: bool) -> str:
 
 def connector_build_section(item: dict[str, str], info: dict[str, object], german: bool) -> str:
     slug = item["slug"]
+    manual = (
+        f"For direct compiler/linker commands against your own {item['name']} installation, follow [the independent build instructions](../manual-components.md#{slug}). That path uses no internal builder or test Framework. The commands below are the alternative repository-managed path and may invoke its helpers.",
+        f"Für direkte Compiler-/Linkerbefehle an der eigenen {item['name_de']}-Installation die [unabhängige Build-Anleitung](../manual-components.de.md#{slug}) verwenden. Dieser Weg benötigt weder internen Builder noch Test-Framework. Die folgenden Befehle sind der alternative Repository-Buildweg und können dessen Helfer aufrufen.",
+    )
+    # The independent guide owns these stable headings in both languages.
+    anchor = {"haproxy": "haproxy-native-htx", "lighttpd": "lighttpd"}.get(slug, slug)
+    prefix = manual_localized(manual, german).replace(f".md#{slug}", f".md#{anchor}") + "\n\n"
     if slug == "nginx":
-        return nginx_connector_build(german)
+        return prefix + nginx_connector_build(german)
     if slug == "apache":
-        return apache_connector_build(german)
+        return prefix + apache_connector_build(german)
     intro = manual_localized(info["connector_intro"], german)
     commands = (
         *connector_context(slug),
@@ -3716,7 +3723,7 @@ def connector_build_section(item: dict[str, str], info: dict[str, object], germa
         "The host path is reintroduced here only so that the connector commands can consume the Section 6 host without rebuilding it.",
         "Der Hostpfad wird hier nur erneut gesetzt, damit die Connectorbefehle den Host aus Abschnitt 6 verwenden können, ohne ihn erneut zu bauen.",
     )
-    return f"{intro}\n\n{manual_localized(handoff, german)}\n\n{shell_groups(commands)}"
+    return prefix + f"{intro}\n\n{manual_localized(handoff, german)}\n\n{shell_groups(commands)}"
 
 
 def nginx_configuration_section(info: dict[str, object], german: bool) -> str:
@@ -3886,8 +3893,8 @@ def source_first_guide(item: dict[str, str], german: bool) -> str:
     info = MANUAL_GUIDES[slug]
     name = item["name_de"] if german else item["name"]
     purpose = (
-        f"This guide describes the manual development and integration build for `{item['profile']}` on {name}. The manual source build is the primary path; the repository test path follows it as an automated verification route.",
-        f"Dieser Guide beschreibt den manuellen Entwicklungs- und Integrationsbuild für `{item['profile']}` bei {name}. Der manuelle Source-Build ist der Hauptpfad; der Repository-Testweg folgt danach als automatisierte Prüfstrecke.",
+        f"This guide describes host setup and the repository-managed integration path for `{item['profile']}` on {name}. To compile an individual connector for your own proxy without the internal builder or test Framework, start with [manual components](../manual-components.md). The repository test path is a separate automated verification route.",
+        f"Dieser Guide beschreibt Hosteinrichtung und den Repository-Integrationsweg für `{item['profile']}` bei {name}. Zum Kompilieren eines einzelnen Connectors für den eigenen Proxy ohne internen Builder oder Test-Framework mit [den manuellen Komponenten](../manual-components.de.md) beginnen. Der Repository-Testweg ist eine getrennte automatisierte Prüfstrecke.",
     )
     prereqs = (
         "Build libmodsecurity first with the shared guide. Then install the selected host's documented development tools and keep the host, connector, headers, and libraries compatible.",

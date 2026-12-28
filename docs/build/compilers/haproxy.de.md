@@ -6,7 +6,7 @@
 
 ## 1. Zweck und ausgewählter Integrationspfad
 
-Dieser Guide beschreibt den manuellen Entwicklungs- und Integrationsbuild für `native-htx-filter` bei HAProxy. Der manuelle Source-Build ist der Hauptpfad; der Repository-Testweg folgt danach als automatisierte Prüfstrecke.
+Dieser Guide beschreibt Hosteinrichtung und den Repository-Integrationsweg für `native-htx-filter` bei HAProxy. Zum Kompilieren eines einzelnen Connectors für den eigenen Proxy ohne internen Builder oder Test-Framework mit [den manuellen Komponenten](../manual-components.de.md) beginnen. Der Repository-Testweg ist eine getrennte automatisierte Prüfstrecke.
 
 ## 2. Komponenten des Builds
 
@@ -128,6 +128,8 @@ make install-bin DESTDIR="$STAGE" PREFIX="$INSTALL_DIR"
 ```
 
 ## 7. Connector bauen und einbinden
+
+Für direkte Compiler-/Linkerbefehle an der eigenen HAProxy-Installation die [unabhängige Build-Anleitung](../manual-components.de.md#haproxy-native-htx) verwenden. Dieser Weg benötigt weder internen Builder noch Test-Framework. Die folgenden Befehle sind der alternative Repository-Buildweg und können dessen Helfer aufrufen.
 
 Der offizielle HAProxy-Release enthält diesen Connector nicht. Die repository-eigene native HTX-Integration kopiert die kompatible Quelle in einen frischen externen Worktree, prüft und wendet ihren Overlay an, fügt HTX-Filter sowie Common-/libmodsecurity-Bridge hinzu und baut den Host neu. Der Zeitstempel-Worktree vermeidet versehentliche Wiederverwendung, weil der Builder einen vorhandenen Worktree verweigert. SPOE/SPOP ist ein separater Kompatibilitätsweg und keine Evidence für diesen nativen Filter.
 

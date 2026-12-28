@@ -24,260 +24,63 @@ aktualisieren?** Vor der Wiederverwendung alter Konfigurationen
 Request-/Response-Body-Größenoptionen wurden entfernt, und die
 Standard-Testauswahl wurde geändert.
 
-## Connector-Status
+## Inhalt
 
-[ADR-006](docs/decisions/ADR-006-production-readiness-criteria.de.md) legt die
-Kriterien für Produktionsreife fest. Jedes Profil benötigt vor seiner Freigabe
-Nachweise für die eigene Revision, Konfiguration und Laufzeit.
+- [Zusammenspiel der Komponenten](#architecture)
+- [Host und Profil wählen](#choose-profile)
+- [Voraussetzungen und Schnellstart](#quick-start)
+- [Ein Profil konfigurieren und starten](#configure-profile)
+- [Build- und Testbefehle](#commands)
+- [Body-Inspection und Phase 4](#body-inspection)
+- [Fehler eingrenzen](#troubleshooting)
+- [Repository-Übersicht](#repository-map)
+- [Dokumentation](#dokumentation)
 
-Dieser Abschnitt zeigt, was jeder Connector heute kann, wo seine Grenzen liegen
-und was noch fehlt. Gemessen wurde am 25. Dezember 2026 mit den
-[Beispielen](examples/README.de.md) für Safe und Strict, den Testregeln des
-Frameworks und libModSecurity 3.0.19. Das sind Messungen aus der Entwicklung und
-keine aufgezeichnete Runtime-Evidence. Der
-[Readiness-Bericht](reports/current/readiness.de.md) führt deshalb weiterhin
-jeden Connector als `NOT EXECUTED`.
+## Zusammenspiel der Komponenten <a id="architecture"></a>
 
-**Auf dieser Seite:** [Übersicht](#status-overview) ·
-[Vergleich](#status-comparison) · [Apache](#status-apache) ·
-[NGINX](#status-nginx) · [HAProxy](#status-haproxy) · [Envoy](#status-envoy) ·
-[Traefik](#status-traefik) · [lighttpd](#status-lighttpd) ·
-[Wie es weitergeht](#status-next)
+Der Host nimmt HTTP-Traffic an und liefert Request- und Response-Daten an seinen
+Connector. Dieser überträgt die Daten in libModSecurity-Transaktionen und setzt
+die Engine-Entscheidung mit den verfügbaren Host-APIs um. Der gemeinsame Code
+unter `common/` stellt wiederverwendbare Runtime-Verträge bereit; jede Integration
+behält ihren eigenen Host-Lebenszyklus, ihre Pufferung, Fehlerbehandlung und
+Konfiguration.
 
-### Übersicht <a id="status-overview"></a>
+```mermaid
+flowchart LR
+    Client <--> Host["HTTP host / proxy"]
+    Host <--> Upstream["Upstream application"]
+    Host <--> Adapter["Module, filter, plugin or local service"]
+    Adapter <--> Engine["libModSecurity + rules"]
+    Tests["ModSecurity Connector Tests"] -. "test traffic and assertions" .-> Host
+```
 
-| Profil | Stand | Was es kann | Größte Lücke |
-| --- | --- | --- | --- |
-| `apache` | Funktioniert | Blockiert in allen vier Phasen | Regeldateien der Beispiele laden nicht |
-| `nginx` | Funktioniert | Blockiert in allen vier Phasen | Regeldateien der Beispiele laden nicht |
-| `haproxy-htx` | Funktioniert mit Grenzen | Blockiert in den Phasen 1 bis 3; Strict stoppt auch Antworten in Phase 4 | Request-Bodys nur bis 64 KiB |
-| `haproxy-spoe-spop` | Wird entfernt | Nicht gemessen | Ersetzt durch `haproxy-htx` |
-| `envoy-ext-proc` | Funktioniert mit Grenzen | Blockiert in den Phasen 1 bis 3; Strict antwortet auch in Phase 4 mit `403` | Request-Bodys nur bis 1 MiB |
-| `envoy-ext-authz` | Eingeschränkte Variante | Blockiert in den Phasen 1 bis 3 | Kein Strict; Request-Bodys nur bis 4096 Byte |
-| `traefik-native-uds` | Funktioniert mit Grenzen | Blockiert in den Phasen 1 bis 3 | Kein `403` in Phase 4 |
-| `traefik-forwardauth` | Eingeschränkte Variante | Blockiert in den Phasen 1 bis 3 | Kein Strict; Request-Bodys nur bis 4096 Byte |
-| `lighttpd-patched` | Funktioniert mit Grenzen | Blockiert in allen vier Phasen | Kein HTTP/2 |
-| `lighttpd-stock` | Funktioniert mit Grenzen | Blockiert in allen vier Phasen | Kein HTTP/2; eine Anfrage je Verbindung |
+Das Diagramm beschreibt Zuständigkeiten. Native Module und Filter laufen im
+jeweiligen Host; andere Profile verwenden einen lokalen Dienst, Unix-Socket oder
+gRPC. Zuerst die Deployment-Topologie auswählen und anschließend Dienstbenutzer,
+Socket-Zugriff, Listener und Prozessüberwachung konfigurieren. Ein
+Response-Observer oder Companion gehört ausdrücklich zu den Profilen, die ihn
+benötigen.
 
-### Vergleich <a id="status-comparison"></a>
-
-In der Tabelle fehlen `haproxy-spoe-spop`, das entfernt wird, und
-`traefik-forwardauth`, dessen Ergebnisse unter [Traefik](#status-traefik) stehen. „Protokolliert“ heißt: Der Client erhält die vollständige
-Antwort, und der Connector hält den Treffer fest. „Abgebrochen“ heißt: Die
-Übertragung endet vorzeitig. Eine kleine Antwort hat höchstens 64 KiB.
-
-| Verhalten | Apache | NGINX | HAProxy HTX | Envoy ext_proc | Envoy ext_authz | Traefik nativ | lighttpd gepatcht | lighttpd Stock |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Phase 1: Regel auf einen Request-Header | Blockiert | Blockiert | Blockiert | Blockiert | Blockiert | Blockiert | Blockiert | Blockiert |
-| Phase 2: Regel auf den Request-Body | Blockiert | Blockiert | Blockiert | Blockiert | Blockiert | Blockiert | Blockiert | Blockiert |
-| Phase 3: Regel auf einen Response-Header | Blockiert | Blockiert | Blockiert | Blockiert | Blockiert | Blockiert | Blockiert | Blockiert |
-| Redirect durch eine Regel | Ja | Ja | Ja | Ja | Ja | Ja | Ja | Ja |
-| Phase 4, kleine Antwort, Safe | `403` | `403` | Protokolliert | Protokolliert | Protokolliert | Protokolliert | `403` | `403` |
-| Phase 4, kleine Antwort, Strict | `403` | `403` | Verbindung geschlossen | `403` | Nicht verfügbar | Ausgeliefert | `403` | `403` |
-| Phase 4, kleine gestreamte Antwort, Strict | `403` | `403` | Abgebrochen | Abgebrochen | Nicht verfügbar | Abgebrochen | `403` | `403` |
-| Phase 4, 300 KB mit `Content-Length`, Safe | Protokolliert | Protokolliert | Protokolliert | Protokolliert | Protokolliert | Protokolliert | Protokolliert | Protokolliert |
-| Phase 4, 300 KB mit `Content-Length`, Strict | Abgebrochen | Abgebrochen | Abgebrochen | `403` | Nicht verfügbar | Ausgeliefert | Abgebrochen | Abgebrochen |
-| Phase 4, 200 KB gestreamt, Strict | Abgebrochen | Abgebrochen | Abgebrochen | Abgebrochen oder `403` | Nicht verfügbar | Abgebrochen | Abgebrochen | Abgebrochen |
-| Größter Request-Body, der durchging | 3 MiB | 1 MiB | Etwa 64 KiB | 1 MiB | 4096 Byte | 3 MiB | 3 MiB | 3 MiB |
-| Antwort auf einen größeren Request-Body | Keine gemessen | `413` | `503` | `500` | `503` | Keine gemessen | Keine gemessen | Keine gemessen |
-| 90 / 200 Request-Header | Ja / `400` | Ja / Ja | Ja / `400` | Ja / geschlossen | Ja / geschlossen | Ja / `431` | Ja / Ja | Ja / Ja |
-| 120 Anfragen gleichzeitig | Alle gehen durch | Alle gehen durch | Alle gehen durch | Alle gehen durch | Alle gehen durch | Alle gehen durch | Alle gehen durch | Alle gehen durch |
-| Mehrere Anfragen je Verbindung | Ja | Ja | Ja | Ja | Ja | Ja | Ja | Nein |
-| HTTP/2 | Ja, wenn eingeschaltet | Ja, wenn eingeschaltet | Ja | Ja | Ja | Ja | Nein, `501` | Nein |
-| Backend ist aus | `503` | `502` | `503` | `503` | `503` | `502` | `503` | `502` |
-| ModSecurity-Dienst ist aus | Kein eigener Dienst | Kein eigener Dienst | Kein eigener Dienst | `500` | `503` | `500` | Kein eigener Dienst | Das Sidecar ist der Proxy |
-
-In den Phasen 1 und 2 erreichte eine blockierte Anfrage bei keinem Profil das
-Backend. HTTP/2 wurde ohne TLS geprüft. HTTP/3 wurde nicht geprüft.
-
-### Apache <a id="status-apache"></a>
-
-`apache` läuft als natives Modul im httpd und braucht keinen zusätzlichen Dienst.
-
-- **Funktioniert:** Blockiert in allen vier Phasen mit dem Status oder Redirect,
-  den die Regel setzt. Request-Bodys mit 3 MiB und 120 parallele Anfragen gehen
-  durch.
-- **Phase 4:** Das Modul hält eine Antwort bis 64 KiB zurück, bis die Regeln
-  entschieden haben. Ein Treffer wird in Safe und Strict zu `403`. In einer
-  größeren Antwort protokolliert Safe den Treffer, Strict bricht sie ab.
-- **HTTP/2:** Funktioniert, sobald `mod_http2` aktiv ist. Die Phasen 1 bis 4
-  blockieren wie über HTTP/1.1.
-- **Grenzen:** Der httpd selbst lehnt mehr als 100 Request-Header mit `400` ab.
-- **Lücken:** Die Regeldateien der Beispiele nutzen `IncludeOptional`, das
-  libModSecurity 3.0.19 ablehnt.
-
-[Guide](docs/connectors/apache.de.md) ·
-[Beispiele](examples/apache/README.de.md) ·
-[Offene Aufgaben](connectors/apache/TODO.de.md)
-
-### NGINX <a id="status-nginx"></a>
-
-`nginx` läuft als dynamisches Modul in NGINX und braucht keinen zusätzlichen
-Dienst.
-
-- **Funktioniert:** Blockiert in allen vier Phasen mit dem Status oder Redirect,
-  den die Regel setzt. 200 Request-Header und 120 parallele Anfragen gehen durch.
-- **Phase 4:** Das Modul hält eine Antwort bis 64 KiB zurück, bis die Regeln
-  entschieden haben. Ein Treffer wird in Safe und Strict zu `403`. In einer
-  größeren Antwort protokolliert Safe den Treffer, Strict bricht sie ab.
-- **HTTP/2:** Funktioniert mit `http2 on`. Die Phasen 1 bis 4 blockieren wie über
-  HTTP/1.1.
-- **Grenzen:** NGINX lehnt Request-Bodys über 1 MiB mit `413` ab, solange
-  `client_max_body_size` nicht erhöht ist. Diese Grenze gehört zu NGINX und nicht
-  zum Connector.
-- **Lücken:** Der Beispielkonfiguration fehlt der Abschnitt `events {}`, den
-  NGINX verlangt. Die Regeldateien der Beispiele nutzen `IncludeOptional`, das
-  libModSecurity 3.0.19 ablehnt.
-
-[Guide](docs/connectors/nginx.de.md) ·
-[Beispiele](examples/nginx/README.de.md) ·
-[Offene Aufgaben](connectors/nginx/TODO.de.md)
-
-### HAProxy <a id="status-haproxy"></a>
-
-`haproxy-htx` läuft als nativer Filter in HAProxy. Er braucht den gepatchten
-HAProxy-Build aus diesem Repository, aber keinen zusätzlichen Dienst.
-
-- **Funktioniert:** Blockiert in den Phasen 1 bis 3 mit dem Status oder Redirect,
-  den die Regel setzt. 120 parallele Anfragen gehen durch. HTTP/2 funktioniert,
-  und die Phasen 1 bis 3 blockieren wie über HTTP/1.1.
-- **Phase 4:** Safe protokolliert den Treffer und liefert die Antwort aus. Strict
-  schließt bei einer kleinen Antwort die Verbindung und bricht eine größere ab.
-- **Grenzen:** Der Filter hält eine Anfrage zurück, bis Phase 2 entschieden hat.
-  Sie muss deshalb in den HAProxy-Puffer passen, in den Beispielen 64 KiB
-  (`tune.bufsize`). Größere Request-Bodys erhalten `503`. HAProxy selbst lehnt
-  mehr als etwa 100 Request-Header mit `400` ab.
-- **Lücken:** Die Beispiele setzen keine Ereignisdatei, deshalb stehen Treffer nur
-  im HAProxy-Log. Die Filteroption `events-file` ergänzt eine.
-
-`haproxy-spoe-spop` nutzt einen externen Agenten und braucht für die
-Response-Phasen zusätzlich den nativen Filter. Es wird entfernt, weil
-`haproxy-htx` alle vier Phasen ohne Agenten abdeckt. Für neue Installationen
-nicht verwenden.
-
-[Guide](docs/connectors/haproxy.de.md) ·
-[Beispiele](examples/haproxy/README.de.md) ·
-[Offene Aufgaben](connectors/haproxy/TODO.de.md)
-
-### Envoy <a id="status-envoy"></a>
-
-`envoy-ext-proc` schickt Anfragen und Antworten an einen lokalen gRPC-Dienst, der
-die Regeln auswertet. Es ist das empfohlene Profil für Envoy.
-
-- **Funktioniert:** Blockiert in den Phasen 1 bis 3 mit dem Status oder Redirect,
-  den die Regel setzt. 120 parallele Anfragen gehen durch. HTTP/2 funktioniert,
-  und die Phasen 1 bis 3 blockieren wie über HTTP/1.1.
-- **Phase 4:** Safe protokolliert den Treffer und liefert die Antwort aus. Strict
-  antwortet mit `403`, auch bei einer Antwort von 300 KB. Eine Antwort, die der
-  Client schon empfängt, bricht Strict ab.
-- **Grenzen:** Request-Bodys über 1 MiB erhalten `500`. Ein Header-Wert mit 7000
-  Byte geht durch, einer mit 12.000 Byte erhält `500`. Envoy selbst schließt bei
-  mehr als 100 Request-Headern die Verbindung. Eine Antwort über
-  `SecResponseBodyLimit` mit der Aktion `Reject` wird abgebrochen, andere Anfragen
-  laufen weiter.
-- **Bei Ausfall:** Ist der Dienst aus, erhalten Clients `500`.
-
-`envoy-ext-authz` ist eine **eingeschränkte Variante**: Es kennt kein Strict und
-prüft nur kleine Request-Bodys. Sollen sich alle Profile gleich verhalten,
-`envoy-ext-proc` verwenden. Es fragt einen Autorisierungsdienst, bevor Envoy eine
-Anfrage weiterleitet. Ein zweiter Dienst, der Response-Observer, prüft die Phasen
-3 und 4.
-
-- **Funktioniert:** Blockiert in den Phasen 1 bis 3 mit dem Status oder Redirect,
-  den die Regel setzt. HTTP/2 funktioniert, und 120 parallele Anfragen gehen durch. Der Dienst nimmt 128 Verbindungen gleichzeitig
-  an, `--max-connections` erlaubt bis zu 1024.
-- **Phase 4:** Safe protokolliert den Treffer und liefert die Antwort aus. Strict
-  unterstützt der Dienst nicht und startet damit auch nicht.
-- **Grenzen:** Die Regeln sehen nur die Request-Header, die Envoy weitergibt. Die
-  Beispiele geben mit `allowed_headers` alle weiter. Request-Bodys
-  über 4096 Byte erhalten `503`, solange `max_request_bytes` nicht erhöht ist.
-- **Bei Ausfall:** Ist der Dienst aus, erhalten Clients `503`.
-
-[Guide](docs/connectors/envoy.de.md) ·
-[Beispiele](examples/envoy/README.de.md) ·
-[Offene Aufgaben](connectors/envoy/TODO.de.md)
-
-### Traefik <a id="status-traefik"></a>
-
-`traefik-native-uds` besteht aus einem Traefik-Plugin und einem lokalen Dienst,
-der die Regeln auswertet. Beide sprechen über einen privaten Unix-Socket
-miteinander. Es ist das empfohlene Profil für Traefik.
-
-- **Funktioniert:** Blockiert in den Phasen 1 bis 3 mit dem Status oder Redirect,
-  den die Regel setzt. Request-Bodys mit 3 MiB und 120 parallele Anfragen gehen
-  durch. HTTP/2 funktioniert, und die Phasen 1 bis 3 blockieren wie über HTTP/1.1.
-- **Phase 4:** Safe protokolliert den Treffer und liefert die Antwort aus. Strict
-  bricht eine gestreamte Antwort ab, liefert eine Antwort mit `Content-Length`
-  über HTTP/1.1 aber noch aus.
-- **Grenzen:** Plugin und Dienst bearbeiten je 128 Anfragen gleichzeitig. Weitere
-  erhalten `500` oder `503`. Beide Grenzen gemeinsam mit `maxHeldRequests` und
-  `--max-workers` erhöhen. Mehr als 100 Request-Header führen zu `431`, ein
-  Header-Wert mit 12.000 Byte zu `500`.
-- **Bei Ausfall:** Ist der Dienst aus, erhalten Clients `500`.
-
-`traefik-forwardauth` ist eine **eingeschränkte Variante**: Es kennt kein Strict
-und prüft nur kleine Request-Bodys. Sollen sich alle Profile gleich verhalten,
-`traefik-native-uds` verwenden. Es fragt einen Autorisierungsdienst, bevor Traefik
-eine Anfrage weiterleitet. Das Plugin Response-Observer prüft die Phasen 3 und 4.
-
-- **Funktioniert:** Blockiert in den Phasen 1 bis 3 mit dem Status oder Redirect,
-  den die Regel setzt. 120 parallele Anfragen gehen durch.
-- **Phase 4:** Safe protokolliert den Treffer und liefert die Antwort aus. Strict
-  unterstützt der Dienst nicht und startet damit auch nicht.
-- **Grenzen:** Request-Bodys über 4096 Byte erhalten `401`, solange `maxBodySize`
-  nicht erhöht ist. 200 Request-Header führen zu `431`, ein Header-Wert mit 12.000
-  Byte zu `413`.
-- **Bei Ausfall:** Ist der Dienst aus, erhalten Clients `500`.
-
-[Guide](docs/connectors/traefik.de.md) ·
-[Beispiele](examples/traefik/README.de.md) ·
-[Offene Aufgaben](connectors/traefik/TODO.de.md)
-
-### lighttpd <a id="status-lighttpd"></a>
-
-`lighttpd-patched` läuft als Modul in lighttpd. Es braucht den gepatchten
-lighttpd-Build aus diesem Repository, aber keinen zusätzlichen Dienst.
-
-- **Funktioniert:** Blockiert in allen vier Phasen mit dem Status oder Redirect,
-  den die Regel setzt. Request-Bodys mit 3 MiB und 120 parallele Anfragen gehen
-  durch.
-- **Phase 4:** Das Modul hält eine Antwort bis 64 KiB zurück, bis die Regeln
-  entschieden haben. Ein Treffer wird in Safe und Strict zu `403`. In einer
-  größeren Antwort protokolliert Safe den Treffer, Strict bricht sie ab.
-- **Grenzen:** Nur HTTP/1.1. Ist HTTP/2 in lighttpd aktiv, erhalten diese Anfragen
-  `501`.
-
-`lighttpd-stock` arbeitet mit einem unveränderten lighttpd. Ein eigener
-Sidecar-Prozess nimmt die Anfragen an, wertet die Regeln aus und leitet erlaubte
-Anfragen weiter.
-
-- **Funktioniert:** Blockiert in allen vier Phasen mit dem Status oder Redirect,
-  den die Regel setzt. Request-Bodys mit 3 MiB und 120 parallele Anfragen gehen
-  durch.
-- **Phase 4:** Das Sidecar hält eine Antwort bis 64 KiB zurück, bis die Regeln
-  entschieden haben. Ein Treffer wird in Safe und Strict zu `403`. In einer
-  größeren Antwort protokolliert Safe den Treffer, Strict bricht sie ab.
-- **Grenzen:** Das Sidecar bearbeitet 128 Anfragen gleichzeitig und beantwortet
-  weitere mit `503`, `--max-connections` erlaubt bis zu 1024. Es spricht nur
-  HTTP/1.1 und schließt die Verbindung nach jeder Antwort.
-
-[Guide](docs/connectors/lighttpd.de.md) ·
-[Beispiele](examples/lighttpd/README.de.md) ·
-[Offene Aufgaben](connectors/lighttpd/TODO.de.md)
-
-### Wie es weitergeht <a id="status-next"></a>
-
-| Ziel | Stand |
+| Repository oder Komponente | Zuständigkeit |
 | --- | --- |
-| Antworten bis 64 KiB zurückhalten und mit `403` antworten, wenn Phase 4 sie ablehnt | Fertig für Apache, NGINX und beide lighttpd-Profile; in Entwicklung für HAProxy; geplant für Envoy und Traefik |
-| Strict stoppt auch größere Antworten mit `Content-Length` | Fertig für alle Profile mit Strict außer `traefik-native-uds`, dort geplant |
-| `haproxy-spoe-spop` entfernen | In Entwicklung |
-| Mehr parallele Anfragen | Fertig: Jedes gemessene Profil beantwortet 120 parallele Anfragen |
-| Beispiele korrigieren | Fertig für `traefik-forwardauth`, `envoy-ext-authz` und NGINX; geplant für die Regeldateien |
-| HTTP/2 für lighttpd; HTTP/3 für NGINX, HAProxy, Envoy und Traefik | Geplant; Apache httpd und lighttpd unterstützen kein HTTP/3 |
-| Aufgezeichnete Runtime-Evidence für jeden Connector | Geplant |
+| [ModSecurity Connectors](https://github.com/Easton97-Jens/ModSecurity-Connectors) | Produktive Module, Filter, Plugins, Dienste, gemeinsame Runtime, Build-Einstiegspunkte und Deployment-Beispiele |
+| [ModSecurity Connector Tests](https://github.com/Easton97-Jens/ModSecurity-Connector-Tests) | Wiederverwendbare Fälle, Testadapter und Harnesses, Test-Provisionierung, Auswahl, Normalisierung und Validierung |
+| libModSecurity | Regelparser, Transaktionsauswertung, Body-Inspection-Policy und Engine-Entscheidungen |
+| Hostanwendung | HTTP-Transport, Hostlimits, Request-/Response-Lebenszyklus und Ausführung unterstützter Hostaktionen |
 
-## Host und Profil wählen
+Das Framework ist ein eigenständig versioniertes Git-Submodul. Sein Checkout-Pfad
+bleibt `modules/ModSecurity-test-Framework`, obwohl das Remote-Repository jetzt
+`ModSecurity-Connector-Tests` heißt. Bestehende Go-Modulpfade, Python-Paketnamen,
+Profil-IDs und Herkunfts-/Lizenznachweise behalten ihre bisherigen Namen.
+Für einen reproduzierbaren Checkout die durch den Parent-Gitlink gewählte
+Revision verwenden.
+
+Aufgezeichnete Runtime-, Last-, Benchmark- und Stabilitätsmessungen gehören in
+externe Laufartefakte. Versionierte Dokumentation beschreibt Schnittstellen,
+Konfigurationsgrenzen und reproduzierbare Abläufe. Runtime-Nachweise werden
+ausdrücklich aus einem externen Laufverzeichnis ausgewählt.
+
+## Host und Profil wählen <a id="choose-profile"></a>
 
 Es gibt sechs Hostfamilien und zehn logische Connector-Profile. Ein Profil
 bezeichnet eine bestimmte Integrationstopologie und garantiert nicht, dass
@@ -304,16 +107,60 @@ Profil-IDs, Profilnamen der Root-Lifecycle-Targets und aufgezeichnete
 Integrationsmodi. Die [Body-Inspection-Matrix](docs/body-inspection-review-matrix.de.md)
 beschreibt die tatsächlichen Grenzen aller zehn Profile.
 
-## Schnellstart
+## Schnellstart <a id="quick-start"></a>
+
+Für einen einzelnen Connector an der eigenen Proxyinstallation die
+[manuelle Compiler- und Integrationsanleitung](docs/build/manual-components.de.md)
+verwenden. Sie behandelt alle sechs Proxyfamilien ohne internen Builder oder Test-Framework.
 
 Git, Make und die im [Build-Guide](docs/build/README.de.md) beschriebenen
 Voraussetzungen verwenden. Toolchain- und Framework-Revisionen folgen dem
 eingecheckten [Vertrag für Versions-Pins](docs/reference/version-pins.de.md),
 nicht der zufällig neuesten Version auf dem Rechner.
 
+### Voraussetzungen
+
+Die folgenden Befehle verwenden eine Linux-/POSIX-Shell. Native Builds benötigen
+die für den gewählten Connector dokumentierten Compiler, Header, Bibliotheken
+und Hostquellen. Go-Komponenten brauchen zusätzlich die gepinnte Go-Toolchain;
+native Engine-Bindings benötigen beim Build und zur Laufzeit ein passendes
+libModSecurity-SDK und die zugehörige Bibliothek. Dienstprofile benötigen das
+dokumentierte Hostprogramm und die lokale Diensttopologie.
+
+| Arbeit | Benötigte Eingaben |
+| --- | --- |
+| Repository- und Dokumentationsprüfungen | Git, Make, ausgewählter Python-Interpreter und passende Dependency-Umgebung des Frameworks |
+| C-/C++-Modul- oder Filter-Builds | Ausgewählter Compiler, Host-Entwicklungsheader/-quellen sowie libModSecurity-Header/-Bibliotheken |
+| Go-Plugins oder -Dienste | Ausgewählte Go-Toolchain und Modulabhängigkeiten; native Bindings zusätzlich mit SDK-/Linker-Umgebung |
+| Runtime-Tests | Vorbereitete Host- und Connector-Binaries, Regeln, beschreibbare externe Verzeichnisse und Netzwerk-/Socket-Voraussetzungen des Profils |
+
+Parent- und Framework-Python-Umgebungen getrennt halten, sofern kein geprüfter
+Kompatibilitätsvertrag ihre gemeinsame Nutzung ausdrücklich erlaubt.
+Delegierte Parent-Targets können ihre verwaltete Umgebung über `make python-env`
+vorbereiten. Die vollständige [Variablenreferenz](docs/reference/variables.de.md)
+erläutert Overrides für vorbereitete Interpreter und die automatische
+Toolvorbereitung.
+
+### Klonen und private Ausgabeverzeichnisse vorbereiten
+
+Für generierte Ausgaben ein neues Laufverzeichnis außerhalb des Checkouts
+verwenden. Das Beispiel setzt ausdrückliche Pfade, damit Builds, temporäre
+Dateien, Logs und Nachweise zusammenbleiben.
+
 ```sh
-git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-conector.git
-cd ModSecurity-conector
+git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-Connectors.git
+cd ModSecurity-Connectors
+
+umask 077
+export RUNNER_TEMP="$(mktemp -d /var/tmp/modsecurity-connectors.XXXXXX)"
+export PYTHON_ENV_ROOT="$RUNNER_TEMP/python"
+export BUILD_ROOT="$RUNNER_TEMP/build"
+export TMP_ROOT="$RUNNER_TEMP/tmp"
+export LOG_ROOT="$RUNNER_TEMP/logs"
+export EVIDENCE_ROOT="$RUNNER_TEMP/evidence"
+export RUNTIME_REPORT_OUTPUT_ROOT="$RUNNER_TEMP/reports"
+mkdir -p "$BUILD_ROOT" "$TMP_ROOT" "$LOG_ROOT" "$EVIDENCE_ROOT" "$RUNTIME_REPORT_OUTPUT_ROOT"
+
 make check-framework
 make check-active-inventory
 make quick-check
@@ -324,6 +171,11 @@ Bei einem vorhandenen Clone ohne Submodule zuerst
 normalerweise auf `modules/ModSecurity-test-Framework`; nur mit einem
 vertrauenswürdigen passenden Checkout überschreiben.
 
+`EVIDENCE_ROOT` enthält rohe Nachweise. `RUNTIME_REPORT_OUTPUT_ROOT` wählt die
+generierten Runtime-Berichte für Reportaktualisierung und strenge Validierung.
+Dieses Verzeichnis ausdrücklich mit Modus `0700` anlegen; Reportbefehle
+verlangen eine Ablage außerhalb beider Quellcheckouts.
+
 `make check-active-inventory` prüft das gesamte ausgewählte Testinventar,
 ohne Tests zu starten. `make quick-check` führt statische Prüfungen und
 zugelassene funktionale Teilmengen aus. Keiner der Befehle qualifiziert jeden
@@ -331,7 +183,52 @@ Host und jedes Profil für den Betrieb. `make test` führt die aktive Auswahl
 aus und benötigt deren tatsächliche Compiler-, SDK- und Hostvoraussetzungen.
 Fehlende Voraussetzungen dürfen nicht als Erfolg dargestellt werden.
 
-## Befehle nach Aufgabe
+`make check-framework` prüft das Vorhandensein des Frameworks. Bei einem
+Revisionskonflikt zusätzlich `git submodule status --recursive` ansehen;
+das Vorhandensein allein belegt nicht den Checkout der erwarteten Revision.
+Die CI-Umstellung und die Migration generierter Eingaben des neuen Repositories
+sind noch in Arbeit. Die Befehle sind deshalb Validierungseinstiegspunkte und
+keine Zusage, dass dieser Entwicklungsstand jeden Vertrag erfüllt.
+
+## Ein Profil konfigurieren und starten <a id="configure-profile"></a>
+
+1. Logisches Profil auswählen und dessen Guide sowie Beispiel-README lesen.
+   Bei HAProxy und lighttpd den gepatchten/nativen Host von der getrennten Stock-
+   oder Agent-Topologie unterscheiden. Bei Envoy und Traefik den direkten
+   Verarbeitungsweg vom Autorisierungsweg mit seiner benötigten
+   Response-Komponente unterscheiden.
+2. Die genauen Host-, Connector- und Engine-Versionen des Profils bauen oder
+   vorbereiten. Für NGINX sind `make build-nginx` und `make check-config-nginx`
+   die dokumentierten Einstiegspunkte; andere Profile haben ihren eigenen
+   Build-Guide.
+3. Das gewählte Beispiel in ein deploymentbezogenes Konfigurationsverzeichnis
+   kopieren. Vor dem Dienststart Modul-/Binary-Pfade, Upstream-Endpunkte,
+   Listener, Regelpfade, Dienstbenutzer, private Sockets und Logziele anpassen.
+4. Regel-Engine-Verhalten in der Regeldatei und Hostverhalten in der
+   Hostkonfiguration festlegen. Den unterstützten Phase-4-Modus des Profils
+   ausdrücklich setzen. `all` bezeichnet ein Beispiellayout und keinen
+   Laufzeitmodus.
+5. Den Host-Konfigurationstest mit den tatsächlichen Modul- und Dienstpfaden
+   ausführen. Bei Dienstprofilen die dokumentierte Startreihenfolge und den
+   Dienst-/Socket-Zugriff prüfen, bevor Anfragen gesendet werden.
+6. Eine erlaubte Anfrage und eine deterministisch blockierende Regel durch den
+   Host prüfen, den passenden Transaktionsnachweis ansehen und anschließend die
+   dokumentierten Tests des gewählten Profils ausführen. Die Ergebnisse an
+   diesen Build und diese Revision binden.
+
+| Konfigurationsebene | Typischer Inhalt | Einstieg |
+| --- | --- | --- |
+| Hostkonfiguration | Modul-/Plugin-Aktivierung, Routing, Listener, Upstreams, native Hostlimits | [Beispielpakete](examples/README.de.md) und gewählter Connector-Guide |
+| Connector oder lokaler Dienst | Engine-Anbindung, privater Socket/Dienstadresse, Logging, unterstützte späte Aktion | Passendes Profilbeispiel und Referenz |
+| Engine-Regeln | `SecRuleEngine`, Body-Zugriff, Inspection-Limits, Audit-Einstellungen, Regeln und optionale CRS-Includes | [Konfigurationsreferenz](docs/configuration.de.md) und gewähltes Regelbeispiel |
+
+Regeldateien und Hostkonfigurationen verwenden getrennte Parser. In einer
+Engine-Regeldatei optionale Regel-/CRS-Includes erst aktivieren, wenn die Ziele
+vorhanden sind; die dokumentierten `Include`-Zeilen des Beispiels an das
+Deployment anpassen. Eine Hostkonfigurationsdirektive gehört nicht in eine
+ModSecurity-Regeldatei.
+
+## Befehle nach Aufgabe <a id="commands"></a>
 
 Befehle im Repository-Hauptverzeichnis ausführen. Das Root-`Makefile` ist die
 Befehlsreferenz; die verlinkten Guides beschreiben Voraussetzungen und Ausgaben.
@@ -347,7 +244,7 @@ Befehlsreferenz; die verlinkten Guides beschreiben Voraussetzungen und Ausgaben.
 | Einen aufgezeichneten Lauf einordnen | [Tests und Nachweise](docs/testing-and-evidence.de.md) | Exaktes Profil, Regeln, Run-ID, Artefakte und Einschränkungen |
 
 Normale lokale und CI-Tests verwenden eine gemeinsame maßgebliche Auswahl:
-[config/testing/active-cases.json](modules/ModSecurity-test-Framework/connector_suite/config/testing/active-cases.json). Die
+[config/testing/active-cases.json](https://github.com/Easton97-Jens/ModSecurity-Connector-Tests/blob/main/connector_suite/config/testing/active-cases.json). Die
 Kerngrenze von 100 Fällen und die getrennt autorisierte geschützte
 Offline-Python-Ausnahme werden getrennt gezählt; die Ausnahme ergänzt keine
 Connector-E2E-Fälle. Für Fallzahlen das Inventar und dessen Prüfausgabe
@@ -359,7 +256,24 @@ Schritt. Sie benötigen einen gesonderten aktuellen Auftrag und
 abgeschlossene I12-Arbeit erneut. Geschützte NGINX-Hostprüfungen behalten ihren
 separat kontrollierten Ausführungsweg für den exakten Commit.
 
-## Body-Inspection und Phase 4
+### Ergebnisse auf der tatsächlich geprüften Ebene lesen
+
+| Prüfebene | Zu betrachtende Aussage |
+| --- | --- |
+| Statische Prüfung/Dokumentation | Verträge, Links, Dokumentationspaare und Source-/Konfigurationsstruktur |
+| Inventarzulassung | Genau ausgewählte IDs, Eingabebindungen, Profile und Voraussetzungen |
+| Native oder sprachbezogene Unit-Tests | Tatsächlich geprüfte Bibliothek/Paket und dessen Testergebnisse |
+| Hostkonfiguration | Laden der tatsächlichen Konfiguration und des Moduls durch den gewählten Host |
+| Hostlaufzeit | Tatsächlicher Traffic, Phasenfolge, Entscheidungen, Bereinigung und externe laufgebundene Artefakte |
+| Abnahme | Vollständige geforderte Nachweise für genaues Profil, Revision, Regeln und Build |
+
+Gemessene Ergebnisse, rohe Logs und Traffic im externen Laufverzeichnis halten.
+Dieses Verzeichnis bei der Laufvalidierung ausdrücklich auswählen. `BLOCKED`,
+`NOT_EXECUTABLE` und `NOT EXECUTED` beschreiben fehlenden oder nicht ausgeführten
+Umfang; sie belegen keine Abnahme. Versionierte Berichte dürfen keine Runtime-,
+Last-, Benchmark- oder Stabilitätsmessungen einbetten.
+
+## Body-Inspection und Phase 4 <a id="body-inspection"></a>
 
 | Phase | An die Engine gelieferte Daten |
 | --- | --- |
@@ -397,7 +311,26 @@ Arbeitsbuffer, einzelne Frames/Nachrichten, Metadaten, Timeouts, Dateiprüfungen
 und die dokumentierten Host-Autorisierungslimits bleiben getrennte
 Sicherheitsgrenzen.
 
-## Repository-Übersicht
+## Fehler eingrenzen <a id="troubleshooting"></a>
+
+| Symptom | Nächste Prüfung |
+| --- | --- |
+| Framework-Checkout fehlt | `git submodule update --init --recursive` ausführen und `FRAMEWORK_ROOT` prüfen |
+| Framework-Revision oder Inventarbindung weicht ab | Checkout-Revision mit dem Parent-Gitlink vergleichen und den fehlschlagenden Vertrag ansehen; generierte Daten über ihre Quelle/ihren Generator erneuern |
+| Compiler findet Header oder Engine-Bibliothek nicht | Dem Build-Guide des gewählten Hosts folgen und die passenden SDK-Include-, Bibliotheks- und Runtime-Loader-Pfade prüfen |
+| Alter Konfigurationsschlüssel wird abgewiesen | Mit [Migration](docs/migration.de.md) und aktueller Konfigurationsreferenz übersetzen |
+| Strict wird beim Start abgewiesen | Prüfen, ob das gewählte Profil die benötigte späte Hostaktion bereitstellt |
+| Dienstprofil kann keine Verbindung aufbauen | Prozessstart, konfigurierten Endpunkt/Socket, Besitz/Zugriff und dokumentierten Companion des Profils prüfen |
+| Prüfung wird durch fehlendes Tool oder fehlenden Host blockiert | Dokumentierte Voraussetzung vorbereiten und dieselbe Prüfung mit gleichem ausdrücklichem Kontext erneut ausführen |
+| Externer Bericht passt nicht zum aktuellen Checkout | Revisions-/Laufbindung ansehen und die erforderlichen aktuellen Eingaben generieren oder erfassen |
+
+Für Deployment-Betrieb, Reloads, Logs und Nachweisbehandlung mit
+[Betrieb und Sicherheit](docs/operations-and-security.de.md) fortfahren. Bei
+neuem Code produktive Änderungen hier und wiederverwendbare Teständerungen im
+Framework halten, EN/DE-Dokumentation gemeinsam pflegen und Herkunftshinweise
+Dritter erhalten.
+
+## Repository-Übersicht <a id="repository-map"></a>
 
 | Pfad | Inhalt |
 | --- | --- |
@@ -405,7 +338,7 @@ Sicherheitsgrenzen.
 | `connectors/` | Hostspezifischer Source, Integration, Metadaten und Harnesses |
 | `docs/` | Nutzeranleitungen, Architektur, Verträge, Betrieb und Referenzen |
 | `examples/` | Anzupassende und zu validierende Host-/Profilkonfigurationen |
-| `ci/` und `tests/` | Parent-Prüfungen, Steuerung und Regressionstests |
+| `ci/` und `common/tests/` | Parent-Steuerung, kleine native Einstiegspunkte und produktnahe Prüfungen; wiederverwendbare Testinfrastruktur gehört dem Framework |
 | `reports/` | Laufbezogene Berichte, aktuelle Zusammenfassungen und historische Aufzeichnungen |
 | `licenses/` | Externe Herkunft, Source-Basen und aufbewahrte Upstream-Hinweise |
 | `modules/ModSecurity-test-Framework/` | Unabhängiges Framework-Submodule mit wiederverwendbaren Fällen, Schemas, Runnern und Normalizern |

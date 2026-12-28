@@ -2,6 +2,12 @@
 
 **Sprache:** [English](README.md) | Deutsch
 
+Für einen einzelnen Connector an der eigenen Proxy-Installation gibt es die
+[manuellen Compiler- und Integrationsbefehle](manual-components.de.md).
+Sie beschreiben passende Hostheader/ABI, direkte Compiler-/Linkerbefehle,
+Modulladen und externe Dienste ohne internen Builder oder Test-Framework.
+Die folgenden Make-Targets gehören zum getrennten Repository-Automatisierungsweg.
+
 Dieser Bereich erläutert, wie Root- und Connector-Make-Targets ausgewählte
 Connector-Routen vorbereiten und bauen. Ein Build-, Link- oder Config-Load-
 Ergebnis ist keine Runtime-Evidence und erhebt keinen Production-, CRS-,

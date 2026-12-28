@@ -6,7 +6,7 @@
 
 ## 1. Purpose and selected integration path
 
-This guide describes the manual development and integration build for `ext_proc` on Envoy. The manual source build is the primary path; the repository test path follows it as an automated verification route.
+This guide describes host setup and the repository-managed integration path for `ext_proc` on Envoy. To compile an individual connector for your own proxy without the internal builder or test Framework, start with [manual components](../manual-components.md). The repository test path is a separate automated verification route.
 
 ## 2. Build components
 
@@ -123,6 +123,8 @@ test -x "$WORKDIR/envoy"
 A full Bazel build is resource-intensive and deliberately not part of the beginner path. Follow the [official Envoy source-build guidance](https://www.envoyproxy.io/docs/envoy/latest/start/building/local_docker_build.html) for the selected release before using it as a host override.
 
 ## 7. Build and integrate the connector
+
+For direct compiler/linker commands against your own Envoy installation, follow [the independent build instructions](../manual-components.md#envoy). That path uses no internal builder or test Framework. The commands below are the alternative repository-managed path and may invoke its helpers.
 
 The repository ext_proc executable is the source-built component. It links the Common/libmodsecurity bridge and is not part of an official Envoy binary. The generated host configuration uses `envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor`, an HTTP/2 gRPC cluster, and a router after that filter. Build the service into an external root, then generate both configurations there.
 
