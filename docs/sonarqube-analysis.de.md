@@ -11,8 +11,9 @@ per SSH erreicht. Dessen Adresse ist lokale Host-Konfiguration und wird hier
 nicht festgehalten. Keine lokale native CLI
 installieren und keine globalen Hooks, Vertrauenseinstellungen, Zugangsdaten,
 SSH-Schlüssel oder Abonnements ändern. Sonar MCP bleibt deaktiviert.
-Die lokale Betriebsregel des Repositorys ist
-[die Sonar-Free-Policy](../.codex/context/sonarqube-policy.md).
+Die gepflegten Analyseeinstiege stehen in den
+[GitHub-Workflows](../.github/workflows/). Lokale Ausführungsregeln werden
+außerhalb dieses Repositorys verwaltet.
 
 Vor jedem Lesen einer Datei oder Durchsuchen ihres Inhalts ausdrücklich die
 Datei oder ihre exakt ausgewählten Bytes mit `analyze secrets` prüfen. Eine

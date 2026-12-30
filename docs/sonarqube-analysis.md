@@ -9,8 +9,9 @@ files, Codex and Git stay on the local workstation; the native CLI and Secrets
 scanner run on the separate Sonar host that the starter reaches over SSH. Its
 address is local host configuration and is not recorded here. Do not install a local native CLI or change global
 hooks, trust, credentials, SSH keys or subscriptions. Sonar MCP remains disabled.
-The repository's local operational authority is
-[the Sonar Free policy](../.codex/context/sonarqube-policy.md).
+The maintained analysis entrypoints are the
+[GitHub workflows](../.github/workflows/). Local execution policies are managed
+outside this repository.
 
 Before reading a file or searching its contents, explicitly scan that file or
 its exact selected bytes with `analyze secrets`. Filename-only discovery may
