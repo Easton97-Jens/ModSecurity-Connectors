@@ -26,6 +26,8 @@ from __future__ import annotations
 import argparse
 import base64
 from copy import deepcopy
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 import hashlib
 import importlib.util
@@ -83,7 +85,7 @@ REMOTE_WORKFLOW_USE = re.compile(
     r"(?P<suffix>(?:/[A-Za-z0-9_.-]+)*)@(?P<revision>[^@\s]+)$",
     re.ASCII,
 )
-PARENT_REPOSITORY = "Easton97-Jens/ModSecurity-conector"
+PARENT_REPOSITORY = "Easton97-Jens/ModSecurity-Connectors"
 FRAMEWORK_REPOSITORY = "Easton97-Jens/ModSecurity-test-Framework"
 FRAMEWORK_RELATIVE_PATH = "modules/ModSecurity-test-Framework"
 PARENT_REUSABLE_WORKFLOW_PREFIX = "/.github/workflows/"
@@ -564,6 +566,155 @@ PRIVATE_SONAR_UPSTREAM_SHA = "e805d875275f728fac1885b413934be6d7c63f65"
 PRIVATE_SONAR_UPSTREAM_VERSION = "v8.4.1"
 
 
+APPROVED_PARENT_SONAR_PROJECTION_SHA256 = 'bb3a7cca3d848da448aa68cb81d00d0f20123c089683bc3accb7451953f4c6b3'
+
+WORKFLOW_SONAR_ACTION_PATH=".github/workflows/sonar-trusted-runtime-v2.yml"
+WORKFLOW_SONAR_REPOSITORY="Easton97-Jens/ModSecurity-Connector-Tests"
+FROZEN_NODE_ACTION="actions/setup-node"
+FROZEN_NODE_VERSION="v7.2.0"
+FROZEN_NODE_SHA="8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
+MAX_FROZEN_SONAR_POLICY_BYTES=512*1024
+_FROZEN_SONAR_POLICY=ContextVar("frozen_sonar_policy",default=None)
+
+
+def _canonical_sonar_data(value):
+    return json.dumps(value,ensure_ascii=True,sort_keys=True,separators=(",",":"))
+
+
+def _policy_source_identity(root):
+    root=resolve_root(root)
+    try:
+        parent=subprocess.check_output(
+            ["git","--no-replace-objects","-C",str(root),"rev-parse","HEAD"],text=True,timeout=30).strip()
+        entry=subprocess.check_output(
+            ["git","--no-replace-objects","-C",str(root),"ls-tree",parent,"--",FRAMEWORK_RELATIVE_PATH],
+            text=True,timeout=30)
+    except (OSError,subprocess.SubprocessError) as error:
+        raise UpdateError("cannot bind frozen Sonar policy to committed source identity") from error
+    match=re.fullmatch(r"160000 commit ([a-f0-9]{40})\t"+re.escape(FRAMEWORK_RELATIVE_PATH)+r"\n",entry)
+    if SHA40.fullmatch(parent) is None or match is None:
+        raise UpdateError("frozen Sonar policy requires the committed Framework gitlink")
+    return parent,match[1]
+
+
+def parse_frozen_sonar_policy(value, root):
+    """Admit bounded exact data against actual source identity; no Framework imports."""
+    if value is None:
+        return None
+    if (
+        not isinstance(value, str)
+        or len(value.encode("utf-8")) > MAX_FROZEN_SONAR_POLICY_BYTES
+    ):
+        raise UpdateError("frozen Sonar policy exceeds its bounded data handoff")
+
+    def pairs(items):
+        result = {}
+        for key, child in items:
+            if key in result:
+                raise ValueError("duplicate JSON field")
+            result[key] = child
+        return result
+
+    try:
+        packet = json.loads(value, object_pairs_hook=pairs)
+        if (
+            not isinstance(packet, dict)
+            or set(packet)
+            != {"format_version", "parent_revision", "framework_revision", "projection"}
+            or type(packet["format_version"]) is not int
+            or packet["format_version"] != 1
+            or not isinstance(packet["projection"], dict)
+        ):
+            raise ValueError("unsupported policy schema")
+        if (
+            packet["parent_revision"],
+            packet["framework_revision"],
+        ) != _policy_source_identity(root):
+            raise ValueError("policy context differs from committed source identity")
+        projection = packet["projection"]
+        if type(projection.get("api_version")) is not int:
+            raise ValueError("unsupported contract API")
+        if projection["api_version"] == 1:
+            if projection != {"api_version": 1, "scanner_step": private_sonar_step()}:
+                raise ValueError(
+                    "legacy Sonar policy differs from its separate fixed mapping"
+                )
+        elif projection["api_version"] == 2:
+            if (
+                APPROVED_PARENT_SONAR_PROJECTION_SHA256 is None
+                or hashlib.sha256(
+                    _canonical_sonar_data(projection).encode()
+                ).hexdigest()
+                != APPROVED_PARENT_SONAR_PROJECTION_SHA256
+            ):
+                raise ValueError(
+                    "workflow Sonar policy requires final reviewed exact data"
+                )
+            if (
+                set(projection)
+                != {
+                    "api_version",
+                    "loader_sha256",
+                    "contract_sha256",
+                    "bootstrap_commit",
+                    "reference",
+                    "upstream",
+                    "scanner_version",
+                    "runtime_steps",
+                }
+                or SHA40.fullmatch(str(projection["bootstrap_commit"])) is None
+                or projection["reference"]
+                != WORKFLOW_SONAR_REPOSITORY
+                + "/"
+                + WORKFLOW_SONAR_ACTION_PATH
+                + "@"
+                + projection["bootstrap_commit"]
+                or projection["upstream"]
+                != PRIVATE_SONAR_UPSTREAM_NAME + "@" + PRIVATE_SONAR_UPSTREAM_SHA
+                or projection["scanner_version"] != "8.2.0.6438"
+                or not isinstance(projection["runtime_steps"], list)
+                or len(projection["runtime_steps"]) != 3
+            ):
+                raise ValueError("incomplete workflow Sonar projection")
+        else:
+            raise ValueError("unsupported contract API")
+        return {
+            "json": _canonical_sonar_data(packet),
+            "projection_json": _canonical_sonar_data(projection),
+        }
+    except (TypeError, ValueError, KeyError, RecursionError) as error:
+        raise UpdateError("invalid frozen Sonar policy: " + str(error)) from error
+
+
+@contextmanager
+def frozen_sonar_policy(policy):
+    """Carry admitted data through proposed copies, with no alternate source lookup."""
+    token = _FROZEN_SONAR_POLICY.set(policy)
+    try:
+        yield
+    finally:
+        _FROZEN_SONAR_POLICY.reset(token)
+
+
+def _workflow_sonar_policy():
+    value = _FROZEN_SONAR_POLICY.get()
+    if value is None:
+        return None
+    projection = json.loads(value["projection_json"])
+    return projection if projection["api_version"]==2 else None
+
+
+def _workflow_sonar_steps(steps,description):
+    indices=[i for i,step in enumerate(steps) if isinstance(step,dict) and step.get("id")=="trusted-wrapper"]
+    token_count=sum(isinstance(step,dict) and isinstance(step.get("env"),dict) and "SONAR_TOKEN" in step["env"] for step in steps)
+    policy=_workflow_sonar_policy()
+    if (description!=WORKFLOW_DESCRIPTION_PREFIX+PRIVATE_SONAR_WORKFLOW or policy is None
+            or len(indices)!=1 or indices[0]<1 or steps[indices[0]-1:indices[0]+2]!=policy["runtime_steps"]
+            or token_count!=1):
+        raise UpdateError("workflow Sonar call differs from its complete frozen Parent contract")
+    return policy
+
+
 def private_sonar_step() -> dict[str, Any]:
     """Parent-owned fixed data; no Framework executable import is required."""
     includes = "${{ steps.native-context.outputs.includes }},/usr/include,/usr/include/apache2,/usr/include/apr-1.0"
@@ -608,39 +759,67 @@ def _collect_mapping_uses(
     return None
 
 
-def workflow_uses_values(text: str, description: str) -> set[str]:
-    """Return scalar YAML ``uses`` values without treating comments as uses.
-
-    Coverage must include a locked Action even if an unreviewed workflow uses a
-    mutable, dynamic, or otherwise non-SHA ref.  Scanning parsed ``uses`` keys
-    rather than only ``owner/action@<sha>`` text avoids silently overlooking
-    exactly the unpinned reference that the surrounding security contract
-    would reject.
-    """
-
+def workflow_uses_values(text, description):
     reject_unsafe_yaml_syntax(text, description)
     try:
         document = yaml.safe_load(text)
-    except yaml.YAMLError as exc:
-        raise UpdateError(f"{description} is malformed: {exc}") from exc
-
-    values: set[str] = set()
+    except yaml.YAMLError as error:
+        raise UpdateError(f"{description} is malformed: {error}") from error
+    values = set()
     private_roles = 0
+    policy = _workflow_sonar_policy()
+    role_ids = set()
 
-    def visit(value: Any) -> None:
+    def visit(value):
         nonlocal private_roles
         if isinstance(value, dict):
+            if value.get("id") == "trusted-wrapper" and id(value) not in role_ids:
+                raise UpdateError(
+                    "workflow Sonar loader is outside its complete frozen role"
+                )
+            reference = value.get("uses")
+            if (
+                isinstance(reference, str)
+                and WORKFLOW_SONAR_ACTION_PATH + "@" in reference
+            ):
+                raise UpdateError(
+                    "the private Sonar bootstrap workflow is data, not an executable uses target"
+                )
             roles = _collect_mapping_uses(value, description, values, private_roles)
             if roles is not None:
+                if policy is not None:
+                    raise UpdateError(
+                        "legacy Sonar step cannot replace the admitted workflow role"
+                    )
                 private_roles = roles
                 return
-            for nested in value.values():
-                visit(nested)
+            for child in value.values():
+                visit(child)
         elif isinstance(value, list):
-            for nested in value:
-                visit(nested)
+            if any(
+                isinstance(step, dict) and step.get("id") == "trusted-wrapper"
+                for step in value
+            ):
+                admitted = _workflow_sonar_steps(value, description)
+                private_roles += 1
+                if private_roles != 1:
+                    raise UpdateError("private Sonar role must be unique")
+                role_ids.update(
+                    id(step)
+                    for step in value
+                    if isinstance(step, dict) and step in admitted["runtime_steps"]
+                )
+                values.update((admitted["reference"], admitted["upstream"]))
+            for child in value:
+                visit(child)
 
     visit(document)
+    if (
+        description == WORKFLOW_DESCRIPTION_PREFIX + PRIVATE_SONAR_WORKFLOW
+        and policy is not None
+        and private_roles != 1
+    ):
+        raise UpdateError("the admitted workflow Sonar role is missing")
     return values
 
 
@@ -658,6 +837,27 @@ def _validate_framework_workflow_suffix(
         raise UpdateError(f"{description} uses an unsupported Framework target: {value!r}")
 
 
+def _validate_workflow_framework_context(
+    value: str, suffix: str, description: str
+) -> None:
+    """Admit only the new Context role bound to the committed policy source."""
+    policy = _FROZEN_SONAR_POLICY.get()
+    try:
+        if policy is None or _workflow_sonar_policy() is None:
+            raise ValueError("a reviewed API2 policy is required")
+        revision = json.loads(policy["json"])["framework_revision"]
+        if (not isinstance(revision, str) or SHA40.fullmatch(revision) is None
+                or suffix != "/.github/actions/connector-context"
+                or description not in {
+                    WORKFLOW_DESCRIPTION_PREFIX + PRIVATE_SONAR_WORKFLOW,
+                    WORKFLOW_DESCRIPTION_PREFIX + ".github/workflows/sonar-native-security.yml",
+                }
+                or value != WORKFLOW_SONAR_REPOSITORY + suffix + "@" + revision):
+            raise ValueError("Context repository, target, revision or caller differs")
+    except (TypeError, ValueError, KeyError) as error:
+        raise UpdateError("new Framework context requires its admitted committed role") from error
+
+
 def managed_workflow_action_name(
     value: str, action_names: set[str], description: str
 ) -> str | None:
@@ -670,6 +870,11 @@ def managed_workflow_action_name(
     are deliberately rejected rather than treated as ``actions/checkout``.
     """
 
+    policy=_workflow_sonar_policy()
+    if policy is not None and value==policy["reference"]:
+        if description!=WORKFLOW_DESCRIPTION_PREFIX+PRIVATE_SONAR_WORKFLOW:
+            raise UpdateError("private Sonar data reference is outside its fixed workflow")
+        return None
     if value.startswith("$/"):
         relative = value[2:]
         if (
@@ -707,6 +912,9 @@ def managed_workflow_action_name(
         # Framework integration identity belongs to the gitlink projector,
         # never this security-tools updater. Exact generated-blob verification
         # below preserves these references byte for byte during publication.
+        return None
+    if name == WORKFLOW_SONAR_REPOSITORY:
+        _validate_workflow_framework_context(value, suffix, description)
         return None
     if name not in action_names:
         raise UpdateError(
@@ -1203,6 +1411,10 @@ def candidate_changes_record(
 
 def action_candidate(name: str, record: dict[str, Any]) -> dict[str, str] | None:
     identity = release_identity(record, name, require_name_match=True)
+    if name==FROZEN_NODE_ACTION and _workflow_sonar_policy() is not None:
+        if identity.current_tag!=FROZEN_NODE_VERSION or record.get("immutable_commit")!=FROZEN_NODE_SHA:
+            raise UpdateError("frozen Sonar Node runtime requires a separate reviewed contract change")
+        return None
     if name == PRIVATE_SONAR_UPSTREAM_NAME:
         # The private diagnostic wrapper admits an exact upstream tuple, not
         # the latest release. Keep it in the lock and workflow inventory, but
@@ -1624,6 +1836,8 @@ def validate_changed_record(
     if changes["upstream_release"] != expected_release:
         raise UpdateError(f"candidate {group} {name!r} has an untrusted release URL")
     if group == "actions":
+        if name==FROZEN_NODE_ACTION and _workflow_sonar_policy() is not None:
+            raise UpdateError("frozen Sonar Node runtime requires a separate reviewed contract change")
         if name == PRIVATE_SONAR_UPSTREAM_NAME:
             raise UpdateError("frozen Sonar upstream requires a separate reviewed contract change")
         validate_action_release_tag(identity, name, baseline, version)
@@ -1701,35 +1915,89 @@ def verify_changed_tool_assets(
 def validate_proposed_tree(root: Path, candidate: dict[str, Any]) -> None:
     """CI-only entrypoint into the explicitly pinned Framework test adapter."""
     root = resolve_root(root)
-    framework = Path(os.environ.get("TEST_ROOT") or os.environ.get("FRAMEWORK_ROOT") or
-                     root / FRAMEWORK_RELATIVE_PATH).resolve(strict=True)
-    adapter = framework / "connector_suite/modsecurity_connector_ci/workflow_update_validation.py"
+    framework = Path(
+        os.environ.get("TEST_ROOT")
+        or os.environ.get("FRAMEWORK_ROOT")
+        or root / FRAMEWORK_RELATIVE_PATH
+    ).resolve(strict=True)
+    adapter = (
+        framework
+        / "connector_suite/modsecurity_connector_ci/workflow_update_validation.py"
+    )
     if not adapter.is_file():
         raise UpdateError("pinned Framework candidate-validation adapter is missing")
-    revision = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+    revision = subprocess.check_output(
+        ["git", "-C", str(root), "rev-parse", "HEAD"], text=True
+    ).strip()
     link = subprocess.check_output(
-        ["git", "--no-replace-objects", "-C", str(root), "ls-tree", revision, "--",
-         FRAMEWORK_RELATIVE_PATH], text=True).strip()
+        [
+            "git",
+            "--no-replace-objects",
+            "-C",
+            str(root),
+            "ls-tree",
+            revision,
+            "--",
+            FRAMEWORK_RELATIVE_PATH,
+        ],
+        text=True,
+    ).strip()
     fields = link.split()
-    if (len(fields) != 4 or fields[0:2] != ["160000", "commit"]
-            or SHA40.fullmatch(fields[2]) is None or fields[3] != FRAMEWORK_RELATIVE_PATH):
+    if (
+        len(fields) != 4
+        or fields[0:2] != ["160000", "commit"]
+        or SHA40.fullmatch(fields[2]) is None
+        or fields[3] != FRAMEWORK_RELATIVE_PATH
+    ):
         raise UpdateError("Connector revision lacks the exact Framework gitlink")
     framework_revision = subprocess.check_output(
-        ["git", "--no-replace-objects", "-C", str(framework), "rev-parse", "HEAD"], text=True).strip()
+        ["git", "--no-replace-objects", "-C", str(framework), "rev-parse", "HEAD"],
+        text=True,
+    ).strip()
     if framework_revision != fields[2]:
-        raise UpdateError("candidate-validation adapter differs from the pinned Framework gitlink")
-    environment = dict(os.environ, CONNECTOR_ROOT=str(root), CONNECTOR_REVISION=revision,
-                       TEST_ROOT=str(framework), FRAMEWORK_ROOT=str(framework),
-                       FRAMEWORK_REVISION=framework_revision,
-                       CONNECTOR_TEST_PROFILE="ci-maintenance", CONNECTOR_TEST_OUTPUT_ROOT=str(runner_temp_root()),
-                       PYTHONSAFEPATH="1", PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1",
-                       PYTHONPATH=os.pathsep.join((str(framework), str(framework / "connector_suite"))))
-    result = subprocess.run([sys.executable, "-P", "-m", "modsecurity_connector_ci.workflow_update_validation", "--candidate-stdin"],
-                            input=json.dumps(candidate), capture_output=True, text=True, env=environment,
-                            check=False, timeout=600)
+        raise UpdateError(
+            "candidate-validation adapter differs from the pinned Framework gitlink"
+        )
+    environment = dict(
+        os.environ,
+        CONNECTOR_ROOT=str(root),
+        CONNECTOR_REVISION=revision,
+        TEST_ROOT=str(framework),
+        FRAMEWORK_ROOT=str(framework),
+        FRAMEWORK_REVISION=framework_revision,
+        CONNECTOR_TEST_PROFILE="ci-maintenance",
+        CONNECTOR_TEST_OUTPUT_ROOT=str(runner_temp_root()),
+        PYTHONSAFEPATH="1",
+        PYTHONNOUSERSITE="1",
+        PYTHONDONTWRITEBYTECODE="1",
+        PYTHONPATH=os.pathsep.join(
+            (str(framework), str(framework / "connector_suite"))
+        ),
+    )
+    arguments = [
+        sys.executable,
+        "-P",
+        "-m",
+        "modsecurity_connector_ci.workflow_update_validation",
+        "--candidate-stdin",
+    ]
+    policy = _FROZEN_SONAR_POLICY.get()
+    if policy is not None:
+        arguments.extend(("--frozen-sonar-policy-json", policy["json"]))
+    result = subprocess.run(
+        arguments,
+        input=json.dumps(candidate),
+        capture_output=True,
+        text=True,
+        env=environment,
+        check=False,
+        timeout=600,
+    )
     if result.returncode:
-        raise UpdateError("proposed workflow-tool candidate fails pinned Framework validation: " +
-                          (result.stdout + result.stderr).strip()[:8000])
+        raise UpdateError(
+            "proposed workflow-tool candidate fails pinned Framework validation: "
+            + (result.stdout + result.stderr).strip()[:8000]
+        )
 
 
 def replace_lock_field(section: str, field: str, old: str, new: str, name: str) -> str:
@@ -1873,25 +2141,45 @@ def validate_action_reference_comments(
             )
 
 
-def validate_private_sonar_update(text: str, relative: Path, name: str,
-                                  changes: dict[str, Any]) -> None:
-    """Preserve the current user contract before any updater write."""
-    if PRIVATE_SONAR_SUFFIX not in text and "upstream-action" not in text:
+def validate_private_sonar_update(text, relative, name, changes):
+    if (
+        PRIVATE_SONAR_SUFFIX not in text
+        and "upstream-action" not in text
+        and "trusted-wrapper" not in text
+    ):
         return
-    values = workflow_uses_values(text, WORKFLOW_DESCRIPTION_PREFIX + relative.as_posix())
-    if (PRIVATE_SONAR_REFERENCE in values and name == PRIVATE_SONAR_UPSTREAM_NAME
-            and (changes.get("immutable_commit") != PRIVATE_SONAR_UPSTREAM_SHA
-                 or changes.get("version") != PRIVATE_SONAR_UPSTREAM_VERSION)):
-        raise UpdateError("frozen Sonar upstream requires a separate reviewed contract change")
+    values = workflow_uses_values(
+        text, WORKFLOW_DESCRIPTION_PREFIX + relative.as_posix()
+    )
+    if (
+        name == PRIVATE_SONAR_UPSTREAM_NAME
+        and (PRIVATE_SONAR_REFERENCE in values or _workflow_sonar_policy() is not None)
+        and (
+            changes.get("immutable_commit") != PRIVATE_SONAR_UPSTREAM_SHA
+            or changes.get("version") != PRIVATE_SONAR_UPSTREAM_VERSION
+        )
+    ):
+        raise UpdateError(
+            "frozen Sonar upstream requires a separate reviewed contract change"
+        )
+    if (
+        name == FROZEN_NODE_ACTION
+        and _workflow_sonar_policy() is not None
+        and (
+            changes.get("immutable_commit") != FROZEN_NODE_SHA
+            or changes.get("version") != FROZEN_NODE_VERSION
+        )
+    ):
+        raise UpdateError("frozen Sonar Node runtime requires a separate reviewed contract change")
 
 
-def validate_private_sonar_candidate(root: Path, candidate: dict[str, Any]) -> None:
-    changes = candidate["actions"].get(PRIVATE_SONAR_UPSTREAM_NAME)
-    if changes is not None:
-        relative = Path(PRIVATE_SONAR_WORKFLOW)
-        path = resolve_regular_file(root, relative)
-        validate_private_sonar_update(path.read_text(encoding="utf-8"), relative,
-                                      PRIVATE_SONAR_UPSTREAM_NAME, changes)
+def validate_private_sonar_candidate(root,candidate):
+    for name in (PRIVATE_SONAR_UPSTREAM_NAME,FROZEN_NODE_ACTION):
+        changes=candidate["actions"].get(name)
+        if changes is not None:
+            relative=Path(PRIVATE_SONAR_WORKFLOW)
+            path=resolve_regular_file(root,relative)
+            validate_private_sonar_update(path.read_text(encoding="utf-8"),relative,name,changes)
 
 
 def update_action_references_in_workflow(
@@ -2445,6 +2733,7 @@ def add_candidate_binding_options(parser: argparse.ArgumentParser) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--frozen-sonar-policy-json",help="explicit committed frozen Sonar data handoff")
     subparsers = parser.add_subparsers(dest="mode", required=True)
 
     resolve = subparsers.add_parser(
@@ -2572,7 +2861,10 @@ def run_command(args: argparse.Namespace) -> int:
 
 def main() -> int:
     try:
-        return run_command(parse_args())
+        args=parse_args()
+        policy=parse_frozen_sonar_policy(args.frozen_sonar_policy_json,args.root)
+        with frozen_sonar_policy(policy):
+            return run_command(args)
     except (UpdateError, ValueError) as exc:
         print(f"workflow-tool updater error: {exc}", file=sys.stderr)
         return 2

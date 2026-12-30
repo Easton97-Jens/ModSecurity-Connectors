@@ -1,0 +1,55 @@
+# Change Record: CR-20261230-framework-origin-bootstrap
+
+**Sprache:** [English](CR-20261230-framework-origin-bootstrap.md) | Deutsch
+
+## Identität
+
+| Feld | Wert |
+| --- | --- |
+| Change-ID | CR-20261230-framework-origin-bootstrap |
+| Datum (UTC) | 2026-12-30 |
+| Basis-Revision | `2b6a6ca335d120ef0fe2184e2515ea52e7f66db1` |
+
+## Motivation und Problemstellung
+
+Die unabhängigen Repositories verwenden main und neue feste Ursprünge. Alte Aufrufer und der Default-Updater enthalten Vorgängeridentitäten; auch die Parent-Analyseverbraucher stammen aus der Zeit vor den Workflow-Payloads und dem aktuellen eingefrorenen Runtime-Vertrag.
+
+## Akzeptanzkriterien
+
+Die offizielle Framework-Übergabe in einer getrennten Wartungs-PR wiederherstellen. Unveränderliche Auswahl, Abstammung, geschlossener Quellzugriff, Jobrechte, Publisher-Trennung und sämtliche zutreffenden Analysen bleiben erhalten. Quellumfang und Quality Gates bleiben unverändert. Aktuelle EN/DE-Anleitungen ohne gespeicherte Messwerte pflegen.
+
+## Implementierungsentscheidung und Begründung
+
+Vorbereitete workflowgebundene Sonar-Verbraucher und veröffentlichte Ursprungsreparaturen übernehmen. Gewöhnliche Projektionen erkennen die beiden festen Framework-Identitäten. Die vollständige Scannersequenz wird an den unabhängig geprüften offiziellen Vertrag gebunden. Ungenutzte lokale Analyseunterstützung und ihr leerer Dependency-Update-Eintrag entfallen. Integrationspins einschließlich zitierter Support-Payload-Revisionen entstehen durch den vorhandenen Eigentümer-Synchronisierer. Gewöhnliche Workflow-Auslöser und Publisher-Guards folgen dem neuen main-Branch; geschützte manuelle Ausführungsgrenzen bleiben getrennt.
+
+## Geänderte Dateien
+
+Der endgültige Diff umfasst Workflow-/Ursprungsprojektionen, CI-Verbraucher und Synchronisierer, Revisionslock, Envoy-Versionsidentität, Sonar-Properties, gepaarte Sonar- und Übergabeanleitungen, erhaltene historische Linkziele und diesen Record. Die gewöhnliche Framework-Übergabe liegt nur in dieser Wartungs-PR; abhängige Produkt-PRs erben sie aus ihrer Basis.
+
+## Ausgeführte Befehle
+
+Die abschließende saubere native Übergabe besteht Standard-Secrets, eingefrorene Updater-Tests, Eigentümer-Synchronisation und Gegenprüfung, Whitespace, exakten Kandidatenvertrag und committed Policy-Export. Vollständige Factory- und CI-Security-Regressionen, Support-Pin-Kontrollen und die vollständige EN/DE-/Linkprüfung bestehen gegen die gewählte offizielle Revision. Sämtliche Updater-Testmethoden, Workflow-Quell- und Generatorregressionen sowie Eigentümer-Inventar/-Archiv bestehen ebenfalls in der gebundenen Quellqualifizierung. Reine Formatkorrekturen erhalten den vollständigen Python-AST und ergänzen keine Lint-Diagnosen. Hosted-Prüfungen dieser Parent-PR stehen aus. Logs und Belege bleiben außerhalb von Git.
+
+## Security-Auswirkung
+
+Branchschutz, Scannergates, Quellausschlüsse und Testassertions werden nicht gelockert. Ausführbare Verifikationsquellen bleiben auf den committed Framework-Gitlink des Parents beschränkt. Kandidaten- und Umgebungs-Pakete erhalten keine ausführbare Autorität. Das Token bleibt auf den abschließenden Scannerschritt beschränkt. Private Befunde und das Advisory bleiben vertraulich, bis ihre getrennten Prüfungs- und Veröffentlichungsbedingungen erfüllt sind.
+
+## Runtime-Evidence
+
+Dies ist CI- und Integrationswartung. Sie weist weder Connector-Laufzeit noch Transport, Sanitizer, Lastverhalten oder Produktionsreife nach.
+
+## Bekannte Einschränkungen
+
+Die getrennten Framework-Fixture- und CI-Vertragsreparaturen sind integriert. Diese Lieferung wählt das offizielle Framework-main `4e90a870c623d4a6eaf14947ad3e870d812ab782`, dessen Sonar-Gate und sämtliche CodeQL-Sprachanalysen bestehen. Der alte Default-Updater kann seine eigene Ursprungsreparatur nicht veröffentlichen; diese getrennte normale PR stellt die anschließende Defaultbranch-Automatisierung wieder her.
+
+## Verbleibende Risiken
+
+Spätere Framework-Updates benötigen weiterhin genaue Kandidaten- und aktuelle Headprüfungen. Native Zielanalysen und breite Scans bleiben eigenständig. Diese Wartung behebt keine anderen privaten Hostbefunde und qualifiziert kein stabiles Release.
+
+## Nicht ausgeführte Prüfungen mit Begründung
+
+Hosted-CI und Sonar am aktuellen Head dieser Parent-PR stehen aus. Connector-Hostkampagnen liegen außerhalb dieser Wartung. Übersprungene oder nicht verfügbare Prüfungen sind kein PASS.
+
+## Finaler Diff- und Review-Status
+
+Das abgegrenzte Quellreview und die abschließende native Übergabequalifizierung sind unter der aktuellen ausdrücklichen Veröffentlichungs- und Mergefreigabe abgeschlossen. Ihre Belege liegen extern. Vor der Integration bleibt die aktuelle Hosted-Akzeptanz erforderlich.

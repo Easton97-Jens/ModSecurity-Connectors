@@ -1,0 +1,55 @@
+# Change Record: CR-20261230-framework-origin-bootstrap
+
+**Language:** English | [Deutsch](CR-20261230-framework-origin-bootstrap.de.md)
+
+## Identity
+
+| Field | Value |
+| --- | --- |
+| Change ID | CR-20261230-framework-origin-bootstrap |
+| Date (UTC) | 2026-12-30 |
+| Base revision | `2b6a6ca335d120ef0fe2184e2515ea52e7f66db1` |
+
+## Motivation and problem statement
+
+The independent repositories use main and new fixed origins. Old callers and the default updater retain legacy identities; Parent analysis consumers also predate the workflow-owned support payload and current frozen runtime contract.
+
+## Acceptance criteria
+
+Restore the official Framework handoff through a separate maintenance PR. Preserve exact immutable selection, ancestry, closed source acquisition, job permissions, publisher separation and all applicable analyses. Keep source scope and Quality Gates unchanged. Maintain current EN/DE instructions without stored measurements.
+
+## Implementation decision and rationale
+
+Reuse the prepared workflow-owned Sonar consumers and the published origin repairs. Recognize the two fixed Framework identities in ordinary projections. Bind the complete scanner sequence to the independently verified official contract. Remove unused Parent-only analysis support and its empty dependency-update entry. Use the existing owner synchronizer for integration pins, including quoted support-payload revisions. Ordinary workflow triggers and publisher guards follow the new main branch; protected manual execution boundaries remain separate.
+
+## Changed files
+
+The final diff comprises the workflow/origin projections, CI consumer and synchronization tools, revision lock, Envoy version identity, Sonar properties, paired Sonar and handoff instructions, retained historical link targets and this record. The ordinary Framework handoff is confined to this maintenance PR; dependent product PRs inherit it from their base.
+
+## Commands executed
+
+The final clean native handoff passes the standard selected-source secret scan, frozen-updater tests, owner synchronization and check, whitespace, exact candidate validation and committed policy export. Complete factory and CI-security regressions, support-pin controls and full EN/DE/link validation pass against the selected official revision. All updater test methods, workflow-source and generator regressions and owner inventory/archive checks also pass in the linked source qualification. Formatting-only corrections preserve the complete Python AST and add no lint diagnostics. Hosted checks for this Parent PR remain pending. Logs and receipts stay outside Git.
+
+## Security impact
+
+No branch protection, scanner gate, source exclusion or test assertion is relaxed. Executable verification sources remain restricted to the committed Parent Framework gitlink. Candidate and ambient packages do not supply executable authority. The token remains confined to the final scanner step. Private findings and the advisory stay confidential until their separate review and publication conditions are satisfied.
+
+## Runtime evidence
+
+This is CI and integration maintenance. It establishes no connector runtime, transport, sanitizer, load or production-readiness result.
+
+## Known limitations
+
+The separately delivered Framework fixture and CI-contract repairs are merged. This delivery selects official Framework main `4e90a870c623d4a6eaf14947ad3e870d812ab782`, whose Sonar gate and all CodeQL language analyses pass. The old default updater cannot bootstrap its own origin repair; this separate normal PR restores subsequent default-branch automation.
+
+## Remaining risks
+
+Future Framework updates still require exact candidate and current-head gate checks. Native target analyses and broad scans remain independent. Passing this maintenance does not resolve other private host findings or qualify a stable release.
+
+## Checks not run and rationale
+
+Hosted current-head CI and Sonar for this Parent PR remain pending. Connector host campaigns are outside this maintenance change. A skipped or unavailable check is not a pass.
+
+## Final diff and review status
+
+The scoped source review and final native handoff qualification are complete under the current explicit publication and merge authorization. Their receipts are external. Hosted current-head acceptance remains required before integration.

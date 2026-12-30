@@ -44,6 +44,10 @@ else:
 
 
 MAX_INPUT_BYTES = 512 * 1024
+# Inactive until the real published bootstrap and final review.
+APPROVED_WORKFLOW_PAYLOAD_LOADER_SHA256 = 'f5f24be9217b14f5d602f511335a0cb949aa79037f188ce9fd4a879a6017d17f'
+APPROVED_WORKFLOW_CONTRACT_SHA256 = 'abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92'
+APPROVED_PARENT_SONAR_PROJECTION_SHA256 = 'bb3a7cca3d848da448aa68cb81d00d0f20123c089683bc3accb7451953f4c6b3'
 # Legacy reviewed baseline for the one-time handoff repair helper. The
 # manually dispatched updater does not compare future candidates to this hash;
 # candidate source-data syntax and independent Parent handoffs remain checked.
@@ -547,7 +551,8 @@ def _git_output(root: Path, *arguments: str) -> bytes:
 
 
 @lru_cache(maxsize=128)
-def _framework_blob(framework: Path, revision: str, relative: str) -> str:
+def _framework_blob(framework: Path, revision: str, relative: str, *,
+                    maximum_bytes: int = MAX_INPUT_BYTES) -> str:
     """Read bounded regular UTF-8 blobs, independent of the active checkout."""
     if (not HEX40.fullmatch(revision) or not relative or "\\" in relative or "\0" in relative
             or Path(relative).is_absolute()
@@ -562,7 +567,7 @@ def _framework_blob(framework: Path, revision: str, relative: str) -> str:
         raise ContractError(f"pinned Framework source must be a regular blob: {relative}")
     oid = match[1].decode("ascii")
     size = _git_output(framework, "cat-file", "-s", oid).strip()
-    if not size.isdigit() or int(size) > MAX_INPUT_BYTES:
+    if not size.isdigit() or int(size) > maximum_bytes:
         raise ContractError(f"pinned Framework source exceeds size limit: {relative}")
     data = _git_output(framework, "cat-file", "blob", oid)
     if len(data) != int(size):
@@ -581,56 +586,347 @@ def _validate_trusted_diagnostics_exports(module: ModuleType) -> None:
 
 
 def _trusted_workflow_parser(framework: Path, revision: str) -> dict:
-    """Load the committed parser and only its demanded same-commit companion."""
+    """Load executable code only from the committed Parent Framework gitlink."""
     import __future__ as host_future
+    import ast as host_ast
+    import collections as host_collections
+    import collections.abc as host_collections_abc
+    import functools as host_functools
     import pathlib as host_pathlib
-
+    import types as host_types
     import yaml as host_yaml
     from yaml import nodes as host_yaml_nodes, tokens as host_yaml_tokens
 
-    host_modules = {
-        "__future__": host_future, "hashlib": hashlib, "json": json, "os": os,
-        "pathlib": host_pathlib, "re": re, "stat": stat, "yaml": host_yaml,
-        "yaml.nodes": host_yaml_nodes, "yaml.tokens": host_yaml_tokens,
+    hosts = {
+        "__future__": host_future,
+        "ast": host_ast,
+        "hashlib": hashlib,
+        "json": json,
+        "os": os,
+        "pathlib": host_pathlib,
+        "re": re,
+        "stat": stat,
+        "functools": host_functools,
+        "types": host_types,
+        "collections": host_collections,
+        "collections.abc": host_collections_abc,
+        "yaml": host_yaml,
+        "yaml.nodes": host_yaml_nodes,
+        "yaml.tokens": host_yaml_tokens,
     }
-    diagnostics_module = "sonar_diagnostics_contract"
+    legacy = "sonar_diagnostics_contract"
+    payload = "workflow_payloads"
     paths = {
         "workflow_sources": "modsecurity_test_framework/workflow_sources.py",
-        diagnostics_module: "modsecurity_test_framework/sonar_diagnostics_contract.py",
+        legacy: "modsecurity_test_framework/sonar_diagnostics_contract.py",
+        payload: "modsecurity_test_framework/workflow_payloads.py",
     }
-    diagnostic_exports = frozenset({"ACTION_PATH", "REFERENCE", "scanner_step"})
+    legacy_exports = frozenset({"ACTION_PATH", "REFERENCE", "scanner_step"})
     modules: dict[str, ModuleType] = {}
+    contracts: list[ModuleType] = []
+
+    def canonical_workflow(name):
+        if name not in {"sonarqube.yml", "sonar-trusted-runtime-v2.yml"}:
+            raise ContractError("unsupported committed Framework workflow data")
+        return _framework_blob(
+            framework, revision, ".github/workflows/" + name, maximum_bytes=1024 * 1024
+        )
+
+    def contract_factory(
+        workflow_name,
+        payload_path,
+        expected_sha256,
+        *,
+        job_id="sonarqube",
+        step_id="support-payload",
+    ):
+        if (
+            APPROVED_WORKFLOW_PAYLOAD_LOADER_SHA256 is None
+            or APPROVED_WORKFLOW_CONTRACT_SHA256 is None
+            or APPROVED_PARENT_SONAR_PROJECTION_SHA256 is None
+        ):
+            raise ContractError(
+                "workflow Sonar contract requires final reviewed activation"
+            )
+        if (workflow_name, payload_path, expected_sha256, job_id, step_id) != (
+            "sonarqube.yml",
+            "contracts/private-diagnostics.py",
+            APPROVED_WORKFLOW_CONTRACT_SHA256,
+            "sonarqube",
+            "support-payload",
+        ):
+            raise ContractError("unsupported trusted Framework contract request")
+        if contracts:
+            return contracts[0]
+        loader = load_module(payload)
+        loader_error = loader.__dict__.get("WorkflowPayloadError")
+        if (
+            not isinstance(loader_error, type)
+            or not issubclass(loader_error, ValueError)
+            or loader_error.__module__ != loader.__name__
+        ):
+            raise ContractError(
+                "invalid trusted Framework workflow loader error export"
+            )
+        try:
+            contract = loader.__dict__["_committed_contract_factory"](
+                workflow_name,
+                payload_path,
+                expected_sha256,
+                job_id=job_id,
+                step_id=step_id,
+            )
+        except ValueError as error:
+            # Only these two exact diagnostic types belong to this reviewed
+            # loader/frozen-contract call. Source-acquisition ContractError and
+            # unexpected exception subclasses retain their original identity.
+            if type(error) not in (loader_error, ValueError):
+                raise
+            raise ContractError(
+                "cannot load trusted Framework workflow contract"
+            ) from error
+        _validate_trusted_workflow_contract(contract)
+        canonical_actions = _committed_framework_actions(framework, revision)
+        if (
+            contract.validate_bootstrap_source(
+                canonical_workflow("sonar-trusted-runtime-v2.yml")
+            )
+            is not True
+            or contract.framework_workflow_allowed(
+                canonical_workflow("sonarqube.yml"), canonical_actions=canonical_actions
+            )
+            is not True
+        ):
+            raise ContractError(
+                "committed Framework Sonar workflow data differs from its frozen contract"
+            )
+        projection = _workflow_sonar_projection(contract)
+        if (
+            hashlib.sha256(_canonical_sonar_data(projection).encode()).hexdigest()
+            != APPROVED_PARENT_SONAR_PROJECTION_SHA256
+        ):
+            raise ContractError(
+                "committed Parent Sonar projection differs from final review"
+            )
+        contracts.append(contract)
+        return contract
 
     def trusted_import(name, _globals=None, _locals=None, fromlist=(), level=0):
         if level:
-            if (level != 1 or name != diagnostics_module or not fromlist
-                    or not set(fromlist) <= diagnostic_exports):
+            if level != 1 or not fromlist:
                 raise ContractError("unsupported trusted Framework import")
-            module = load_module(diagnostics_module)
-            _validate_trusted_diagnostics_exports(module)
-            return module
-        if name not in host_modules:
+            if name == legacy and set(fromlist) <= legacy_exports:
+                module = load_module(legacy)
+                _validate_trusted_diagnostics_exports(module)
+                return module
+            if name == payload and set(fromlist) == {"trusted_workflow_contract"}:
+                return load_module(payload)
             raise ContractError("unsupported trusted Framework import")
-        return host_modules[name] if fromlist else host_modules[name.split(".")[0]]
+        if name not in hosts:
+            raise ContractError("unsupported trusted Framework import")
+        return hosts[name] if fromlist else hosts[name.split(".")[0]]
 
-    def load_module(name: str) -> ModuleType:
+    def load_module(name):
         if name in modules:
             return modules[name]
         source = _framework_blob(framework, revision, paths[name])
+        if name == payload and (
+            APPROVED_WORKFLOW_PAYLOAD_LOADER_SHA256 is None
+            or hashlib.sha256(source.encode()).hexdigest()
+            != APPROVED_WORKFLOW_PAYLOAD_LOADER_SHA256
+        ):
+            raise ContractError(
+                "trusted Framework workflow loader differs from final reviewed bytes"
+            )
         module = ModuleType("_parent_trusted_framework." + name)
-        module.__dict__.update({
-            "__package__": "_parent_trusted_framework",
-            "__builtins__": dict(vars(builtins), __import__=trusted_import),
-        })
+        module.__dict__.update(
+            __package__="_parent_trusted_framework",
+            __builtins__=dict(vars(builtins), __import__=trusted_import),
+        )
         modules[name] = module
         try:
             exec(compile(source, "git:" + paths[name], "exec"), module.__dict__)
         except (ImportError, SyntaxError) as error:
-            raise ContractError("cannot load trusted Framework parser closure") from error
+            raise ContractError(
+                "cannot load trusted Framework parser closure"
+            ) from error
+        if name == payload:
+            factory = getattr(module, "trusted_workflow_contract", None)
+            if not callable(factory):
+                raise ContractError("invalid trusted Framework workflow loader exports")
+            module._canonical_workflow = canonical_workflow
+            module._committed_contract_factory = factory
+            module.trusted_workflow_contract = contract_factory
         return module
 
-    # Genuine pre-companion parsers never acquire the optional companion.
-    return load_module("workflow_sources").__dict__
+    namespace = load_module("workflow_sources").__dict__
+    namespace["_parent_selected_sonar_contract"] = lambda: (
+        contracts[0] if contracts else modules.get(legacy)
+    )
+    namespace["_parent_load_workflow_sonar_contract"] = contract_factory
+    return namespace
+
+
+def _canonical_sonar_data(value):
+    return json.dumps(value,ensure_ascii=True,sort_keys=True,separators=(",",":"))
+
+
+def _committed_framework_actions(framework,revision):
+    """Read exactly two normal Action identities from same-commit data only."""
+    import yaml
+    from yaml.nodes import MappingNode,ScalarNode
+    from yaml.tokens import AliasToken,AnchorToken,TagToken
+    # Source acquisition remains the existing bounded immutable-blob reader.
+    # No Framework pin-provider module or working-tree source is executed.
+    common=_framework_blob(framework,revision,"ci/lib/common.sh")
+    lock=_framework_blob(framework,revision,"ci/tooling/security-tools.lock.yml")
+    def mapping(node,label):
+        if not isinstance(node,MappingNode):
+            raise ContractError("committed Framework Action "+label+" must be a mapping")
+        result={}
+        for key,value in node.value:
+            if not isinstance(key,ScalarNode) or key.value in result:
+                raise ContractError("committed Framework Action "+label+" has duplicate or complex fields")
+            result[key.value]=value
+        return result
+    def scalar(node,label):
+        if not isinstance(node,ScalarNode) or not node.value:
+            raise ContractError("committed Framework Action "+label+" must be one nonempty scalar")
+        return node.value
+    try:
+        if any(isinstance(token,(AliasToken,AnchorToken,TagToken)) for token in yaml.scan(lock)):
+            raise ContractError("committed Framework Action lock has unsupported YAML indirection")
+        document=mapping(yaml.compose(lock,Loader=yaml.BaseLoader),"lock")
+        if scalar(document.get("schema_version"),"schema")!="1":
+            raise ContractError("committed Framework Action lock schema is unsupported")
+        actions=mapping(document.get("actions"),"inventory")
+        result={}
+        fields={"name","version","immutable_commit","upstream_release","release_resolution",
+                "license","purpose","platform","update_procedure"}
+        for role,repository in (("CHECKOUT","actions/checkout"),("SETUP_PYTHON","actions/setup-python")):
+            values={}
+            for suffix in ("REPOSITORY","VERSION","COMMIT"):
+                name="CI_ACTION_"+role+"_"+suffix
+                # Reuse the existing closed plain-assignment/literal helpers.
+                values[suffix]=_quoted_rhs(_candidate_rhs(common,name),"committed Framework "+name)
+            if (values["REPOSITORY"]!=repository or HEX40.fullmatch(values["COMMIT"]) is None
+                    or re.fullmatch(r"v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)",
+                                    values["VERSION"],re.ASCII) is None):
+                raise ContractError("committed Framework Action identity differs from its closed role")
+            record=mapping(actions.get(repository),role)
+            if set(record)!=fields:
+                raise ContractError("committed Framework Action record differs from its closed schema")
+            record={key:scalar(value,role+"."+key) for key,value in record.items()}
+            if (record["name"]!=repository or record["version"]!=values["VERSION"]
+                    or record["immutable_commit"]!=values["COMMIT"]
+                    or record["upstream_release"]!="https://github.com/"+repository+"/releases/tag/"+values["VERSION"]
+                    or record["release_resolution"] not in {"latest-release","latest-same-major-release"}):
+                raise ContractError("committed Framework Common and Action lock disagree")
+            result[role]=repository+"@"+values["COMMIT"]
+        return result
+    except (yaml.YAMLError,RecursionError) as error:
+        raise ContractError("cannot decode committed Framework Action lock data") from error
+
+
+def _validate_trusted_workflow_contract(module):
+    if (getattr(module,"API_VERSION",None)!=2
+            or getattr(module,"REPOSITORY",None)!="Easton97-Jens/ModSecurity-Connector-Tests"
+            or getattr(module,"ACTION_PATH",None)!=".github/workflows/sonar-trusted-runtime-v2.yml"
+            or HEX40.fullmatch(str(getattr(module,"COMMIT",""))) is None
+            or getattr(module,"REFERENCE",None)!=module.REPOSITORY+"/"+module.ACTION_PATH+"@"+module.COMMIT
+            or getattr(module,"UPSTREAM",None)!="SonarSource/sonarqube-scan-action@e805d875275f728fac1885b413934be6d7c63f65"
+            or getattr(module,"SCANNER_VERSION",None)!="8.2.0.6438"
+            or getattr(module,"PARENT_REFERENCES",None)!=(module.REFERENCE,)
+            or getattr(module,"PREVIOUS_COMMIT",None)!="a5e199705f6fb4753abddad0233335a3f50cf1a1"
+            or any(HEX64.fullmatch(str(getattr(module,key,""))) is None for key in
+                   ("BOOTSTRAP_SHA256","METADATA_SHA256","MAIN_SHA256"))
+            or any(not callable(getattr(module,key,None)) for key in
+                   ("scanner_step","scanner_allowed","runtime_steps","runtime_steps_allowed",
+                    "validate_bootstrap_source","framework_workflow_allowed"))):
+        raise ContractError("invalid trusted Framework workflow contract exports")
+    try:
+        steps=module.runtime_steps("parent")
+        if (not isinstance(steps,list) or len(steps)!=3 or steps[-1]!=module.scanner_step("parent")
+                or module.runtime_steps_allowed(steps,"parent") is not True):
+            raise ValueError("incomplete runtime mapping")
+        _canonical_sonar_data(steps)
+    except (TypeError,ValueError,KeyError) as error:
+        raise ContractError("invalid trusted Framework runtime step mapping") from error
+
+
+def _workflow_sonar_projection(contract):
+    return {"api_version":2,"loader_sha256":APPROVED_WORKFLOW_PAYLOAD_LOADER_SHA256,
+        "contract_sha256":APPROVED_WORKFLOW_CONTRACT_SHA256,"bootstrap_commit":contract.COMMIT,
+        "reference":contract.REFERENCE,"upstream":contract.UPSTREAM,"scanner_version":contract.SCANNER_VERSION,
+        "runtime_steps":contract.runtime_steps("parent")}
+
+
+def export_sonar_policy(root):
+    """Export data from committed blobs; active candidate files never supply code."""
+    import yaml
+
+    root = _require_directory(root, "Parent repository")
+    parent = _git_output(root, "rev-parse", "HEAD").decode("ascii").strip()
+    if HEX40.fullmatch(parent) is None:
+        raise ContractError("Parent revision is not immutable")
+    entry = _git_output(root, "ls-tree", parent, "--", FRAMEWORK_PATH)
+    match = re.fullmatch(
+        rb"160000 commit ([a-f0-9]{40})\t"
+        + re.escape(FRAMEWORK_PATH.encode())
+        + rb"\n",
+        entry,
+    )
+    if match is None:
+        raise ContractError("committed Parent Framework gitlink is missing")
+    revision = match[1].decode("ascii")
+    framework = _require_directory(root / FRAMEWORK_PATH, "Framework object repository")
+    namespace = _trusted_workflow_parser(framework, revision)
+    contract = namespace["_parent_selected_sonar_contract"]()
+    if contract is None:
+        contract = namespace["_parent_load_workflow_sonar_contract"](
+            "sonarqube.yml",
+            "contracts/private-diagnostics.py",
+            APPROVED_WORKFLOW_CONTRACT_SHA256,
+        )
+    if getattr(contract, "API_VERSION", 1) == 2:
+        projection = _workflow_sonar_projection(contract)
+    else:
+        _validate_trusted_diagnostics_exports(contract)
+        text = _framework_blob(root, parent, ".github/workflows/sonarqube.yml")
+        try:
+            document = yaml.safe_load(text)
+            matches = []
+
+            def visit(value):
+                if isinstance(value, dict):
+                    if (
+                        isinstance(value.get("uses"), str)
+                        and "/.github/actions/sonar-private@" in value["uses"]
+                    ):
+                        matches.append(value)
+                    for child in value.values():
+                        visit(child)
+                elif isinstance(value, list):
+                    for child in value:
+                        visit(child)
+
+            visit(document)
+            if len(matches) != 1 or matches[0] != contract.scanner_step(
+                "parent", reference=matches[0]["uses"]
+            ):
+                raise ValueError("legacy scanner mapping differs")
+            projection = {"api_version": 1, "scanner_step": matches[0]}
+        except (yaml.YAMLError, TypeError, ValueError, KeyError) as error:
+            raise ContractError("committed Parent legacy Sonar role differs") from error
+    packet = {
+        "format_version": 1,
+        "parent_revision": parent,
+        "framework_revision": revision,
+        "projection": projection,
+    }
+    if len(_canonical_sonar_data(packet).encode()) > MAX_INPUT_BYTES:
+        raise ContractError("Sonar policy exceeds bounded data handoff")
+    return packet
 
 
 def _workflow_projection(root: Path, text: str, name: str, revision: str) -> str:
@@ -687,7 +983,10 @@ def _projection_text(root: Path, relative: str, *, projection_revision: str | No
     if not migrated or captured_fixture:
         text = _read_text(path, f"registered handoff projection {relative}")
         if (relative in (NGINX_EXACT_HEAD_WORKFLOW_PATH, NGINX_FULL_SMOKE_WORKFLOW_PATH)
-                and "Easton97-Jens/ModSecurity-test-Framework/" in text):
+                and any(repository in text for repository in (
+                    "Easton97-Jens/ModSecurity-test-Framework/",
+                    "Easton97-Jens/ModSecurity-Connector-Tests/",
+                ))):
             revision = str(load_framework_revision_pins(root)["framework_sha"])
             if projection_revision is not None:
                 text = _reviewed_workflow_projection(text, relative, revision, projection_revision)
@@ -952,12 +1251,25 @@ def verify_contract(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).parents[2])
-    parser.add_argument("--candidate-sha", required=True)
-    parser.add_argument("--framework-common", type=Path, required=True)
+    parser.add_argument("--candidate-sha")
+    parser.add_argument("--export-sonar-policy", action="store_true")
+    parser.add_argument("--framework-common", type=Path)
     parser.add_argument("--expected-parent-framework-sha")
     parser.add_argument("--candidate-framework-root", type=Path)
     parser.add_argument("--expected-candidate-mrts-sha", help="explicit reviewed candidate MRTS selection; default retains the locked MRTS SHA")
     args = parser.parse_args(argv)
+    if args.export_sonar_policy:
+        if any(value is not None for value in (args.candidate_sha,args.framework_common,
+                args.expected_parent_framework_sha,args.candidate_framework_root,args.expected_candidate_mrts_sha)):
+            parser.error("--export-sonar-policy does not accept candidate inputs")
+        try:
+            print(_canonical_sonar_data(export_sonar_policy(args.repo_root)))
+            return 0
+        except (ContractError,OSError,UnicodeError) as error:
+            print(f"verify-framework-candidate-contract: error: {error}",file=sys.stderr)
+            return 2
+    if args.candidate_sha is None or args.framework_common is None:
+        parser.error("--candidate-sha and --framework-common are required")
     try:
         nginx = verify_contract(
             args.repo_root,

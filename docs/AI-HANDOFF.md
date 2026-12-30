@@ -2,28 +2,50 @@
 
 **Language:** English | [Deutsch](AI-HANDOFF.de.md)
 
-## Current task and scope
+## Active repositories
 
-Snapshot: 2026-12-27. Execute the user's complete connector-development assignment and remove branch-local command-proxy and named analysis-service instructions. The overall assignment remains **IN PROGRESS**.
+The independent connector repository is `Easton97-Jens/ModSecurity-Connectors`;
+the independent Framework is `Easton97-Jens/ModSecurity-Connector-Tests`.
+Both repositories use `main` as their default branch. The original repositories
+remain provenance sources. See the [project introduction](../README.md) for
+clone commands, responsibilities and the Framework dependency.
 
-Parent branch: `ModSecurity-conectoren`, base `10aa688637ee15303e01e1c5cb53b003a8a153b2`. Framework branch: `master2`, base `2b9929b561e203a6cb82c7efed47536e565e8bf3`. Preserve other work in both checkouts. No push, merge, release or production deployment is authorized.
+Parent, Framework and MRTS retain separate ownership and delivery boundaries.
+MRTS remains read-only. Rust migration is outside this assignment.
 
-## Implemented and verified
+## Current assignment
 
-- Removed the branch-local service policy, its routing/catalog/inheritance entries and command-rewriting hook. Independent CI checks remain applicable.
-- Limited the structure validator to active control-plane inputs. Three regression methods pass; the archive/product-document regression failed before the fix.
-- Enforced LF policy bytes and refreshed reviewed inheritance digests. Parent structure, Parent inheritance and the separate Framework inheritance check pass.
-- Seven native Common/connector test programs pass in optimized and ASan/UBSan builds against libModSecurity 3.0.18: 14 successful executions. These are native unit results, not host acceptance.
-- The Common benchmark and TSan harness pass for 1-16 threads, including event-chain validation. The optimized 16-thread round measured 9187.5 transactions/s; this is a Common measurement, not HTTP throughput.
+Continue the connector development, configuration, testing and documentation
+backlog. The overall assignment remains in progress; production readiness must
+be established for each selected connector, host and deployment profile.
 
-## Work state and evidence
+Remove repository-local command-proxy requirements. Retain applicable current global instructions and independently applicable
+Git, CI and Quality Gate protections. Repository-local analysis integration belongs in workflow YAML
+and the permitted `sonar-project.properties`; required analysis helpers are
+materialized outside source checkouts.
 
-The local execution plan is `.codex/plans/20261227-connectors.md`. The local TODO inventory is `.codex/plans/20261227-todo-inventory.json`: 273 source checkbox entries, 103 open. Historical checked entries have not been reverified. See [the Change Record](../reports/audits/change-records/CR-20261227-autonomous-connector-start.md).
+## Source and runtime separation
 
-Isolated server work is under `/var/tmp/codex/ModSecurity-conector/runs/master-master-20261227-01a2b82e`. Preserve private logs and task-owned source snapshots. Framework changes and their evidence are recorded separately. Parent gitlink and MRTS remain unchanged.
+Keep measured results, run manifests, logs, benchmark output and runtime reports
+outside both repositories. Use an explicitly selected private
+`RUNTIME_REPORT_OUTPUT_ROOT` for report producers and consumers; keep raw evidence
+under its separately selected external evidence root. Checked-in catalogs,
+acceptance contracts and source-only documentation describe requirements and
+test definitions. They do not certify a runtime outcome.
 
-## Remaining acceptance
+Record execution state and validation evidence in the private task workspace.
+Keep security findings and related patches private until maintainer feedback and
+release. Do not copy private advisory details into public handoff documents.
 
-Finish the six-host execution and inspect every result, then continue the per-connector backlog, P1-P4, compatibility, security review, performance, stability and practical documentation checks. Production readiness and final current-head CI acceptance remain unproven. Do not substitute native unit, inventory or static PASS results for those requirements.
+## Remaining work
 
-The requested binding load/stability criteria are versioned in [production acceptance](production-acceptance.md): No CRS 1000 RPS / P95 50 ms / P99 100 ms / 128 in flight / 1 GiB; CRS PL1 300 RPS / P95 100 ms / P99 250 ms / 128 in flight / 2 GiB; 24-hour stability per logical profile at 100 RPS and up to 64 in flight. These HTTP/host targets have not been verified.
+Complete the reviewed workflow/helper migration, reconcile source inventories
+against the resulting physical source layout, and finish the relevant automated
+checks. Integrate applicable non-Rust upstream PR changes with exact revision
+tracking. Preserve source ownership, case identifiers and acceptance assertions.
+
+Continue the per-connector backlog, lifecycle, compatibility, security review,
+performance, stability and practical configuration checks. Keep implementation,
+build, static checks, native tests and host acceptance distinct. Consult the
+[documentation index](README.md) and current connector TODO files for the
+versioned requirements; consult private task records for execution results.

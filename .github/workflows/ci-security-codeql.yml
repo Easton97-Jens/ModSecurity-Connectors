@@ -2,9 +2,9 @@ name: CodeQL security analysis
 
 on:
   pull_request:
-    branches: [master, ModSecurity-conectoren]
+    branches: [main]
   push:
-    branches: [master]
+    branches: [main]
   schedule:
     - cron: '23 4 * * 3'
   workflow_dispatch:

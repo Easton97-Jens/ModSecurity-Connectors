@@ -2,9 +2,9 @@ name: OpenSSF Scorecard
 
 on:
   pull_request:
-    branches: [master, ModSecurity-conectoren]
+    branches: [main]
   push:
-    branches: [master]
+    branches: [main]
   schedule:
     - cron: '17 3 * * 0'
   workflow_dispatch:
