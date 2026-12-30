@@ -142,8 +142,14 @@ def read_framework_mrts_gitlink(framework_root: Path, framework_sha: str) -> str
     return match.group(1).decode("ascii")
 
 
-def verify_framework_revision_pins(root: Path, parent_sha: str) -> dict[str, int | str]:
-    """Require the exact Parent lock blob, gitlinks, and materialized HEADs to agree."""
+def verify_framework_revision_pins(
+    root: Path, parent_sha: str, *, require_mrts_checkout: bool = True,
+) -> dict[str, int | str]:
+    """Verify exact provenance; no-MRTS runs need only its recorded gitlink.
+
+    A materialized MRTS checkout must still agree even when it is not used.
+    The default continues to require all three independent repositories.
+    """
     parent_sha = _sha(parent_sha, "parent_sha")
     data = _read_lock(root)
     pins = parse_framework_revision_pins(data)
@@ -163,5 +169,8 @@ def verify_framework_revision_pins(root: Path, parent_sha: str) -> dict[str, int
     framework_root = root / FRAMEWORK_PATH
     _repository_head(framework_root, framework_sha, "Framework")
     _gitlink(framework_root, framework_sha, MRTS_PATH, mrts_sha, "MRTS")
-    _repository_head(framework_root / MRTS_PATH, mrts_sha, "MRTS")
+    mrts_root = framework_root / MRTS_PATH
+    mrts_git = mrts_root / ".git"
+    if require_mrts_checkout or mrts_git.exists() or mrts_git.is_symlink():
+        _repository_head(mrts_root, mrts_sha, "MRTS")
     return pins

@@ -30,7 +30,21 @@ Hosted follow-ups add stable profile anchors to both READMEs, bind the Common co
 
 ## Commands executed
 
-The final clean native handoff passes the standard selected-source secret scan, frozen-updater tests, owner synchronization and check, whitespace, exact candidate validation and committed policy export. Complete factory and CI-security regressions, support-pin controls and full EN/DE/link validation pass against the selected official revision. All updater test methods, workflow-source and generator regressions and owner inventory/archive checks also pass in the linked source qualification. Formatting-only corrections preserve the complete Python AST and add no lint diagnostics. The scoped hosted follow-ups pass private qualification with the separately qualified Framework candidate, including complete factory and CI-security modules, exact committed bindings and both repositories' documentation. The official generated handoff also passes exact committed-candidate, policy-export, frozen-updater and complete documentation checks. Its Framework main source tree is identical to the reviewed PR tree and all seven main analyses pass. A fresh public Parent head remains a separate requirement. Logs and receipts stay outside Git.
+The current hosted follow-up aligns all three Sonar support bootstraps with
+the reviewed canonical loader and diagnostic-contract identities. The
+no-MRTS revision reader gains an explicit mode that retains exact committed
+lock, Parent/Framework HEAD and both gitlink checks; any present MRTS checkout
+must still match. Its default continues to require the independent checkout.
+The two Framework runtime actions and reusable regressions are delivered
+separately. Private native qualification passes the complete 22-method revision
+module and 51-method workflow module without skips, actual fixed-root CLI
+controls, all three actual Sonar support blocks with stale-identity rejection,
+owner metadata, native documentation/link checks, frozen-updater controls,
+exact committed candidate, policy export and redacted source-secret checks.
+Current-head hosted Parent acceptance remains required after the separately
+verified official Framework handoff.
+
+The final clean native handoff passes the standard selected-source secret scan, frozen-updater tests, owner synchronization and check, whitespace, exact candidate validation and committed policy export. Complete factory and CI-security regressions, support-pin controls and full EN/DE/link validation pass against the selected official revision. All updater test methods, workflow-source and generator regressions and owner inventory/archive checks also pass in the linked source qualification. Formatting-only corrections preserve the complete Python AST and add no lint diagnostics. The scoped hosted follow-ups pass private qualification with the separately qualified Framework candidate, including complete factory and CI-security modules, exact committed bindings and both repositories' documentation. The official generated handoff also passes exact committed-candidate, policy-export, frozen-updater and complete documentation checks. Its official Framework source tree must equal the reviewed PR tree, and applicable main analyses must pass before integration. A fresh public Parent head remains a separate requirement. Logs and receipts stay outside Git.
 
 ## Security impact
 
@@ -42,7 +56,7 @@ This is CI and integration maintenance. It establishes no connector runtime, tra
 
 ## Known limitations
 
-The separately delivered Framework fixture and CI-contract repairs are merged. This delivery selects official Framework main `bf888997d29cf2cf11103345d02bcd7f2e1d8765`, whose Sonar gate and all CodeQL language analyses pass. The old default updater cannot bootstrap its own origin repair; this separate normal PR restores subsequent default-branch automation.
+The separately delivered Framework fixture and CI-contract repairs are merged. This delivery selects official Framework main `a8590baf47076afab54a75e929594466d04a8f45`, whose reviewed PR passed all applicable analyses; the exact main revision is independently verified before integration. The old default updater cannot bootstrap its own origin repair; this separate normal PR restores subsequent default-branch automation.
 
 ## Remaining risks
 

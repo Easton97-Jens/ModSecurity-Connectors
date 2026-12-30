@@ -30,7 +30,22 @@ Hosted-Folgekorrekturen ergänzen stabile Profilanker in beiden READMEs, binden 
 
 ## Ausgeführte Befehle
 
-Die abschließende saubere native Übergabe besteht Standard-Secrets, eingefrorene Updater-Tests, Eigentümer-Synchronisation und Gegenprüfung, Whitespace, exakten Kandidatenvertrag und committed Policy-Export. Vollständige Factory- und CI-Security-Regressionen, Support-Pin-Kontrollen und die vollständige EN/DE-/Linkprüfung bestehen gegen die gewählte offizielle Revision. Sämtliche Updater-Testmethoden, Workflow-Quell- und Generatorregressionen sowie Eigentümer-Inventar/-Archiv bestehen ebenfalls in der gebundenen Quellqualifizierung. Reine Formatkorrekturen erhalten den vollständigen Python-AST und ergänzen keine Lint-Diagnosen. Die eingegrenzten Hosted-Folgekorrekturen bestehen die private Qualifikation mit dem separat qualifizierten Framework-Kandidaten, einschließlich vollständiger Factory-/CI-Security-Module, exakter committed Bindungen und der Dokumentation beider Repositories. Die offizielle generierte Übergabe besteht ebenfalls exakte committed Kandidaten-, Policy-Export-, eingefrorene Updater- und vollständige Dokumentationsprüfungen. Ihr Framework-Main-Quellbaum ist mit dem geprüften PR-Baum identisch; alle sieben Main-Analysen bestehen. Ein neuer öffentlicher Parent-Head bleibt eine getrennte Anforderung. Logs und Belege bleiben außerhalb von Git.
+Die aktuelle Hosted-Folgekorrektur gleicht alle drei Sonar-Support-Bootstraps
+mit den geprüften kanonischen Identitäten von Lader und Diagnosevertrag ab.
+Der no-MRTS-Revisionsleser erhält einen ausdrücklichen Modus, der den exakten
+committeten Lock, Parent-/Framework-HEAD und beide Gitlink-Prüfungen erhält;
+ein vorhandener MRTS-Checkout muss weiterhin passen. Standardmäßig bleibt der
+unabhängige Checkout Pflicht. Die beiden Framework-Runtime-Actions und die
+wiederverwendbaren Regressionen werden getrennt geliefert. Die private native
+Qualifikation besteht das vollständige Revisionsmodul mit 22 Methoden und
+Workflow-Modul mit 51 Methoden ohne Skips, tatsächliche CLI-Kontrollen mit
+festem Root, alle drei tatsächlichen Sonar-Supportblöcke mit Abweisung alter
+Identitäten, Eigentümer-Metadaten, native Dokumentations-/Linkprüfungen,
+eingefrorene Updaterkontrollen, exakten committeten Kandidaten, Policy-Export
+und redaktierten Source-Secrets-Scan. Die Hosted-Parent-Abnahme des aktuellen
+Heads bleibt nach der getrennt geprüften offiziellen Framework-Übergabe Pflicht.
+
+Die abschließende saubere native Übergabe besteht Standard-Secrets, eingefrorene Updater-Tests, Eigentümer-Synchronisation und Gegenprüfung, Whitespace, exakten Kandidatenvertrag und committed Policy-Export. Vollständige Factory- und CI-Security-Regressionen, Support-Pin-Kontrollen und die vollständige EN/DE-/Linkprüfung bestehen gegen die gewählte offizielle Revision. Sämtliche Updater-Testmethoden, Workflow-Quell- und Generatorregressionen sowie Eigentümer-Inventar/-Archiv bestehen ebenfalls in der gebundenen Quellqualifizierung. Reine Formatkorrekturen erhalten den vollständigen Python-AST und ergänzen keine Lint-Diagnosen. Die eingegrenzten Hosted-Folgekorrekturen bestehen die private Qualifikation mit dem separat qualifizierten Framework-Kandidaten, einschließlich vollständiger Factory-/CI-Security-Module, exakter committed Bindungen und der Dokumentation beider Repositories. Die offizielle generierte Übergabe besteht ebenfalls exakte committed Kandidaten-, Policy-Export-, eingefrorene Updater- und vollständige Dokumentationsprüfungen. Ihr offizieller Framework-Quellbaum muss mit dem geprüften PR-Baum identisch sein; vor der Integration müssen die anwendbaren Main-Analysen bestehen. Ein neuer öffentlicher Parent-Head bleibt eine getrennte Anforderung. Logs und Belege bleiben außerhalb von Git.
 
 ## Security-Auswirkung
 
@@ -42,7 +57,7 @@ Dies ist CI- und Integrationswartung. Sie weist weder Connector-Laufzeit noch Tr
 
 ## Bekannte Einschränkungen
 
-Die getrennten Framework-Fixture- und CI-Vertragsreparaturen sind integriert. Diese Lieferung wählt das offizielle Framework-main `bf888997d29cf2cf11103345d02bcd7f2e1d8765`, dessen Sonar-Gate und sämtliche CodeQL-Sprachanalysen bestehen. Der alte Default-Updater kann seine eigene Ursprungsreparatur nicht veröffentlichen; diese getrennte normale PR stellt die anschließende Defaultbranch-Automatisierung wieder her.
+Die getrennten Framework-Fixture- und CI-Vertragsreparaturen sind integriert. Diese Lieferung wählt das offizielle Framework-main `a8590baf47076afab54a75e929594466d04a8f45`, dessen geprüfte PR alle anwendbaren Analysen besteht; die exakte Main-Revision wird vor der Integration unabhängig geprüft. Der alte Default-Updater kann seine eigene Ursprungsreparatur nicht veröffentlichen; diese getrennte normale PR stellt die anschließende Defaultbranch-Automatisierung wieder her.
 
 ## Verbleibende Risiken
 
