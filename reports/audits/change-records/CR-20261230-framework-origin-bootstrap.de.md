@@ -30,7 +30,7 @@ Hosted-Folgekorrekturen ergänzen stabile Profilanker in beiden READMEs, binden 
 
 ## Ausgeführte Befehle
 
-Die abschließende saubere native Übergabe besteht Standard-Secrets, eingefrorene Updater-Tests, Eigentümer-Synchronisation und Gegenprüfung, Whitespace, exakten Kandidatenvertrag und committed Policy-Export. Vollständige Factory- und CI-Security-Regressionen, Support-Pin-Kontrollen und die vollständige EN/DE-/Linkprüfung bestehen gegen die gewählte offizielle Revision. Sämtliche Updater-Testmethoden, Workflow-Quell- und Generatorregressionen sowie Eigentümer-Inventar/-Archiv bestehen ebenfalls in der gebundenen Quellqualifizierung. Reine Formatkorrekturen erhalten den vollständigen Python-AST und ergänzen keine Lint-Diagnosen. Die eingegrenzten Hosted-Folgekorrekturen bestehen die private Qualifikation mit dem separat qualifizierten Framework-Kandidaten, einschließlich vollständiger Factory-/CI-Security-Module, exakter committed Bindungen und der Dokumentation beider Repositories. Offizielle Revisionsübergabe und neuer öffentlicher Head bleiben getrennte Anforderungen. Logs und Belege bleiben außerhalb von Git.
+Die abschließende saubere native Übergabe besteht Standard-Secrets, eingefrorene Updater-Tests, Eigentümer-Synchronisation und Gegenprüfung, Whitespace, exakten Kandidatenvertrag und committed Policy-Export. Vollständige Factory- und CI-Security-Regressionen, Support-Pin-Kontrollen und die vollständige EN/DE-/Linkprüfung bestehen gegen die gewählte offizielle Revision. Sämtliche Updater-Testmethoden, Workflow-Quell- und Generatorregressionen sowie Eigentümer-Inventar/-Archiv bestehen ebenfalls in der gebundenen Quellqualifizierung. Reine Formatkorrekturen erhalten den vollständigen Python-AST und ergänzen keine Lint-Diagnosen. Die eingegrenzten Hosted-Folgekorrekturen bestehen die private Qualifikation mit dem separat qualifizierten Framework-Kandidaten, einschließlich vollständiger Factory-/CI-Security-Module, exakter committed Bindungen und der Dokumentation beider Repositories. Die offizielle generierte Übergabe besteht ebenfalls exakte committed Kandidaten-, Policy-Export-, eingefrorene Updater- und vollständige Dokumentationsprüfungen. Ihr Framework-Main-Quellbaum ist mit dem geprüften PR-Baum identisch; alle sieben Main-Analysen bestehen. Ein neuer öffentlicher Parent-Head bleibt eine getrennte Anforderung. Logs und Belege bleiben außerhalb von Git.
 
 ## Security-Auswirkung
 
@@ -42,7 +42,7 @@ Dies ist CI- und Integrationswartung. Sie weist weder Connector-Laufzeit noch Tr
 
 ## Bekannte Einschränkungen
 
-Die getrennten Framework-Fixture- und CI-Vertragsreparaturen sind integriert. Diese Lieferung wählt das offizielle Framework-main `4e90a870c623d4a6eaf14947ad3e870d812ab782`, dessen Sonar-Gate und sämtliche CodeQL-Sprachanalysen bestehen. Der alte Default-Updater kann seine eigene Ursprungsreparatur nicht veröffentlichen; diese getrennte normale PR stellt die anschließende Defaultbranch-Automatisierung wieder her.
+Die getrennten Framework-Fixture- und CI-Vertragsreparaturen sind integriert. Diese Lieferung wählt das offizielle Framework-main `bf888997d29cf2cf11103345d02bcd7f2e1d8765`, dessen Sonar-Gate und sämtliche CodeQL-Sprachanalysen bestehen. Der alte Default-Updater kann seine eigene Ursprungsreparatur nicht veröffentlichen; diese getrennte normale PR stellt die anschließende Defaultbranch-Automatisierung wieder her.
 
 ## Verbleibende Risiken
 
@@ -50,8 +50,8 @@ Spätere Framework-Updates benötigen weiterhin genaue Kandidaten- und aktuelle 
 
 ## Nicht ausgeführte Prüfungen mit Begründung
 
-Der ursprünglich veröffentlichte Head scheitert an Hosted-Aufrufer-, Scope- und Setup-Verträgen. Die Folgekorrekturen haben ihre begrenzte private Qualifikation bestanden; vor dem Merge bleiben ein neuer vollständiger öffentlicher CI-/Sonar-Lauf des aktuellen Heads und die offizielle Framework-Übergabe erforderlich. Das aktive CodeQL-Standardsetup bleibt eingeschaltet, bis der geprüfte Ersatz bereitsteht. Connector-Hostkampagnen liegen außerhalb dieser Wartung. Übersprungene oder nicht verfügbare Prüfungen sind kein PASS.
+Der ursprünglich veröffentlichte Head scheitert an Hosted-Aufrufer-, Scope- und Setup-Verträgen. Die Folgekorrekturen haben ihre begrenzte private Qualifikation bestanden; vor dem Merge bleiben ein neuer vollständiger öffentlicher CI-/Sonar-Lauf des aktuellen Heads erforderlich. Das CodeQL-Standardsetup erst umstellen, wenn der geprüfte vollständige Ersatz bereitsteht; alle vier Sprachen und den vollständigen Quellumfang erhalten. Connector-Hostkampagnen liegen außerhalb dieser Wartung. Übersprungene oder nicht verfügbare Prüfungen sind kein PASS.
 
 ## Finaler Diff- und Review-Status
 
-Das ursprüngliche abgegrenzte Quellreview und die native Übergabequalifizierung sind unter der aktuellen ausdrücklichen Veröffentlichungs- und Mergefreigabe abgeschlossen. Ihre Belege liegen extern. Die zusätzliche Hosted-Reparatur ist privat qualifiziert und bleibt bis zur getrennten Framework-Lieferung und offiziellen Übergabe lokal; vor der Integration ist die aktuelle Head-Akzeptanz erforderlich.
+Das ursprüngliche abgegrenzte Quellreview und die native Übergabequalifizierung sind unter der aktuellen ausdrücklichen Veröffentlichungs- und Mergefreigabe abgeschlossen. Ihre Belege liegen extern. Hosted-Korrekturen und offizielle generierte Framework-Übergabe sind qualifiziert. Diese einmalige Ursprungs-Bootstrap-Wartungs-PR trägt die Übernahme; spätere Produkt-PRs erben Revisionen über den wiederhergestellten offiziellen Updater. Vor der Integration ist die öffentliche Akzeptanz des aktuellen Heads erforderlich.

@@ -30,7 +30,7 @@ Hosted follow-ups add stable profile anchors to both READMEs, bind the Common co
 
 ## Commands executed
 
-The final clean native handoff passes the standard selected-source secret scan, frozen-updater tests, owner synchronization and check, whitespace, exact candidate validation and committed policy export. Complete factory and CI-security regressions, support-pin controls and full EN/DE/link validation pass against the selected official revision. All updater test methods, workflow-source and generator regressions and owner inventory/archive checks also pass in the linked source qualification. Formatting-only corrections preserve the complete Python AST and add no lint diagnostics. The scoped hosted follow-ups pass private qualification with the separately qualified Framework candidate, including complete factory and CI-security modules, exact committed bindings and both repositories' documentation. The official revision handoff and a fresh public head remain separate requirements. Logs and receipts stay outside Git.
+The final clean native handoff passes the standard selected-source secret scan, frozen-updater tests, owner synchronization and check, whitespace, exact candidate validation and committed policy export. Complete factory and CI-security regressions, support-pin controls and full EN/DE/link validation pass against the selected official revision. All updater test methods, workflow-source and generator regressions and owner inventory/archive checks also pass in the linked source qualification. Formatting-only corrections preserve the complete Python AST and add no lint diagnostics. The scoped hosted follow-ups pass private qualification with the separately qualified Framework candidate, including complete factory and CI-security modules, exact committed bindings and both repositories' documentation. The official generated handoff also passes exact committed-candidate, policy-export, frozen-updater and complete documentation checks. Its Framework main source tree is identical to the reviewed PR tree and all seven main analyses pass. A fresh public Parent head remains a separate requirement. Logs and receipts stay outside Git.
 
 ## Security impact
 
@@ -42,7 +42,7 @@ This is CI and integration maintenance. It establishes no connector runtime, tra
 
 ## Known limitations
 
-The separately delivered Framework fixture and CI-contract repairs are merged. This delivery selects official Framework main `4e90a870c623d4a6eaf14947ad3e870d812ab782`, whose Sonar gate and all CodeQL language analyses pass. The old default updater cannot bootstrap its own origin repair; this separate normal PR restores subsequent default-branch automation.
+The separately delivered Framework fixture and CI-contract repairs are merged. This delivery selects official Framework main `bf888997d29cf2cf11103345d02bcd7f2e1d8765`, whose Sonar gate and all CodeQL language analyses pass. The old default updater cannot bootstrap its own origin repair; this separate normal PR restores subsequent default-branch automation.
 
 ## Remaining risks
 
@@ -50,8 +50,8 @@ Future Framework updates still require exact candidate and current-head gate che
 
 ## Checks not run and rationale
 
-The original published head fails hosted caller, scope and setup contracts. The follow-ups have passed their bounded private qualification; a fresh complete public current-head CI/Sonar round and the official Framework handoff remain required before merge. The active CodeQL default setup remains enabled until the reviewed replacement is ready. Connector host campaigns are outside this maintenance change. A skipped or unavailable check is not a pass.
+The original published head fails hosted caller, scope and setup contracts. The follow-ups have passed their bounded private qualification; a fresh complete public current-head CI/Sonar round remains required before merge. Switch CodeQL default setup only when the reviewed complete replacement is ready; preserve all four languages and full source coverage. Connector host campaigns are outside this maintenance change. A skipped or unavailable check is not a pass.
 
 ## Final diff and review status
 
-The original scoped source review and native handoff qualification are complete under the current explicit publication and merge authorization. Their receipts are external. The additional hosted remediation is privately qualified and remains local pending the separate Framework delivery and official handoff; current-head acceptance is required before integration.
+The original scoped source review and native handoff qualification are complete under the current explicit publication and merge authorization. Their receipts are external. The hosted corrections and official generated Framework handoff are qualified. This one-time origin-bootstrap maintenance PR carries the adoption; subsequent product PRs inherit revisions through the restored official updater. Current-head public acceptance is required before integration.
