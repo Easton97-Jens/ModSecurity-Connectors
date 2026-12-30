@@ -93,6 +93,10 @@ mkdir -p "$BUILD_DIR" "$WORKTREE"
 
 (cd "$SOURCE_DIR" && tar -cf - .) | (cd "$WORKTREE" && tar -xf -)
 
+# Keep native source changes separate from the Makefile OBJS overlay. Verify
+# the selected patch and every source preimage/result before compiling.
+python3 "$CONTRACT_PARSER" --contract "$CONTRACT_FILE" --apply-native-source "$WORKTREE"
+
 cp "$SCRIPT_DIR/haproxy_modsecurity_htx_filter.c" "$WORKTREE/src/haproxy_modsecurity_htx_filter.c"
 cp "$CONNECTOR_ROOT/connectors/haproxy/src/haproxy_modsecurity_binding.c" "$WORKTREE/src/haproxy_modsecurity_binding.c"
 cp "$CONNECTOR_ROOT/connectors/haproxy/src/haproxy_modsecurity_binding.h" "$WORKTREE/src/haproxy_modsecurity_binding.h"
@@ -153,6 +157,7 @@ make -C "$WORKTREE" TARGET=linux-glibc -j "$MAKE_JOBS" \
     printf 'source_makefile_sha256=%s\n' "$(sha256_of "$SOURCE_DIR/Makefile")"
     printf 'overlay_filter_sha256=%s\n' "$(sha256_of "$SCRIPT_DIR/haproxy_modsecurity_htx_filter.c")"
     printf 'overlay_patch_sha256=%s\n' "$(sha256_of "$SCRIPT_DIR/$MAKEFILE_PATCH")"
+    printf 'version_contract_sha256=%s\n' "$(sha256_of "$CONTRACT_FILE")"
     printf 'binding_sha256=%s\n' "$(sha256_of "$CONNECTOR_ROOT/connectors/haproxy/src/haproxy_modsecurity_binding.c")"
     printf 'profile_registry_source_sha256=%s\n' "$(sha256_of "$CONNECTOR_ROOT/connectors/profile_registry.c")"
     printf 'profile_registry_header_sha256=%s\n' "$(sha256_of "$CONNECTOR_ROOT/connectors/profile_registry.h")"

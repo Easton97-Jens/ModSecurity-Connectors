@@ -116,9 +116,11 @@ beobachten. P1/P3 können eine zulässige lokale Reply vor Commit ausgeben. Der
 ausgewählte One-Block-P2-Probe zeichnet seinen eigenen beobachteten
 Upstream-Count auf, belegt aber keine allgemeine Forwarding- oder
 Buffering-Eigenschaft. P4 Safe erhält die Ursprungsresponse und zeichnet
-<code>host_action=log_only</code> auf; P4 Strict bleibt
-<code>host_action=not_attempted</code>, bis ein ausgewählter Lauf getrennte
-Host-/Client-Evidence liefert.
+<code>host_action=log_only</code> bei gültigen P4-Regeltreffern jeder Antwortgröße
+auf. Direktes Strict hält einen begrenzten terminalen Rest bis P4 zurück und
+fordert bei Deny einen Streamabbruch an. Der SPOP-Companion bleibt ein eigener
+Pfad. Für jeden Transport und jedes Profil sind getrennte
+Host-/Client-Nachweise erforderlich.
 
 | P4-Frage | Erforderliche Beobachtung |
 | --- | --- |
@@ -258,18 +260,32 @@ CRS- oder Produktionsclaims ohne die passenden ausgewählten Hostartefakte.
 
 Bei einem direkten nativen HTX-Filter `option http-buffer-request` im
 Abschnitt des Filters setzen und `request-body-mode buffered` zur Zeile
-`filter modsecurity-htx rules-file …` hinzufügen. Gemäß der
+`filter modsecurity-htx rules-file …` zusammen mit einem ausdrücklichen
+`request-spool-dir` hinzufügen. Gemäß der
 [Request-Body-Hold-Richtlinie](request-body-hold-policy.de.md) wählen die
 Blocking-Beispielbündel (`safe`, `strict`, `all`) diesen Modus als Default;
 die SPOP-/Response-Companion-Route und die nicht-blockierenden
 `off`-/DetectionOnly-Betriebsformen bleiben beim Streaming-Modus.
 
-Der optionale Modus wertet P1 und P2 vor der Weitergabe aus. HAProxy kann
-bei vollem HTX-Puffer mit dem Warten aufhören. Der Filter verlangt deshalb
-ein tatsächliches Nachrichtenende und gibt unvollständige Anfragen nicht
-weiter. Anfragen müssen einschließlich HTX-Overhead in den Host-Puffer
-passen. Große Uploads werden nicht auf die Festplatte ausgelagert. P3
-entscheidet weiter vor der Antwortfreigabe, P4 prüft beim Streamen.
+Der Modus wertet P1 und P2 vor der Weitergabe von Requestheadern oder Bodybytes
+aus. Jeder eingehende Slice wird einmal geprüft, aus dem HTX-Kanal in eine
+anonyme Datei entleert und erst nach echtem EOS und P2-Allow in begrenzten
+Slices zurückgespielt. Der Body muss nicht in `tune.bufsize` passen.
+Trailer werden getrennt begrenzt gespeichert. P3 entscheidet weiter vor der
+Antwortfreigabe, P4 prüft die Antwort.
+
+Ein dem Worker gehörendes, für ihn beschreibbares `0700`-Verzeichnis auf einem
+Linux-Dateisystem mit `O_TMPFILE` bereitstellen. Beim Start wird das letzte
+Verzeichnis ohne Symlink-Folgen fixiert und eine anonyme `0600`-Datei erprobt;
+kein Fallback über öffentliche temporäre Verzeichnisse oder die Umgebung.
+Siehe [Einrichtungsbeispiel](../../examples/haproxy/README.de.md).
+`request-spool-limit` ist ein separates Replay-Speicherbudget je Request:
+Standard 67108864 Bytes, Bereich 1..1073741824 Bytes. Ein ausgeschöpftes Budget
+liefert 413; echte IO-Fehler bleiben Fehler. Dies ist weder ein Inspection-Limit
+der Engine noch eine gemeinsame Kapazitätsreservierung. Gleichzeitige Uploads,
+Dateideskriptoren und Dateisystemkapazität einplanen; synchrone Dateioperationen
+können einen Worker anhalten. Abschluss, Timeout, Clientabbruch und Fehler
+schließen die anonymen Dateien.
 
 Der Filter lehnt ab, wenn die Engine kürzer puffert als der Host empfängt
 (auch bei `ProcessPartial`). Die Bytezahl belegt nicht, dass die Regeln
