@@ -1311,6 +1311,9 @@ func (state *requestMetadataState) addHeader(header Header) error {
 	if !pseudo && name != "host" {
 		// Only the request line and the host become metadata. The configured
 		// header limits already bound every other value.
+		if !validEnvoyHeaderValue(header.Value) {
+			return fmt.Errorf("invalid Envoy header value for %s", name)
+		}
 		return state.addOrdinaryHeader(name, string(header.Value))
 	}
 	value, err := boundedMetadataText(header.Value, name)
