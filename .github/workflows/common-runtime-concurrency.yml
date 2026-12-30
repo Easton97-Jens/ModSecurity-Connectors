@@ -46,6 +46,19 @@ jobs:
         run: python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/checks/common/check-python-interpreter-contract.py --version-file .python-version --expected-python "$EXPECTED_PYTHON"
       - name: Prepare Framework dependencies
         run: make setup-dev
+      - name: Bind explicit pinned Framework context
+        run: |
+          set -euo pipefail
+          connector_root="${GITHUB_WORKSPACE:?}"
+          connector_revision=$(git -C "$connector_root" rev-parse HEAD)
+          framework_revision=$(git -C "$connector_root" rev-parse HEAD:modules/ModSecurity-test-Framework)
+          python3 -I "$connector_root/ci/run-trusted-framework.py" \
+            --tool connector-context \
+            --connector-root "$connector_root" \
+            --connector-revision "$connector_revision" -- \
+            --connector-root "$connector_root" \
+            --connector-revision "$connector_revision" \
+            --framework-revision "$framework_revision"
       - name: Provision the pinned libModSecurity
         env:
           ALLOW_RUNTIME_BUILDS: "1"

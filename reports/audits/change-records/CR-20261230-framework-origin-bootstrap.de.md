@@ -26,9 +26,11 @@ Vorbereitete workflowgebundene Sonar-Verbraucher und veröffentlichte Ursprungsr
 
 Der endgültige Diff umfasst Workflow-/Ursprungsprojektionen, CI-Verbraucher und Synchronisierer, Revisionslock, Envoy-Versionsidentität, Sonar-Properties, gepaarte Sonar- und Übergabeanleitungen, erhaltene historische Linkziele und diesen Record. Die gewöhnliche Framework-Übergabe liegt nur in dieser Wartungs-PR; abhängige Produkt-PRs erben sie aus ihrer Basis.
 
+Hosted-Folgekorrekturen ergänzen stabile Profilanker in beiden READMEs, binden den Common-Concurrency-Kontext explizit und begrenzen gewöhnliche Checkouts auf das direkte Framework-Submodul. Der erweiterte CodeQL-Workflow erhält alle vier Sprachen des Standardsetups, analysiert sämtliche C/C++-Quellen zusätzlich zum manuellen Common-Build und erfasst jedes Go-Modul. Umfang und Setup-Wechsel sind in beiden Sprachen dokumentiert.
+
 ## Ausgeführte Befehle
 
-Die abschließende saubere native Übergabe besteht Standard-Secrets, eingefrorene Updater-Tests, Eigentümer-Synchronisation und Gegenprüfung, Whitespace, exakten Kandidatenvertrag und committed Policy-Export. Vollständige Factory- und CI-Security-Regressionen, Support-Pin-Kontrollen und die vollständige EN/DE-/Linkprüfung bestehen gegen die gewählte offizielle Revision. Sämtliche Updater-Testmethoden, Workflow-Quell- und Generatorregressionen sowie Eigentümer-Inventar/-Archiv bestehen ebenfalls in der gebundenen Quellqualifizierung. Reine Formatkorrekturen erhalten den vollständigen Python-AST und ergänzen keine Lint-Diagnosen. Hosted-Prüfungen dieser Parent-PR stehen aus. Logs und Belege bleiben außerhalb von Git.
+Die abschließende saubere native Übergabe besteht Standard-Secrets, eingefrorene Updater-Tests, Eigentümer-Synchronisation und Gegenprüfung, Whitespace, exakten Kandidatenvertrag und committed Policy-Export. Vollständige Factory- und CI-Security-Regressionen, Support-Pin-Kontrollen und die vollständige EN/DE-/Linkprüfung bestehen gegen die gewählte offizielle Revision. Sämtliche Updater-Testmethoden, Workflow-Quell- und Generatorregressionen sowie Eigentümer-Inventar/-Archiv bestehen ebenfalls in der gebundenen Quellqualifizierung. Reine Formatkorrekturen erhalten den vollständigen Python-AST und ergänzen keine Lint-Diagnosen. Die eingegrenzten Hosted-Folgekorrekturen bestehen die private Qualifikation mit dem separat qualifizierten Framework-Kandidaten, einschließlich vollständiger Factory-/CI-Security-Module, exakter committed Bindungen und der Dokumentation beider Repositories. Offizielle Revisionsübergabe und neuer öffentlicher Head bleiben getrennte Anforderungen. Logs und Belege bleiben außerhalb von Git.
 
 ## Security-Auswirkung
 
@@ -48,8 +50,8 @@ Spätere Framework-Updates benötigen weiterhin genaue Kandidaten- und aktuelle 
 
 ## Nicht ausgeführte Prüfungen mit Begründung
 
-Hosted-CI und Sonar am aktuellen Head dieser Parent-PR stehen aus. Connector-Hostkampagnen liegen außerhalb dieser Wartung. Übersprungene oder nicht verfügbare Prüfungen sind kein PASS.
+Der ursprünglich veröffentlichte Head scheitert an Hosted-Aufrufer-, Scope- und Setup-Verträgen. Die Folgekorrekturen haben ihre begrenzte private Qualifikation bestanden; vor dem Merge bleiben ein neuer vollständiger öffentlicher CI-/Sonar-Lauf des aktuellen Heads und die offizielle Framework-Übergabe erforderlich. Das aktive CodeQL-Standardsetup bleibt eingeschaltet, bis der geprüfte Ersatz bereitsteht. Connector-Hostkampagnen liegen außerhalb dieser Wartung. Übersprungene oder nicht verfügbare Prüfungen sind kein PASS.
 
 ## Finaler Diff- und Review-Status
 
-Das abgegrenzte Quellreview und die abschließende native Übergabequalifizierung sind unter der aktuellen ausdrücklichen Veröffentlichungs- und Mergefreigabe abgeschlossen. Ihre Belege liegen extern. Vor der Integration bleibt die aktuelle Hosted-Akzeptanz erforderlich.
+Das ursprüngliche abgegrenzte Quellreview und die native Übergabequalifizierung sind unter der aktuellen ausdrücklichen Veröffentlichungs- und Mergefreigabe abgeschlossen. Ihre Belege liegen extern. Die zusätzliche Hosted-Reparatur ist privat qualifiziert und bleibt bis zur getrennten Framework-Lieferung und offiziellen Übergabe lokal; vor der Integration ist die aktuelle Head-Akzeptanz erforderlich.

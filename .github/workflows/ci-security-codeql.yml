@@ -159,7 +159,7 @@ jobs:
           build-mode: manual
       - name: Build Envoy Go module
         working-directory: connectors/envoy/ext_proc
-        run: go build ./...
+        run: go build -mod=readonly ./...
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
 
   traefik-go:
@@ -188,7 +188,13 @@ jobs:
         with:
           go-version: ${{ needs.trusted-go-version.outputs.version }}
           check-latest: false
-          cache-dependency-path: connectors/traefik/native_middleware/go.mod
+          cache-dependency-path: |
+            connectors/traefik/native_middleware/go.mod
+            connectors/traefik/native_middleware/go.sum
+            connectors/traefik/composite_middleware/go.mod
+            connectors/traefik/composite_middleware/go.sum
+            connectors/traefik/response_observer/go.mod
+            connectors/traefik/response_observer/go.sum
       - name: Set up canonical Python for active selection
         id: setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -220,9 +226,51 @@ jobs:
           build-mode: manual
       - name: Build Traefik Go module
         working-directory: connectors/traefik/native_middleware
-        run: go build ./...
+        run: go build -mod=readonly ./...
+      - name: Build Traefik composite middleware Go module
+        working-directory: connectors/traefik/composite_middleware
+        run: go build -mod=readonly ./...
+      - name: Build Traefik response observer Go module
+        working-directory: connectors/traefik/response_observer
+        run: go build -mod=readonly ./...
       - name: Execute inventoried Traefik parser and cancellation security regressions
         run: python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/tools/run-active-tests.py --module connectors/traefik/native_middleware
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+
+  # Preserve the complete repository scope provided by default setup. The
+  # separate manual Common build below adds its concrete compiler context.
+  repository-c-cpp:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: c-cpp
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:c-cpp/repository
+
+  python:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: python
+          build-mode: none
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
 
   bounded-c-cpp:
@@ -281,3 +329,5 @@ jobs:
       - name: Build bounded C17 common helper scope
         run: make build-codeql-common-scope
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:c-cpp/common-manual
