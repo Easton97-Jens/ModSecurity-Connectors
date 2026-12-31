@@ -34,7 +34,9 @@
 
 ## Commands executed
 
-@@CMDS@@
+- `check-common-helpers.sh`, once plain and once with AddressSanitizer: passed.
+- All 125 `check-*` targets with the Framework of ModSecurity-Connector-Tests PR 17, compared with `main` and its pinned Framework: no new failure from the changed code. `check-python-version-contract` fails until the submodule update pins that Framework. `check-connector-guides` no longer exists there. Three record and archive findings of that run are fixed.
+- Builds of the Apache, NGINX, HAProxy, Envoy, Traefik, and lighttpd components: passed.
 
 ## Security impact
 
@@ -54,7 +56,7 @@ External code that used a removed function would no longer link; none is known.
 
 ## Checks not run and rationale
 
-The lighttpd Stock sidecar compiles, but does not link here because YAJL is missing. Runs behind a real proxy are left to the workflows.
+Runs behind a real proxy are left to the workflows.
 
 ## Final diff and review status
 
