@@ -71,7 +71,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          expected_framework=7cc749c69a17e482e895931a66ebaae25089af0b
+          expected_framework=fec342d05b760b2848db914082d6c2dcea052da6
           declared_framework=$(git rev-parse HEAD:modules/ModSecurity-test-Framework)
           actual_framework=$(git -C modules/ModSecurity-test-Framework rev-parse HEAD)
           test "$declared_framework" = "$expected_framework"
@@ -97,9 +97,9 @@ jobs:
           EXPECTED_PYTHON: ${{ steps.setup-python.outputs.python-path }}
         run: python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/checks/common/check-python-interpreter-contract.py --version-file .python-version --expected-python "$EXPECTED_PYTHON"
       - name: Validate the pinned Framework and explicit connector context
-        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-context@7cc749c69a17e482e895931a66ebaae25089af0b
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-context@fec342d05b760b2848db914082d6c2dcea052da6
         with:
-          framework-revision: 7cc749c69a17e482e895931a66ebaae25089af0b
+          framework-revision: fec342d05b760b2848db914082d6c2dcea052da6
       - name: Install hash-locked analysis dependencies
         shell: bash
         run: |
@@ -114,7 +114,7 @@ jobs:
         env:
           ANALYZED_FRAMEWORK_ROOT: "${{ github.workspace }}/modules/ModSecurity-test-Framework"
           SUPPORT_FRAMEWORK_ROOT: "${{ runner.temp }}/framework-sonar-support"
-          EXPECTED_FRAMEWORK_REVISION: "7cc749c69a17e482e895931a66ebaae25089af0b"
+          EXPECTED_FRAMEWORK_REVISION: "fec342d05b760b2848db914082d6c2dcea052da6"
           WORKFLOW_REVISION: "${{ github.workflow_sha }}"
         run: |
           set -euo pipefail
@@ -144,8 +144,8 @@ jobs:
           PYTHONPATH="$ANALYZED_FRAMEWORK_ROOT:$ANALYZED_FRAMEWORK_ROOT/connector_suite" \
             PYTHONNOUSERSITE=1 PYTHONSAFEPATH=1 \
             "$RUNNER_TEMP/sonar-python/bin/python" -P - <<'PY_FRAMEWORK_SUPPORT'
-          LOADER_HASH = '4e1d987375cd48b4efb3fcba0a23e764b12a0e60805bff7f1ead48674f1d3c51'
-          CONTRACT_HASH = 'bf5ed010dfcab68b4bad83e7c28bf9e022cd5ca79b5ea173aec0075bc96d2d59'
+          LOADER_HASH = 'f726d7f88681073aee2f876b77763cecf72bb423824213c4a841069cc48878ae'
+          CONTRACT_HASH = 'a4b792754d6fc5dcada206a5ec7e8ac9c434d2e9802722d050abb1688dee53b1'
           SELECTED_FILES = ('connector_suite/modsecurity_connector_ci/checks/analysis/check-sonar-scope.py', 'profiles/parent-native/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-context.py', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar_support_paths.py')
           WORKFLOW_PATH = '.github/workflows/sonarqube.yml'
           import hashlib, json, os, pathlib, re, runpy, stat, subprocess
