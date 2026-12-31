@@ -1810,13 +1810,6 @@ func continueResponse(phase processingPhase) *extprocv3.ProcessingResponse {
 	}
 }
 
-func trailerResponse(direction Direction) *extprocv3.ProcessingResponse {
-	if direction == DirectionRequest {
-		return continueResponse(phaseRequestTrailers)
-	}
-	return continueResponse(phaseResponseTrailers)
-}
-
 func immediateResponse(decision Decision) *extprocv3.ProcessingResponse {
 	// Re-normalize at the final mutation sink. This protects the Envoy
 	// location header even if a future caller bypasses the normal decision

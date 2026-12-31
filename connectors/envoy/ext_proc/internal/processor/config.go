@@ -161,13 +161,6 @@ func (config Config) Validate() error {
 	return nil
 }
 
-func isLoopbackListenHost(host string) bool {
-	// Reject empty hosts (which make net.Listen bind all interfaces) and names
-	// (whose resolution can change the trust boundary after validation).
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
-}
-
 func validateLateActionPolicyAdmission(policy LateActionPolicy, engine TransactionOpener) error {
 	if validator, ok := engine.(LateActionPolicyAdmissionValidator); ok {
 		if err := validator.ValidateLateActionPolicy(policy); err != nil {
