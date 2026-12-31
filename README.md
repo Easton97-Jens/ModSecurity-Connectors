@@ -259,7 +259,7 @@ receives the requests, evaluates the rules, and forwards allowed requests.
 | HTTP/2 for lighttpd; HTTP/3 for NGINX, HAProxy, Envoy, and Traefik | Planned; Apache httpd and lighttpd do not support HTTP/3 |
 | Recorded runtime evidence for every connector | Planned |
 
-## Choose a host and profile
+## Choose a host and profile <a id="choose-profile"></a>
 
 There are six host families and ten logical connector profiles. A profile is a
 particular integration topology, not a guarantee that every protocol or late

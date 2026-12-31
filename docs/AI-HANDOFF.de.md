@@ -2,28 +2,53 @@
 
 **Sprache:** [English](AI-HANDOFF.md) | Deutsch
 
-## Aktueller Auftrag und Umfang
+## Aktive Repositories
 
-Stand: 2026-12-27. Den vollständigen Connector-Entwicklungsauftrag umsetzen und die branchlokalen Befehlsproxy- und benannten Analysedienst-Anweisungen entfernen. Der Gesamtauftrag bleibt **IN ARBEIT**.
+Das unabhängige Connector-Repository heißt `Easton97-Jens/ModSecurity-Connectors`,
+das unabhängige Framework `Easton97-Jens/ModSecurity-Connector-Tests`.
+Der Defaultbranch heißt in beiden Repositories `main`. Die ursprünglichen
+Repositories bleiben Herkunftsquellen. Die [Projekteinführung](../README.de.md)
+beschreibt Clone-Befehle, Zuständigkeiten und die Framework-Abhängigkeit.
 
-Parent-Branch: `ModSecurity-conectoren`, Basis `10aa688637ee15303e01e1c5cb53b003a8a153b2`. Framework-Branch: `master2`, Basis `2b9929b561e203a6cb82c7efed47536e565e8bf3`. Andere Arbeiten in beiden Checkouts erhalten. Push, Merge, Release oder produktive Bereitstellung sind nicht freigegeben.
+Parent, Framework und MRTS behalten getrennte Zuständigkeits- und Liefergrenzen.
+MRTS bleibt schreibgeschützt. Die Rust-Migration gehört nicht zu diesem Auftrag.
 
-## Implementiert und verifiziert
+## Aktueller Auftrag
 
-- Branchlokale Dienst-Policy samt Routing-, Katalog- und Vererbungseinträgen sowie den Befehlsumschreibungs-Hook entfernt. Unabhängige CI-Prüfungen gelten weiterhin.
-- Strukturvalidator auf aktive Kontrollplan-Eingaben begrenzt. Drei Regressionsmethoden bestehen; die Archiv-/Produktdokument-Regression schlug vor der Korrektur fehl.
-- LF-Policy-Bytes festgelegt und geprüfte Vererbungsdigests aktualisiert. Parent-Struktur, Parent-Vererbung und die separate Framework-Vererbungsprüfung bestehen.
-- Sieben native Common-/Connector-Testprogramme bestehen jeweils optimiert und mit ASan/UBSan gegen libModSecurity 3.0.18: 14 erfolgreiche Ausführungen. Dies sind native Unit-Ergebnisse, keine Host-Abnahme.
-- Common-Benchmark und TSan-Harness bestehen mit 1-16 Threads einschließlich Eventketten-Prüfung. Die optimierte 16-Thread-Runde maß 9187.5 Transaktionen/s; dies ist eine Common-Messung, kein HTTP-Durchsatz.
+Den Backlog für Entwicklung, Konfiguration, Tests und Dokumentation der
+Connectoren fortsetzen. Der Gesamtauftrag bleibt in Arbeit; Produktionsreife
+muss je ausgewähltem Connector, Host und Einsatzprofil nachgewiesen werden.
 
-## Arbeitsstand und Nachweise
+Repositorylokale Befehlsproxy-Vorgaben entfernen. Aktuelle globale Anweisungen sowie unabhängig geltende Git-, CI- und
+Quality-Gate-Schutzmaßnahmen beibehalten. Die repositorylokale Analyseintegration
+gehört in Workflow-YAML und die erlaubte `sonar-project.properties`; benötigte
+Analysehelfer werden außerhalb der Quellcheckouts materialisiert.
 
-Der lokale Ausführungsplan liegt in `.codex/plans/20261227-connectors.md`. Das lokale TODO-Inventar liegt in `.codex/plans/20261227-todo-inventory.json`: 273 Checkbox-Einträge aus den Quellen, davon 103 offen. Historisch abgehakte Einträge wurden nicht erneut verifiziert. Siehe [Change Record](../reports/audits/change-records/CR-20261227-autonomous-connector-start.de.md).
+## Quellen und Laufzeitdaten
 
-Isolierte Serverarbeiten liegen unter `/var/tmp/codex/ModSecurity-conector/runs/master-master-20261227-01a2b82e`. Vertrauliche Logs und aufgabeneigene Quellstände erhalten. Framework-Änderungen und deren Nachweise sind separat dokumentiert. Parent-Gitlink und MRTS bleiben unverändert.
+Messwerte, Laufmanifeste, Logs, Benchmark-Ausgaben und Laufzeitberichte außerhalb
+beider Repositories halten. Berichtserzeuger und -leser verwenden eine ausdrücklich
+gewählte private `RUNTIME_REPORT_OUTPUT_ROOT`; rohe Nachweise bleiben in ihrer
+getrennt gewählten externen Nachweiswurzel. Versionierte Kataloge,
+Akzeptanzverträge und reine Quelldokumentation beschreiben Anforderungen und
+Testdefinitionen. Sie bescheinigen kein Laufzeitergebnis.
 
-## Verbleibende Abnahme
+Ausführungsstand und Prüfnachweise im privaten Aufgabenarbeitsbereich festhalten.
+Sicherheitsbefunde und zugehörige Patches bis zur Rückmeldung und Freigabe der
+Maintainer vertraulich halten. Details privater Meldungen gehören nicht in
+öffentliche Übergabedokumente.
 
-Sechs-Host-Ausführung abschließen und jedes Ergebnis prüfen; anschließend den Backlog je Connector, P1-P4, Kompatibilität, Security-Review, Performance, Stabilität und praktische Dokumentationsprüfungen fortsetzen. Produktionsreife und finale CI-Abnahme des aktuellen Heads sind nicht nachgewiesen. Native Unit-, Inventar- oder statische PASS-Ergebnisse erfüllen diese Anforderungen nicht stellvertretend.
+## Verbleibende Arbeit
 
-Die angeforderten verbindlichen Last-/Stabilitätskriterien stehen versioniert in der [Produktionsabnahme](production-acceptance.de.md): ohne CRS 1000 RPS / P95 50 ms / P99 100 ms / 128 gleichzeitig / 1 GiB; CRS PL1 300 RPS / P95 100 ms / P99 250 ms / 128 gleichzeitig / 2 GiB; 24-Stunden-Stabilität je logischem Profil bei 100 RPS und höchstens 64 gleichzeitig. Diese HTTP-/Hostziele sind nicht verifiziert.
+Die geprüfte Workflow-/Helfermigration abschließen, Quellinventare mit der daraus
+entstehenden physischen Quellstruktur abgleichen und die betroffenen
+automatisierten Prüfungen abschließen. Passende offene Upstream-PRs ohne Rust
+unter genauer Revisionszuordnung integrieren. Quellzuständigkeiten,
+Fallkennungen und Akzeptanzassertionen erhalten.
+
+Den Backlog je Connector sowie Lebenszyklus, Kompatibilität, Sicherheitsprüfung,
+Performance, Stabilität und praktische Konfigurationsprüfungen fortsetzen.
+Implementierung, Build, statische Prüfungen, native Tests und Host-Abnahme
+getrennt bewerten. Der [Dokumentationsindex](README.de.md) und die aktuellen
+Connector-TODO-Dateien enthalten die versionierten Anforderungen; die privaten
+Aufgabenaufzeichnungen enthalten Ausführungsergebnisse.
