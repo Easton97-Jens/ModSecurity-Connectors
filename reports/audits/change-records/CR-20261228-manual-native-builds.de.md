@@ -24,7 +24,7 @@ Eine eigenständige manuelle Anleitung ergänzen und aus Buildindex sowie generi
 
 ## Geänderte Dateien
 
-`README.md` und `README.de.md`; `docs/AI-HANDOFF.md` und `docs/AI-HANDOFF.de.md`; Buildindex und neue `docs/build/manual-components.md` / `.de.md`; `scripts/generate_compiler_guides.py` und dessen sechs generierte Hostguide-Paare; dieses Recordpaar.
+`README.md` und `README.de.md`; `docs/AI-HANDOFF.md` und `docs/AI-HANDOFF.de.md`; Buildindex und neue `docs/build/manual-components.md` / `.de.md`; `scripts/generate_compiler_guides.py` und dessen sechs generierte Hostguide-Paare; die Clone-Links in `docs/getting-started.md` / `.de.md` und die Kontaktlinks in `.github/ISSUE_TEMPLATE/config.yml`; dieses Recordpaar.
 
 ## Ausgeführte Befehle
 

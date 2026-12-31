@@ -413,23 +413,34 @@ triaged before it becomes a blocking policy.
 
 ## CodeQL and Scorecard boundaries
 
-CodeQL analyzes Actions, each Go module through the newest stable Go release
-resolved by the trusted-base copy of the bounded Go updater, and a bounded
-C/C++ scope. The root <code>.go-version</code> remains the checked current
+CodeQL analyzes GitHub Actions, Python, repository-wide C/C++ without a build,
+and all four Go modules: Envoy ext_proc and Traefik native middleware,
+composite middleware and response observer. A separate manual C17 Common
+build retains concrete compiler context in its own analysis category.
+The two Go jobs use the newest stable Go release resolved by the trusted-base
+copy of the bounded Go updater. The root <code>.go-version</code> remains the checked current
 selector and monotonic lower bound; it is not a PR-controlled CodeQL toolchain
 input. Before either Go job starts, the trusted base resolves and validates the
 official release metadata, then passes only the exact numeric result to pinned
-<code>actions/setup-go</code>. That scope runs
-<code>make check-common-helpers-c17</code> plus a bounded 15-second libFuzzer
-run for the Common HTTP header parser with C17, AddressSanitizer, and
-UndefinedBehaviorSanitizer. Each module's <code>go.mod</code> still owns its Go
+<code>actions/setup-go</code>. Every Go module builds with
+<code>go build -mod=readonly ./...</code>. The manual Common job executes the
+inventoried parser and memory regressions before CodeQL process tracing starts,
+then runs <code>make build-codeql-common-scope</code>. Randomized specialist
+campaigns retain their separate on-demand selection. Each module's <code>go.mod</code> still owns its Go
 language baseline. At its bounded scheduled resolution, the updater selects
 the greatest stable numeric Go release and proposes it in a Draft PR after
 read-only candidate validation. It may change only the <code>go_version</code> field of the project lock,
 <code>.go-version</code> and the fixed, independently validated Envoy component bundle; it cannot alter
-arbitrary module or dependency files. The C/C++ result does not claim full
-connector coverage; expanding it requires reproducible builds for the selected
-connector scope.
+arbitrary module or dependency files. Static C/C++ analysis without a build does
+not replace native connector builds, transport tests or sanitizer qualification.
+
+Use the reviewed advanced CodeQL workflow for these six analysis jobs. Preserve
+the existing default query suite, all four languages and repository-wide source
+coverage when switching from GitHub default setup. GitHub default setup blocks
+uploads from advanced configurations, so both modes cannot serve this workflow
+at the same time. Verify current-head uploads after the switch. Ordinary
+checkouts initialize the direct Framework submodule only; they do not initialize
+the nested MRTS repository.
 
 Scorecard uses read-only permissions for same-repository pull requests and
 checks out the exact pull-request head. Fork pull requests are intentionally

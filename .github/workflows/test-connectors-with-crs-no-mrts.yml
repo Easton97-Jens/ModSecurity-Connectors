@@ -2,7 +2,7 @@ name: Connector runtime with CRS and no MRTS
 
 on:
   pull_request:
-    branches: [master, ModSecurity-conectoren]
+    branches: [main]
     paths:
       - .github/workflows/test-connectors-with-crs-no-mrts.yml
       - tests/test_ci_security_workflows.py
@@ -94,16 +94,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.pull_request.head.sha || inputs.parent_sha }}
-          submodules: recursive
+          submodules: true
           persist-credentials: false
           fetch-depth: 0
 
       - name: Execute pinned Framework test orchestration
         id: framework-ci
         if: ${{ always() }}
-        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/test-connectors-with-crs-no-mrts/connector-mode@810206e8c5da65036d45d49bab7f98092f7f8449
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/test-connectors-with-crs-no-mrts/connector-mode@9cc2b90e43e1fa0efbff96443634321564fdd24d
         with:
-          framework-revision: 810206e8c5da65036d45d49bab7f98092f7f8449
+          framework-revision: 9cc2b90e43e1fa0efbff96443634321564fdd24d
           caller-inputs: ${{ toJSON(inputs) }}
           caller-matrix: ${{ toJSON(matrix) }}
           checkout-outcome: ${{ steps.checkout.outcome }}
@@ -120,14 +120,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.pull_request.head.sha || inputs.parent_sha }}
-          submodules: recursive
+          submodules: true
           persist-credentials: false
           fetch-depth: 0
 
       - name: Execute pinned Framework test orchestration
         id: framework-ci
         if: ${{ always() }}
-        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/test-connectors-with-crs-no-mrts/aggregate-with-crs-no-mrts@810206e8c5da65036d45d49bab7f98092f7f8449
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/test-connectors-with-crs-no-mrts/aggregate-with-crs-no-mrts@9cc2b90e43e1fa0efbff96443634321564fdd24d
         with:
-          framework-revision: 810206e8c5da65036d45d49bab7f98092f7f8449
+          framework-revision: 9cc2b90e43e1fa0efbff96443634321564fdd24d
           caller-inputs: ${{ toJSON(inputs) }}

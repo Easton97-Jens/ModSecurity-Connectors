@@ -304,8 +304,8 @@ Dieser Abschnitt folgt nach dem manuellen Build. Die Targets automatisieren und 
 export VERIFIED_RUN_PARENT="$HOME/modsecurity-connector-work"
 mkdir -p "$VERIFIED_RUN_PARENT"
 cd "$VERIFIED_RUN_PARENT"
-git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-conector.git
-cd ModSecurity-conector
+git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-Connectors.git
+cd ModSecurity-Connectors
 git switch feature/all-connectors-no-crs-baseline
 git submodule update --init --recursive
 make check-framework

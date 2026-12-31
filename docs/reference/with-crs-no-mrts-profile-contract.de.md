@@ -51,6 +51,13 @@ privaten Verzeichnis mit exklusiver Dateierzeugung.
 
 ## Native Quellgrenzen
 
+Die Revisionsvorprüfung verwendet für dieses Profil
+`read-framework-revisions.py --no-mrts-runtime`. Sie prüft den exakt committeten
+Parent-Lock, Parent- und Framework-HEAD sowie beide aufgezeichneten Gitlinks.
+MRTS muss weder initialisiert noch ausgeführt werden. Ist ein MRTS-Checkout
+vorhanden, muss sein HEAD weiterhin zum aufgezeichneten Commit passen. Für
+andere Aufrufer bleibt ein initialisierter MRTS-Checkout standardmäßig Pflicht.
+
 Der Producer leitet Identität weder aus Artefaktverzeichnisnamen noch aus
 rohen Pfadangaben ab. Er verwendet je Connector genau eine begrenzte
 Quellform:

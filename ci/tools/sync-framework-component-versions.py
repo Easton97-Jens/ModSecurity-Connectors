@@ -1168,6 +1168,9 @@ PREVIOUS_PRIVATE_SONAR_REFERENCE = (
 )
 
 
+APPROVED_PARENT_SONAR_RUNTIME_SHA256 = '300af62ee003bdfc86a2dfa5e717b77222ce326a7f039f11740ee5ea3a44efc9'
+
+
 PRIVATE_SONAR_UPSTREAM = "SonarSource/sonarqube-scan-action@e805d875275f728fac1885b413934be6d7c63f65 # v8.4.1"
 PREVIOUS_PRIVATE_SONAR_UPSTREAM = "SonarSource/sonarqube-scan-action@4d1dc0c91ee400dcf8a6dddf2f705ac36542e304 # v8.4.0"
 
@@ -1186,6 +1189,93 @@ def _upgrade_previous_private_sonar_step(text: str, block: str, pattern: re.Patt
     return text
 
 
+def _workflow_sonar_projection_source(relative_path, text):
+    """Recognize only the fully reviewed immutable runtime mapping."""
+    if (
+        "trusted-wrapper" not in text
+        and ".github/workflows/sonar-trusted-runtime.yml" not in text
+    ):
+        return False
+    if (
+        relative_path != PRIVATE_SONAR_WORKFLOW
+        or APPROVED_PARENT_SONAR_RUNTIME_SHA256 is None
+    ):
+        raise SyncError("workflow Sonar role requires final reviewed exact data")
+    import yaml
+    from yaml.nodes import MappingNode, ScalarNode, SequenceNode
+    from yaml.tokens import AliasToken, AnchorToken, TagToken
+
+    try:
+        if any(
+            isinstance(t, (AliasToken, AnchorToken, TagToken)) for t in yaml.scan(text)
+        ):
+            raise ValueError("ambiguous YAML")
+
+        def unique(node):
+            if isinstance(node, MappingNode):
+                keys = [
+                    key.value for key, _ in node.value if isinstance(key, ScalarNode)
+                ]
+                if len(keys) != len(node.value) or len(set(keys)) != len(keys):
+                    raise ValueError("duplicate YAML field")
+                for _, child in node.value:
+                    unique(child)
+            elif isinstance(node, SequenceNode):
+                for child in node.value:
+                    unique(child)
+
+        unique(yaml.compose(text, Loader=yaml.BaseLoader))
+        document = yaml.safe_load(text)
+        matches = []
+        tokens = 0
+
+        def visit(value):
+            nonlocal tokens
+            if isinstance(value, dict):
+                if isinstance(value.get("env"), dict) and "SONAR_TOKEN" in value["env"]:
+                    tokens += 1
+                reference = value.get("uses")
+                if (
+                    isinstance(reference, str)
+                    and ".github/workflows/sonar-trusted-runtime.yml@" in reference
+                ):
+                    raise ValueError("bootstrap cannot be executable uses")
+                for child in value.values():
+                    visit(child)
+            elif isinstance(value, list):
+                for index, child in enumerate(value):
+                    if isinstance(child, dict) and child.get("id") == "trusted-wrapper":
+                        matches.append(value[index - 1 : index + 2] if index else [])
+                    visit(child)
+
+        visit(document)
+        if (
+            len(matches) != 1
+            or len(matches[0]) != 3
+            or tokens != 1
+            or hashlib.sha256(
+                json.dumps(
+                    matches[0], ensure_ascii=True, sort_keys=True, separators=(",", ":")
+                ).encode()
+            ).hexdigest()
+            != APPROVED_PARENT_SONAR_RUNTIME_SHA256
+            or PRIVATE_SONAR_SUFFIX in text
+            or "report-task.txt" in text
+        ):
+            raise ValueError("incomplete frozen role")
+    except (
+        yaml.YAMLError,
+        TypeError,
+        ValueError,
+        AttributeError,
+        RecursionError,
+    ) as error:
+        raise SyncError(
+            "workflow Sonar call differs from its complete reviewed data contract"
+        ) from error
+    return True
+
+
 def _private_sonar_projection_source(relative_path: str, text: str, *,
                                      trusted_base: bool = False) -> tuple[str, str]:
     """Validate one exact data block without importing Framework executables.
@@ -1193,6 +1283,8 @@ def _private_sonar_projection_source(relative_path: str, text: str, *,
     This source remains in the protected five-source Parent closure. The frozen
     diagnostic role is distinct from the Framework integration revision.
     """
+    if _workflow_sonar_projection_source(relative_path,text):
+        return text,''
     if (PRIVATE_SONAR_SUFFIX not in text
             and not (relative_path == PRIVATE_SONAR_WORKFLOW
                      and "      - name: Analyze exact revision and await Quality Gate\n" in text)):
@@ -1307,12 +1399,23 @@ def _render_framework_workflow(spec: FrameworkShaProjectionSpec, text: str,
         r"(?m)^(?P<prefix>[ \t]*expected_framework=)"
         r"(?P<sha>[^\s#]+)(?P<suffix>[ \t]*(?:#[^\n]*)?)$"
     )
+    support_environments = re.compile(
+        r'(?m)^(?P<prefix>[ \t]*EXPECTED_FRAMEWORK_REVISION: ")'
+        r'(?P<sha>[^"\n]*)(?P<suffix>"[ \t]*(?:#[^\n]*)?)$'
+    )
+    # This additional ordinary pin belongs only to the materialized Sonar
+    # support role. The frozen diagnostic provider keeps its separate identity.
+    support_count = {
+        PRIVATE_SONAR_WORKFLOW: 1,
+        ".github/workflows/sonar-native-security.yml": 2,
+    }.get(spec.relative_path, 0) if 'id: "support-payload"' in text else 0
     def replace_reference(match: re.Match[str]) -> str:
         return match["prefix"] + framework_repository + match["path"] + new_sha + match["suffix"]
     for pattern, expected in (
         (uses, spec.reference_count),
         (inputs, spec.input_count),
         (gates, spec.gate_count),
+        (support_environments, support_count),
     ):
         matches = list(pattern.finditer(text))
         if len(matches) != expected or any(match["sha"] != old_sha for match in matches):

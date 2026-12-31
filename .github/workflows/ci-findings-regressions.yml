@@ -3,8 +3,7 @@ name: Finding regressions (Parent)
 on:
   pull_request:
     branches:
-      - master
-      - ModSecurity-conectoren
+      - main
     paths:
       - "connectors/nginx/src/**"
       - "modules/ModSecurity-test-Framework"
@@ -39,6 +38,6 @@ jobs:
       - name: Execute pinned Framework test orchestration
         id: framework-ci
         if: ${{ always() }}
-        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/ci-findings-regressions/nginx-b09-regression@810206e8c5da65036d45d49bab7f98092f7f8449
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/ci-findings-regressions/nginx-b09-regression@9cc2b90e43e1fa0efbff96443634321564fdd24d
         with:
-          framework-revision: 810206e8c5da65036d45d49bab7f98092f7f8449
+          framework-revision: 9cc2b90e43e1fa0efbff96443634321564fdd24d

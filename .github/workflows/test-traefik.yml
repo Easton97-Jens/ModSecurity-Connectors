@@ -3,7 +3,7 @@ name: test-traefik
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
 
 permissions: {}
@@ -22,11 +22,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
       - name: Execute pinned Framework test orchestration
         id: framework-ci
         if: ${{ always() }}
-        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/test-traefik/traefik-contract@810206e8c5da65036d45d49bab7f98092f7f8449
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/test-traefik/traefik-contract@9cc2b90e43e1fa0efbff96443634321564fdd24d
         with:
-          framework-revision: 810206e8c5da65036d45d49bab7f98092f7f8449
+          framework-revision: 9cc2b90e43e1fa0efbff96443634321564fdd24d

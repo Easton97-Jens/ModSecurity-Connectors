@@ -2,52 +2,52 @@
 
 **Language:** English | [Deutsch](AI-HANDOFF.de.md)
 
-## Current task and scope
+## Active repositories
 
-Continue the full connector-development assignment in the independent
-[Connector repository](https://github.com/Easton97-Jens/ModSecurity-Connectors)
-and [test Framework](https://github.com/Easton97-Jens/ModSecurity-Connector-Tests).
-The overall assignment remains **IN PROGRESS**. Preserve unrelated work, the
-existing Framework gitlink and the separate MRTS boundary.
+The independent connector repository is `Easton97-Jens/ModSecurity-Connectors`;
+the independent Framework is `Easton97-Jens/ModSecurity-Connector-Tests`.
+Both repositories use `main` as their default branch. The original repositories
+remain provenance sources. See the [project introduction](../README.md) for
+clone commands, responsibilities and the Framework dependency.
+[Manual connector builds](build/manual-components.md) describe direct compiler
+and linker commands without the internal builder.
 
-Documentation delivery and connector runtime changes use separate task branches.
-Verify the actual selected source revisions before continuing either workstream.
-Keep [Framework draft PR #2](https://github.com/Easton97-Jens/ModSecurity-Connector-Tests/pull/2)
-unmerged. Private advisories and associated unpublished findings or fixes
-require scoped maintainer approval before publication.
+Parent, Framework and MRTS retain separate ownership and delivery boundaries.
+MRTS remains read-only. Rust migration is outside this assignment.
 
-## Source and documentation
+## Current assignment
 
-The [README](../README.md) explains repository responsibilities and profile
-selection. [Manual connector builds](build/manual-components.md) describe
-direct compiler, linker and upstream build commands without the internal
-builder. Match proxy versions, headers, module ABI and libmodsecurity before
-loading an artifact. Maintain English and German together and change generated
-guides through their generator.
+Continue the connector development, configuration, testing and documentation
+backlog. The overall assignment remains in progress; production readiness must
+be established for each selected connector, host and deployment profile.
 
-Use the [Change Record convention](change-traceability.md) and
-[record index](../reports/audits/change-records/README.md).
-Keep measurements, logs and run artifacts outside the repositories.
+Remove repository-local command-proxy requirements. Retain applicable current global instructions and independently applicable
+Git, CI and Quality Gate protections. Repository-local analysis integration belongs in workflow YAML
+and the permitted `sonar-project.properties`; required analysis helpers are
+materialized outside source checkouts.
+
+## Source and runtime separation
+
+Keep measured results, run manifests, logs, benchmark output and runtime reports
+outside both repositories. Use an explicitly selected private
+`RUNTIME_REPORT_OUTPUT_ROOT` for report producers and consumers; keep raw evidence
+under its separately selected external evidence root. Checked-in catalogs,
+acceptance contracts and source-only documentation describe requirements and
+test definitions. They do not certify a runtime outcome.
+
+Record execution state and validation evidence in the private task workspace.
+Keep security findings and related patches private until maintainer feedback and
+release. Do not copy private advisory details into public handoff documents.
 
 ## Remaining work
 
-Continue the native Sonar migration with real compile inputs and the applicable
-current-head analysis checks. Complete the Phase-4 migration: Safe only logs
-valid Phase-4 rule interventions; Strict blocks and closes the affected HTTP/1.1
-connection, or aborts only the affected HTTP/2 or HTTP/3 stream. Actual engine
-errors and engine-owned limits retain their error handling. These are migration
-requirements, not a declaration that all hosts already implement or qualify them.
+Complete the reviewed workflow/helper migration, reconcile source inventories
+against the resulting physical source layout, and finish the relevant automated
+checks. Integrate applicable non-Rust upstream PR changes with exact revision
+tracking. Preserve source ownership, case identifiers and acceptance assertions.
 
-Continue the Envoy response observer and HAProxy large-request work. Phase 2
-must finish before upstream release; a host channel buffer is not the engine's
-request-body limit. Continue each connector's backlog, compatibility, security
-review, stability and practical configuration checks in the active work plan.
-
-## Acceptance and evidence boundary
-
-[ADR-006](decisions/ADR-006-production-readiness-criteria.md) owns the
-production-readiness criteria. [Testing and evidence](testing-and-evidence.md)
-defines the validation layers. Build, configuration load, inventory and scanner
-results do not establish host acceptance, protocol coverage or production
-readiness. Retain revision-specific validation outside the source tree and
-review each selected host/profile before promoting a capability.
+Continue the per-connector backlog, lifecycle, compatibility, security review,
+performance, stability and practical configuration checks. Keep implementation,
+build, static checks, native tests and host acceptance distinct. Consult the
+[documentation index](README.md) and current connector TODO files for the
+versioned requirements; consult private task records for execution results.

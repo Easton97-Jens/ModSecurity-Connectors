@@ -1,7 +1,8 @@
-# PR #421: Abschlussnachweise für Sonar und CI
+# Historischer Sonar-Verweis
 
 **Sprache:** [English](sonarqube-pr421-closeout.md) | Deutsch
 
-Der aufgezeichnete PR- und Revisionsstand ist im Archiv erhalten. Aktuelle Anleitungen stehen im [Dokumentationsindex](README.de.md).
-
-[Historischer Nachweis](../reports/audits/documentation-history/sonarqube-pr421-closeout.de.md).
+Die [aktuelle Analyseanleitung](sonarqube-analysis.de.md) beschreibt die
+Konfiguration. Historische Laufergebnisse liegen außerhalb des Repositories.
+Das erhaltene [historische Linkziel](../reports/audits/documentation-history/sonarqube-pr421-closeout.de.md)
+erläutert die Trennung von Quellen und Ergebnissen.
