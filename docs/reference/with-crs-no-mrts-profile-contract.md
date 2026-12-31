@@ -48,6 +48,12 @@ directory using exclusive creation.
 
 ## Native source boundaries
 
+Revision preflight uses `read-framework-revisions.py --no-mrts-runtime` for
+this profile. It verifies the exact committed Parent lock, Parent and Framework
+HEADs, and both recorded gitlinks. MRTS need not be initialized or executed.
+If an MRTS checkout is present, its HEAD must still match the recorded commit.
+Other callers retain the default requirement for an initialized MRTS checkout.
+
 The producer does not infer identity from artifact directory names or raw path
 fields. It consumes one bounded source shape per connector:
 

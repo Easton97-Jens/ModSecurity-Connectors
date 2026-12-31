@@ -80,13 +80,19 @@ jobs:
           python3 modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/tools/install-ci-dependencies.py --ci-toolcache
           python3 -m pip check
 
+      - name: Bind committed frozen Sonar policy data
+        run: |
+          set -euo pipefail
+          policy="$(python3 ci/tools/verify-framework-candidate-contract.py --repo-root "${GITHUB_WORKSPACE:?}" --export-sonar-policy)"
+          printf 'FROZEN_SONAR_POLICY_JSON=%s\n' "$policy" >> "$GITHUB_ENV"
+
       - name: Resolve official immutable release candidates
         id: resolve
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 ci/tools/update-workflow-tools.py resolve --root . --github-output >> "$GITHUB_OUTPUT"
+          python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" resolve --root . --github-output >> "$GITHUB_OUTPUT"
 
   validator:
     needs: resolver
@@ -148,6 +154,12 @@ jobs:
           python3 modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/tools/install-ci-dependencies.py --ci-toolcache
           python3 -m pip check
 
+      - name: Bind committed frozen Sonar policy data
+        run: |
+          set -euo pipefail
+          policy="$(python3 ci/tools/verify-framework-candidate-contract.py --repo-root "${GITHUB_WORKSPACE:?}" --export-sonar-policy)"
+          printf 'FROZEN_SONAR_POLICY_JSON=%s\n' "$policy" >> "$GITHUB_ENV"
+
       - name: Validate candidate and changed tool assets
         env:
           CANDIDATE_B64: ${{ needs.resolver.outputs.candidate_b64 }}
@@ -157,7 +169,7 @@ jobs:
           set -euo pipefail
           case "$HAS_UPDATES" in
             true)
-              python3 ci/tools/update-workflow-tools.py validate --root . \
+              python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" validate --root . \
                 --candidate-b64 "$CANDIDATE_B64" \
                 --expected-candidate-sha256 "$CANDIDATE_SHA256" \
                 --require-updates --verify-tool-assets \
@@ -165,7 +177,7 @@ jobs:
                 --validate-proposed-tree
               ;;
             false)
-              python3 ci/tools/update-workflow-tools.py validate --root . \
+              python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" validate --root . \
                 --candidate-b64 "$CANDIDATE_B64" \
                 --expected-candidate-sha256 "$CANDIDATE_SHA256" \
                 --verify-tool-assets \
@@ -186,10 +198,10 @@ jobs:
       - resolver
       - validator
     if: >-
-      github.repository == 'Easton97-Jens/ModSecurity-conector' &&
+      github.repository == 'Easton97-Jens/ModSecurity-Connectors' &&
       github.event.repository.fork == false &&
-      github.event.repository.default_branch == 'master' &&
-      github.ref == 'refs/heads/master' &&
+      github.event.repository.default_branch == 'main' &&
+      github.ref == 'refs/heads/main' &&
       needs.resolver.outputs.has_updates == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 25
@@ -248,6 +260,12 @@ jobs:
           set -euo pipefail
           python3 modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/tools/install-ci-dependencies.py --ci-toolcache
           python3 -m pip check
+
+      - name: Bind committed frozen Sonar policy data
+        run: |
+          set -euo pipefail
+          policy="$(python3 ci/tools/verify-framework-candidate-contract.py --repo-root "${GITHUB_WORKSPACE:?}" --export-sonar-policy)"
+          printf 'FROZEN_SONAR_POLICY_JSON=%s\n' "$policy" >> "$GITHUB_ENV"
 
       - name: Verify workflow publisher GitHub App configuration
         env:
@@ -357,10 +375,10 @@ jobs:
           esac
           EOF
           chmod 700 -- "$askpass_script"
-          PUBLISH_REMOTE_URL="https://github.com/Easton97-Jens/ModSecurity-conector.git"
+          PUBLISH_REMOTE_URL="https://github.com/Easton97-Jens/ModSecurity-Connectors.git"
           origin_url="$(git remote get-url origin)"
           case "$origin_url" in
-            https://github.com/Easton97-Jens/ModSecurity-conector|https://github.com/Easton97-Jens/ModSecurity-conector.git)
+            https://github.com/Easton97-Jens/ModSecurity-Connectors|https://github.com/Easton97-Jens/ModSecurity-Connectors.git)
               ;;
             *)
               echo "::error::unexpected publisher origin" >&2
@@ -379,10 +397,10 @@ jobs:
           case "$MAINTENANCE_PR_EXISTS" in
             true)
               publisher_git fetch --no-tags "$PUBLISH_REMOTE_URL" "refs/heads/$UPDATE_BRANCH:refs/remotes/origin/$UPDATE_BRANCH"
-              python3 ci/tools/update-workflow-tools.py verify-scope --root . \
+              python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" verify-scope --root . \
                 --base "origin/$DEFAULT_BRANCH" \
                 --head "origin/$UPDATE_BRANCH"
-              python3 ci/tools/update-workflow-tools.py verify-existing-branch --root . \
+              python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" verify-existing-branch --root . \
                 --base "origin/$DEFAULT_BRANCH" \
                 --head "origin/$UPDATE_BRANCH"
               # The resolver candidate is bound to the default-branch lock.
@@ -401,6 +419,8 @@ jobs:
               exit 2
               ;;
           esac
+          policy="$(python3 ci/tools/verify-framework-candidate-contract.py --repo-root "${GITHUB_WORKSPACE:?}" --export-sonar-policy)"
+          printf 'FROZEN_SONAR_POLICY_JSON=%s\n' "$policy" >> "$GITHUB_ENV"
 
       - name: Revalidate the default-base worktree before modifying it
         env:
@@ -408,7 +428,7 @@ jobs:
         run: |
           set -euo pipefail
           make check-ci-security-contract
-          python3 ci/tools/update-workflow-tools.py verify-scope --root . \
+          python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" verify-scope --root . \
             --base "origin/$DEFAULT_BRANCH" --head HEAD
 
       - name: Re-resolve official immutable release candidates
@@ -416,7 +436,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 ci/tools/update-workflow-tools.py resolve --root . \
+          python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" resolve --root . \
             --output "$RUNNER_TEMP/modsecurity-conector-workflow-tool-candidate.json"
 
       - name: Re-resolve and narrowly apply current candidates
@@ -426,19 +446,19 @@ jobs:
         run: |
           set -euo pipefail
           CANDIDATE="$RUNNER_TEMP/modsecurity-conector-workflow-tool-candidate.json"
-          python3 ci/tools/update-workflow-tools.py validate --root . \
+          python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" validate --root . \
             --candidate-b64 "$CANDIDATE_B64" \
             --expected-candidate-sha256 "$CANDIDATE_SHA256" \
             --require-updates --verify-tool-assets \
             --output-dir "$RUNNER_TEMP/modsecurity-conector-workflow-tool-resolver-validation"
-          python3 ci/tools/update-workflow-tools.py validate --root . --candidate "$CANDIDATE" \
+          python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" validate --root . --candidate "$CANDIDATE" \
             --expected-candidate-sha256 "$CANDIDATE_SHA256" \
             --require-updates --verify-tool-assets \
             --output-dir "$RUNNER_TEMP/modsecurity-conector-workflow-tool-publisher-validation"
-          python3 ci/tools/update-workflow-tools.py apply --root . --candidate "$CANDIDATE" \
+          python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" apply --root . --candidate "$CANDIDATE" \
             --expected-candidate-sha256 "$CANDIDATE_SHA256" --require-updates
           make check-ci-security-contract
-          python3 ci/tools/update-workflow-tools.py verify-scope --root .
+          python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" verify-scope --root .
 
       - name: Commit and push only approved updater paths
         id: commit
@@ -452,7 +472,7 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          python3 ci/tools/update-workflow-tools.py verify-scope --root .
+          python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" verify-scope --root .
           git add -- \
             ci/tooling/security-tools.lock.yml \
             .github/workflows/all-connectors-no-crs.yml \
@@ -494,7 +514,7 @@ jobs:
             .github/workflows/verified-report-governance.yml \
             docs/security/ci-security-tooling.md \
             docs/security/ci-security-tooling.de.md
-          python3 ci/tools/update-workflow-tools.py verify-scope --root . --staged
+          python3 ci/tools/update-workflow-tools.py --frozen-sonar-policy-json "$FROZEN_SONAR_POLICY_JSON" verify-scope --root . --staged
           git diff --cached --check
           git commit -m "chore(ci): update pinned workflow tools"
           # Supply the repository-limited App token only using a short-lived
@@ -516,10 +536,10 @@ jobs:
           esac
           EOF
           chmod 700 -- "$askpass_script"
-          PUBLISH_REMOTE_URL="https://github.com/Easton97-Jens/ModSecurity-conector.git"
+          PUBLISH_REMOTE_URL="https://github.com/Easton97-Jens/ModSecurity-Connectors.git"
           origin_url="$(git remote get-url origin)"
           case "$origin_url" in
-            https://github.com/Easton97-Jens/ModSecurity-conector|https://github.com/Easton97-Jens/ModSecurity-conector.git)
+            https://github.com/Easton97-Jens/ModSecurity-Connectors|https://github.com/Easton97-Jens/ModSecurity-Connectors.git)
               ;;
             *)
               echo "::error::unexpected publisher origin" >&2

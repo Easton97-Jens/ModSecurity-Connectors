@@ -443,26 +443,40 @@ kann, bevor es zur blockierenden Regel wird.
 
 ## CodeQL- und Scorecard-Grenzen
 
-CodeQL analysiert Actions, beide Go-Module über die jeweils neueste stabile
-Go-Release, die die trusted-base-Kopie des begrenzten Go-Updaters auflöst,
-und einen begrenzten C/C++-Scope. Die Root-<code>.go-version</code> bleibt der
+CodeQL analysiert GitHub Actions, Python, sämtliche C/C++-Quellen ohne Build
+und alle vier Go-Module: Envoy ext_proc sowie Traefik Native Middleware,
+Composite Middleware und Response Observer. Ein separater manueller
+C17-Common-Build bewahrt den konkreten Compiler-Kontext in einer eigenen
+Analysekategorie. Die zwei Go-Jobs verwenden die neueste stabile Go-Release,
+die die trusted-base-Kopie des begrenzten Go-Updaters auflöst.
+Die Root-<code>.go-version</code> bleibt der
 geprüfte aktuelle Selector und die monotone Untergrenze; sie ist kein
 PR-kontrollierter CodeQL-Toolchain-Input. Bevor einer der Go-Jobs startet,
 löst und validiert die trusted base die offiziellen Release-Metadaten und gibt
 nur das exakte numerische Ergebnis an das gepinnte
-<code>actions/setup-go</code> weiter. Dieser Scope führt
-<code>make check-common-helpers-c17</code> sowie einen begrenzten
-15-Sekunden-libFuzzer-Lauf für den Common-HTTP-Header-Parser mit C17,
-AddressSanitizer und UndefinedBehaviorSanitizer aus. Die <code>go.mod</code>
+<code>actions/setup-go</code> weiter. Jedes Go-Modul wird mit
+<code>go build -mod=readonly ./...</code> gebaut. Der manuelle Common-Job führt
+die inventarisierten Parser- und Speicherregressionen vor dem CodeQL-Prozesstracing
+aus und ruft anschließend <code>make build-codeql-common-scope</code> auf.
+Randomisierte Spezialistenkampagnen behalten ihre separate On-Demand-Auswahl.
+Die <code>go.mod</code>
 jedes Moduls behält seine Go-Sprachbaseline. Bei seiner begrenzten planmäßigen
 Auflösung wählt der Updater die höchste stabile numerische Go-Release und
 schlägt sie nach read-only-Candidate-Validierung in einem Draft PR vor. Er darf
 nur das Feld <code>go_version</code> der Projekt-Lockdatei,
 <code>.go-version</code> und das feste, unabhängig validierte Envoy-
 Komponenten-Bundle ändern; beliebige Modul- oder Dependency-Dateien kann er
-nicht ändern. Das C/C++-Ergebnis beansprucht keine vollständige
-Connector-Abdeckung; eine Erweiterung erfordert reproduzierbare Builds für den
-ausgewählten Connector-Scope.
+nicht ändern. Die statische C/C++-Analyse ohne Build ersetzt keine nativen
+Connector-Builds, Transportprüfungen oder Sanitizer-Qualifikation.
+
+Verwenden Sie den geprüften erweiterten CodeQL-Workflow für diese sechs
+Analysejobs. Beim Wechsel vom GitHub-Standardsetup bleiben die bisherige
+Standard-Query-Suite, alle vier Sprachen und die repositoryweite Quellabdeckung
+erhalten. GitHubs Standardsetup blockiert Uploads aus erweiterten
+Konfigurationen; beide Modi können diesen Workflow deshalb nicht gleichzeitig
+bedienen. Nach dem Wechsel sind die Uploads des aktuellen Heads zu prüfen.
+Gewöhnliche Checkouts initialisieren nur das direkte Framework-Submodul und
+nicht das darin verschachtelte MRTS-Repository.
 
 Scorecard nutzt Read-only-Berechtigungen für Same-Repository-Pull-Requests und
 checkt den exakten Pull-Request-Head aus. Fork-Pull-Requests analysiert dieser

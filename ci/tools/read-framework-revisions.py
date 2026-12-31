@@ -21,10 +21,17 @@ from framework_revision_pins import (  # noqa: E402
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--parent-sha", required=True)
+    parser.add_argument(
+        "--no-mrts-runtime", action="store_true",
+        help="verify the recorded MRTS gitlink without requiring an unused checkout",
+    )
     parser.add_argument("--format", choices=("json", "github-output"), default="json")
     arguments = parser.parse_args()
     try:
-        pins = verify_framework_revision_pins(ROOT, arguments.parent_sha)
+        pins = verify_framework_revision_pins(
+            ROOT, arguments.parent_sha,
+            require_mrts_checkout=not arguments.no_mrts_runtime,
+        )
     except FrameworkRevisionPinsError as exc:
         parser.exit(1, f"Framework revision verification failed: {exc}\n")
     if arguments.format == "github-output":

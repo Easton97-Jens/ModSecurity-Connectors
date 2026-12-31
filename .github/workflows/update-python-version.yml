@@ -14,10 +14,10 @@ permissions: {}
 jobs:
   resolve-python-patch:
     if: >-
-      github.repository == 'Easton97-Jens/ModSecurity-conector' &&
+      github.repository == 'Easton97-Jens/ModSecurity-Connectors' &&
       github.event.repository.fork == false &&
-      github.event.repository.default_branch == 'master' &&
-      github.ref == 'refs/heads/master' &&
+      github.event.repository.default_branch == 'main' &&
+      github.ref == 'refs/heads/main' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: read
@@ -122,10 +122,10 @@ jobs:
   validate-python-patch:
     needs: resolve-python-patch
     if: >-
-      github.repository == 'Easton97-Jens/ModSecurity-conector' &&
+      github.repository == 'Easton97-Jens/ModSecurity-Connectors' &&
       github.event.repository.fork == false &&
-      github.event.repository.default_branch == 'master' &&
-      github.ref == 'refs/heads/master' &&
+      github.event.repository.default_branch == 'main' &&
+      github.ref == 'refs/heads/main' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
       needs.resolve-python-patch.outputs.update_available == 'true'
     permissions:
@@ -209,10 +209,10 @@ jobs:
       - resolve-python-patch
       - validate-python-patch
     if: >-
-      github.repository == 'Easton97-Jens/ModSecurity-conector' &&
+      github.repository == 'Easton97-Jens/ModSecurity-Connectors' &&
       github.event.repository.fork == false &&
-      github.event.repository.default_branch == 'master' &&
-      github.ref == 'refs/heads/master' &&
+      github.event.repository.default_branch == 'main' &&
+      github.ref == 'refs/heads/main' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
       needs.resolve-python-patch.outputs.update_available == 'true' &&
       needs.validate-python-patch.result == 'success'
@@ -223,7 +223,7 @@ jobs:
     env:
       CANDIDATE_VERSION: ${{ needs.resolve-python-patch.outputs.latest_version }}
       CURRENT_VERSION: ${{ needs.resolve-python-patch.outputs.current_version }}
-      DEFAULT_BRANCH: master
+      DEFAULT_BRANCH: main
       UPDATE_BRANCH: automation/update-python-315
       PR_TITLE: "chore(ci): propose Python 3.15 patch update"
       PR_MARKER: "<!-- modsecurity-conector-python-315-updater -->"
@@ -403,10 +403,10 @@ jobs:
           esac
           EOF
           chmod 700 -- "$askpass_script"
-          PUBLISH_REMOTE_URL="https://github.com/Easton97-Jens/ModSecurity-conector.git"
+          PUBLISH_REMOTE_URL="https://github.com/Easton97-Jens/ModSecurity-Connectors.git"
           origin_url="$(git remote get-url origin)"
           case "$origin_url" in
-            https://github.com/Easton97-Jens/ModSecurity-conector|https://github.com/Easton97-Jens/ModSecurity-conector.git)
+            https://github.com/Easton97-Jens/ModSecurity-Connectors|https://github.com/Easton97-Jens/ModSecurity-Connectors.git)
               ;;
             *)
               echo "::error::unexpected publisher origin" >&2
@@ -458,7 +458,7 @@ jobs:
             exit 1
           fi
 
-      - name: Revalidate current master before modifying it
+      - name: Revalidate current main before modifying it
         run: |
           set -euo pipefail
           python3 scripts/update-python-version.py --check --expected-version "$CANDIDATE_VERSION" --json
@@ -539,10 +539,10 @@ jobs:
           esac
           EOF
           chmod 700 -- "$askpass_script"
-          PUBLISH_REMOTE_URL="https://github.com/Easton97-Jens/ModSecurity-conector.git"
+          PUBLISH_REMOTE_URL="https://github.com/Easton97-Jens/ModSecurity-Connectors.git"
           origin_url="$(git remote get-url origin)"
           case "$origin_url" in
-            https://github.com/Easton97-Jens/ModSecurity-conector|https://github.com/Easton97-Jens/ModSecurity-conector.git)
+            https://github.com/Easton97-Jens/ModSecurity-Connectors|https://github.com/Easton97-Jens/ModSecurity-Connectors.git)
               ;;
             *)
               echo "::error::unexpected publisher origin" >&2
