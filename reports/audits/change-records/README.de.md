@@ -10,7 +10,7 @@ legen den Record und das Sieben-Tage-Archiv fest.
 ## Aktuelle Records
 
 Jede `CR-*.md`-Datei in diesem Verzeichnis ist aktuell: Ihre letzte Änderung auf
-`master` liegt höchstens sieben Tage zurück. Dieser Index listet keine Records,
+`main` liegt höchstens sieben Tage zurück. Dieser Index listet keine Records,
 daher ändern Pull Requests ihn nicht und geraten hier nicht in Konflikt.
 
 ## Archivzugriff

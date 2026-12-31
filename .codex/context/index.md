@@ -20,7 +20,7 @@ Load only the policies needed for the current task. `AGENTS.md` is the concise e
 | Git state, branches, staging, remotes | `git-policy.md` |
 | Commit/push/PR/CI to `verified_pr` | `delivery-and-ci.md` |
 | PR feedback / CI remediation | `pr-remediation.md` |
-| Explicit Parent `master` integration | `master-integration.md` |
+| Explicit Parent `main` integration | `master-integration.md` |
 | Worktree/branch cleanup and Parent restoration | `cleanup-and-restoration.md` |
 | Parent/Framework/MRTS orchestration | `framework-orchestration.md` |
 | EN/DE docs, Change Records, local reports, report archiving, lifecycle evidence | `documentation-and-traceability.md` |

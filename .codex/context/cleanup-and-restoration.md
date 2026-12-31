@@ -34,13 +34,13 @@ After an authorized verified Parent integration and only when the Parent worktre
 2. inspect status/current branch/root;
 3. preserve any foreign or uncommitted work;
 4. verify current expected remote identity;
-5. switch to `master` non-forcing;
-6. update with `git pull --ff-only origin master`;
-7. verify Parent HEAD equals `origin/master`;
+5. switch to `main` non-forcing;
+6. update with `git pull --ff-only origin main`;
+7. verify Parent HEAD equals `origin/main`;
 8. inspect submodule state.
 
 Never restore with hard reset, forced checkout, broad clean, or automatic stash.
 
-Nested Framework/MRTS normally remain at the exact gitlink recorded by their parent; detached HEAD is valid. Do not switch nested repositories to their own `master` merely for appearance.
+Nested Framework/MRTS normally remain at the exact gitlink recorded by their parent; detached HEAD is valid. Do not switch nested repositories to their own default branch merely for appearance.
 
 When a Parent-session Framework PR exists but the Parent gitlink update is out of scope, `framework-orchestration.md` owns the no-pointer Framework restoration behavior.

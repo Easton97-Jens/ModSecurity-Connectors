@@ -40,7 +40,7 @@ CI-Artefakten oder im Run-Root; der Record verweist darauf.
 
 ## Archivierung nach sieben Tagen
 
-Ein Bericht, dessen letzte Änderung auf `master` länger als sieben Tage
+Ein Bericht, dessen letzte Änderung auf `main` länger als sieben Tage
 zurückliegt, wird aus dem Baum entfernt. Der
 [Change-Record-Index](audits/change-records/README.de.md) nennt die Revision,
 die ihn noch enthält. Dateien, die aktive Checks lesen, behalten ihren Pfad:

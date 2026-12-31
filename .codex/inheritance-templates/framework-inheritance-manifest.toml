@@ -28,15 +28,15 @@ parent_sha256 = "ffc7844dbd7a872333fec6af27a86778e2186630fd93ece9639ecf730764b74
 
 [[inherit]]
 id = "PARENT-SECURITY-POLICY"
-parent_sha256 = "9de88fcd03ba2eb797f85061499630c09d7afcc7eeba51e34a69a432c2b20185"
+parent_sha256 = "465aa9a6b7f77da6e2bb2fd42dedf43862aba6ede93db72732472b4cd43084b8"
 
 [[inherit]]
 id = "PARENT-GIT-POLICY"
-parent_sha256 = "2fe01fa7920e57110327d4bd37e32134757d6b24539184c3cb2252107a95c89a"
+parent_sha256 = "a88bde3de298262e3219c0208d261e0e5f99e8efedf33b55b374beca392c6a40"
 
 [[inherit]]
 id = "PARENT-DELIVERY-AND-CI"
-parent_sha256 = "fcda6094a162ccb180846c5a7df6545281cb8728b14bfeee4e8904eaa46f7150"
+parent_sha256 = "a089c13cfe76c32147ed6ef759ee6c471a2ca41700c2716e171ba577f961fcbc"
 
 [[inherit]]
 id = "PARENT-PR-REMEDIATION"
@@ -44,19 +44,19 @@ parent_sha256 = "4276b42d9d97c5d872a59b346ad7ddc0c3359bc1fea59ae9168e17e099906f0
 
 [[inherit]]
 id = "PARENT-MASTER-INTEGRATION"
-parent_sha256 = "2427754f759f6921c4ba622399b0dabb4b554fadcc76d775bf091b78862af8a3"
+parent_sha256 = "c3dcba36cf712b51c11da07be07dd9e4f05fa5396d0d738e225cd595ea00cb8f"
 
 [[inherit]]
 id = "PARENT-CLEANUP-AND-RESTORATION"
-parent_sha256 = "aad7fb8de1f118ba702d8b396f3b590ff5818912f389f5d601cf264d722b9f91"
+parent_sha256 = "5da3380ea580528fc15790cac935e24b5354ee94ce53230293f668bcaf9875f1"
 
 [[inherit]]
 id = "PARENT-FRAMEWORK-ORCHESTRATION"
-parent_sha256 = "66b2e870d255f99a69fb147127ed8fdb16f42738ab1014628ab3a7bcedf0cbbc"
+parent_sha256 = "191e547f6bfa34c64801218641e35934968cb31a0f499ea90711d4195aad8a57"
 
 [[inherit]]
 id = "PARENT-DOCUMENTATION-AND-TRACEABILITY"
-parent_sha256 = "8e408729776cf750997c47105ae1c944af5c237ab2f59c2b796d3064818f6cd1"
+parent_sha256 = "8bd29661752b1a28bbc7c6b124ff515bc83ada75c5edccb03a1bbd9d656eefb6"
 
 [[inherit]]
 id = "PARENT-TOOLING-AND-LANGUAGE"
@@ -80,5 +80,5 @@ parent_sha256 = "bb27ab028f753bcdad503fd20245304fd01e33510fde84647d12b004bd7d69f
 
 [[inherit]]
 id = "PARENT-DEFINITION-OF-DONE"
-parent_sha256 = "081423c3fc38059ee4ddb2cdace9329c86f3bf7192dc14218cc96708c84e0986"
+parent_sha256 = "58c1ad08c9049dfe05802975fb630a91cd51fbae03d09bc0261b3841bf6cac92"
 

@@ -74,7 +74,7 @@ do not have to reach the label at the same time.
 | R5 | Memory safety and hardening | The R3 tests and a load run of 10 minutes with 100 connections pass in a build with AddressSanitizer and UndefinedBehaviorSanitizer without a finding. The Common fuzzing passes. CodeQL and Sonar report no open finding of severity high or critical in the connector or in `common/`. All four connectors are built with the same hardening flags: `-fstack-protector-strong`, `-fstack-clash-protection`, `-fcf-protection`, `-D_FORTIFY_SOURCE=3`, PIE, and `-Wl,-z,relro,-z,now`. The host runs its workers without root rights. |
 | R6 | Maintained host build | The build takes the host, libModSecurity, the CRS, and the QUIC front of R1 from pinned versions with checked checksums. After a security release of one of them, the pin, the patch of a patched host, and the R3 tests follow within 14 days. CI builds a patched host from its pinned sources and fails when the patch no longer applies. |
 | R7 | Operations guide | The connector guide describes installation, a minimal and a CRS configuration, the recommended limits, operation without root rights, file permissions, the choice of log, audit log rotation and data protection, TLS, HTTP/3, reload, upgrade and rollback, what to monitor, the behavior when the engine fails, and the known limitations. Every example configuration passes `make check-config-<connector>`. |
-| R8 | Release | A Git tag with a semantic version on `master`. The release notes list for each ready connector the host version, the libModSecurity and CRS versions, the evidence run ID, the load report, and the known limitations. |
+| R8 | Release | A Git tag with a semantic version on `main`. The release notes list for each ready connector the host version, the libModSecurity and CRS versions, the evidence run ID, the load report, and the known limitations. |
 
 ### HTTP/3 for Apache and lighttpd
 
@@ -135,7 +135,7 @@ them. Loosening them needs a decision of the owner.
 
 The README table and the connector guide show "production-ready since
 `<version>`" for a ready connector. The label is withdrawn when R3 fails on
-`master` and is not fixed within 7 days, when a security release from R6 is not
+`main` and is not fixed within 7 days, when a security release from R6 is not
 followed within 14 days, or when a finding from R5 stays open for more than
 14 days.
 
@@ -169,7 +169,7 @@ followed within 14 days, or when a finding from R5 stays open for more than
   protocol of a request that the client sent over HTTP/3.
 - HAProxy needs a switch for the general log, like the other three connectors.
 - The label is no longer permanent. It depends on the current release and on
-  the state of `master`.
+  the state of `main`.
 - Ownership: the Parent owns the criteria, the operations guides, and the
   releases. The Framework owns the reusable live-test runners and the load
   harness.
