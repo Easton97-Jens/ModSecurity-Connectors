@@ -870,10 +870,6 @@ func (rw *responseWriter) writeDecision(res result) {
 	rw.outcomeAction = action
 }
 
-func stripHeader(headers http.Header, name string) {
-	stripInternalHeaders(headers, name)
-}
-
 func wipeBytes(value []byte) {
 	for i := range value {
 		value[i] = 0

@@ -1311,6 +1311,9 @@ func (state *requestMetadataState) addHeader(header Header) error {
 	if !pseudo && name != "host" {
 		// Only the request line and the host become metadata. The configured
 		// header limits already bound every other value.
+		if !validEnvoyHeaderValue(header.Value) {
+			return fmt.Errorf("invalid Envoy header value for %s", name)
+		}
 		return state.addOrdinaryHeader(name, string(header.Value))
 	}
 	value, err := boundedMetadataText(header.Value, name)
@@ -1805,13 +1808,6 @@ func continueResponse(phase processingPhase) *extprocv3.ProcessingResponse {
 	default:
 		return &extprocv3.ProcessingResponse{Response: &extprocv3.ProcessingResponse_ResponseTrailers{ResponseTrailers: &extprocv3.TrailersResponse{}}}
 	}
-}
-
-func trailerResponse(direction Direction) *extprocv3.ProcessingResponse {
-	if direction == DirectionRequest {
-		return continueResponse(phaseRequestTrailers)
-	}
-	return continueResponse(phaseResponseTrailers)
 }
 
 func immediateResponse(decision Decision) *extprocv3.ProcessingResponse {
