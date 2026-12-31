@@ -22,6 +22,8 @@ Restore the official Framework handoff through a separate maintenance PR. Preser
 
 Reuse the prepared workflow-owned Sonar consumers and the published origin repairs. Recognize the two fixed Framework identities in ordinary projections. Bind the complete scanner sequence to the independently verified official contract. Remove unused Parent-only analysis support and its empty dependency-update entry. Use the existing owner synchronizer for integration pins, including quoted support-payload revisions. Ordinary workflow triggers and publisher guards follow the new main branch; protected manual execution boundaries remain separate.
 
+The runtime-context follow-up selects official Framework main `9cc2b90e43e1fa0efbff96443634321564fdd24d` after its independent review. It preserves the bound HAProxy report directory across the clean environment and reads unused MRTS provenance from the committed Gitlink. The output validator, admission authority and automatic selection remain unchanged. The corresponding Framework records are CR-20261230-haproxy-report-output-context and CR-20261230-selected-mrts-gitlink.
+
 ## Changed files
 
 The final diff comprises the workflow/origin projections, CI consumer and synchronization tools, revision lock, Envoy version identity, Sonar properties, paired Sonar and handoff instructions, retained historical link targets and this record. The ordinary Framework handoff is confined to this maintenance PR; dependent product PRs inherit it from their base.
@@ -56,7 +58,7 @@ This is CI and integration maintenance. It establishes no connector runtime, tra
 
 ## Known limitations
 
-The separately delivered Framework fixture and CI-contract repairs are merged. This delivery selects official Framework main `a8590baf47076afab54a75e929594466d04a8f45`, whose reviewed PR passed all applicable analyses; the exact main revision is independently verified before integration. The old default updater cannot bootstrap its own origin repair; this separate normal PR restores subsequent default-branch automation.
+The separately delivered Framework fixture and CI-contract repairs are merged. This delivery selects official Framework main `9cc2b90e43e1fa0efbff96443634321564fdd24d`, whose reviewed PR passed all applicable analyses; the exact main revision is independently verified before integration. The old default updater cannot bootstrap its own origin repair; this separate normal PR restores subsequent default-branch automation.
 
 ## Remaining risks
 

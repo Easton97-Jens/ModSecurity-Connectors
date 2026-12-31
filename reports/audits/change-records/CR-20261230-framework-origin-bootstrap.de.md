@@ -22,6 +22,8 @@ Die offizielle Framework-Übergabe in einer getrennten Wartungs-PR wiederherstel
 
 Vorbereitete workflowgebundene Sonar-Verbraucher und veröffentlichte Ursprungsreparaturen übernehmen. Gewöhnliche Projektionen erkennen die beiden festen Framework-Identitäten. Die vollständige Scannersequenz wird an den unabhängig geprüften offiziellen Vertrag gebunden. Ungenutzte lokale Analyseunterstützung und ihr leerer Dependency-Update-Eintrag entfallen. Integrationspins einschließlich zitierter Support-Payload-Revisionen entstehen durch den vorhandenen Eigentümer-Synchronisierer. Gewöhnliche Workflow-Auslöser und Publisher-Guards folgen dem neuen main-Branch; geschützte manuelle Ausführungsgrenzen bleiben getrennt.
 
+Die Laufzeitkontext-Folgeänderung wählt nach unabhängiger Prüfung offizielles Framework-main `9cc2b90e43e1fa0efbff96443634321564fdd24d`. Sie erhält das gebundene HAProxy-Berichtverzeichnis über die saubere Umgebung hinweg und liest die Herkunft des ungenutzten MRTS aus dem committeten Gitlink. Ausgabeverzeichnis-Validator, Zulassungsautorität und automatische Auswahl bleiben unverändert. Die zugehörigen Framework-Records sind CR-20261230-haproxy-report-output-context und CR-20261230-selected-mrts-gitlink.
+
 ## Geänderte Dateien
 
 Der endgültige Diff umfasst Workflow-/Ursprungsprojektionen, CI-Verbraucher und Synchronisierer, Revisionslock, Envoy-Versionsidentität, Sonar-Properties, gepaarte Sonar- und Übergabeanleitungen, erhaltene historische Linkziele und diesen Record. Die gewöhnliche Framework-Übergabe liegt nur in dieser Wartungs-PR; abhängige Produkt-PRs erben sie aus ihrer Basis.
@@ -57,7 +59,7 @@ Dies ist CI- und Integrationswartung. Sie weist weder Connector-Laufzeit noch Tr
 
 ## Bekannte Einschränkungen
 
-Die getrennten Framework-Fixture- und CI-Vertragsreparaturen sind integriert. Diese Lieferung wählt das offizielle Framework-main `a8590baf47076afab54a75e929594466d04a8f45`, dessen geprüfte PR alle anwendbaren Analysen besteht; die exakte Main-Revision wird vor der Integration unabhängig geprüft. Der alte Default-Updater kann seine eigene Ursprungsreparatur nicht veröffentlichen; diese getrennte normale PR stellt die anschließende Defaultbranch-Automatisierung wieder her.
+Die getrennten Framework-Fixture- und CI-Vertragsreparaturen sind integriert. Diese Lieferung wählt das offizielle Framework-main `9cc2b90e43e1fa0efbff96443634321564fdd24d`, dessen geprüfte PR alle anwendbaren Analysen besteht; die exakte Main-Revision wird vor der Integration unabhängig geprüft. Der alte Default-Updater kann seine eigene Ursprungsreparatur nicht veröffentlichen; diese getrennte normale PR stellt die anschließende Defaultbranch-Automatisierung wieder her.
 
 ## Verbleibende Risiken
 
