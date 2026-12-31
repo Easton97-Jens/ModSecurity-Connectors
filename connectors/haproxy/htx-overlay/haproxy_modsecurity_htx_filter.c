@@ -595,9 +595,6 @@ static void haproxy_modsecurity_htx_prepare_event(
 {
     const struct haproxy_modsecurity_htx_filter_config *config = ctx->config;
     const char *id;
-    static const enum msconnector_phase phases[] = {
-        MSCONNECTOR_PHASE_REQUEST_HEADERS, MSCONNECTOR_PHASE_REQUEST_BODY,
-        MSCONNECTOR_PHASE_RESPONSE_HEADERS, MSCONNECTOR_PHASE_RESPONSE_BODY};
     msconnector_event_init(event);
     id = decision->phase <= 2 ? MSCONN_EVENT_REQUEST_BLOCKED : MSCONN_EVENT_RESPONSE_BLOCKED;
     switch (decision->error_class) {
@@ -620,7 +617,12 @@ static void haproxy_modsecurity_htx_prepare_event(
     event->meta.integration_mode = "native-htx";
     event->meta.transaction_id = ctx->lifecycle.transaction_id;
     event->meta.message_id = id;
-    event->decision.phase = phases[decision->phase - 1];
+    switch (decision->phase) { /* Callers admit only phases 1 to 4. */
+    case 1: event->decision.phase = MSCONNECTOR_PHASE_REQUEST_HEADERS; break;
+    case 2: event->decision.phase = MSCONNECTOR_PHASE_REQUEST_BODY; break;
+    case 3: event->decision.phase = MSCONNECTOR_PHASE_RESPONSE_HEADERS; break;
+    default: event->decision.phase = MSCONNECTOR_PHASE_RESPONSE_BODY; break;
+    }
     event->decision.status = decision->error_class != MSCONNECTOR_TRANSACTION_ERROR_NONE &&
         decision->error_class != MSCONNECTOR_TRANSACTION_ERROR_BODY_LIMIT ?
         MSCONNECTOR_STATUS_ERROR : MSCONNECTOR_STATUS_BLOCKED;
