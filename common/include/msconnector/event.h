@@ -256,13 +256,6 @@ int msconnector_event_copy_with_bounded_uri(
     msconnector_event *projected,
     char *uri,
     size_t uri_size);
-void msconnector_event_set_phase4_hard_abort_after_200(
-    msconnector_event *event,
-    const char *connector,
-    const char *transaction_id,
-    const char *rule_id,
-    const char *reason);
-
 #ifdef __cplusplus
 }
 #endif

@@ -88,8 +88,7 @@ Seine dauerhafte Entscheidungsbegründung ist
 Die Common-Schicht ist absichtlich C-first. Ihre öffentlichen Header modellieren
 Request, Response, Transaktion, Eingriff, Status, Fähigkeit, Origin, Logging,
 Limits und Konfiguration ohne Apache-, NGINX-, HAProxy-, Envoy-, Traefik- oder
-lighttpd-SDK-Header. Dünne C++-Wrapper begründen kein zweites Ownership-Modell
-und dürfen keine Host-ABI-Grenze überschreiten.
+lighttpd-SDK-Header. Common enthält nur Code, den ein Connector verwendet.
 
 Common darf neutrale Eingaben validieren, Konfiguration normalisieren,
 Eventdaten redigieren und begrenzte Metadaten schreiben. Es darf keinen

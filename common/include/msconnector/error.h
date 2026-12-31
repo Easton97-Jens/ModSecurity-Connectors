@@ -45,9 +45,6 @@ const char *msconnector_error_code_name(msconnector_error_code code);
 const char *msconnector_error_default_message(msconnector_error_code code);
 enum msconnector_status msconnector_error_status(msconnector_error_code code);
 int msconnector_error_http_status(msconnector_error_code code);
-int msconnector_error_is_fatal(msconnector_error_code code);
-int msconnector_error_to_event(const msconnector_error *error, msconnector_event *event, const char *connector, const char *transaction_id);
-
 #ifdef __cplusplus
 }
 #endif

@@ -45,10 +45,6 @@ static int request_value_is_safe(const char *value, size_t value_size) {
     return 1;
 }
 
-int msconnector_transaction_id_validate(const char *value) {
-    return value != 0 && validate_n(value, strlen(value));
-}
-
 int msconnector_transaction_id_copy(const char *value, char *out, size_t out_len) {
     return value != 0 && copy_n(value, strlen(value), out, out_len);
 }
@@ -86,15 +82,4 @@ int msconnector_transaction_id_resolve(const msconnector_transaction_id_context 
     }
     if (ctx->fallback_id != 0) { return use_value(out, MSCONNECTOR_TRANSACTION_ID_SOURCE_FALLBACK, ctx->fallback_id, error); }
     return fail_error(error, MSCONNECTOR_ERROR_INTERNAL, "no transaction id source available");
-}
-const char *msconnector_transaction_id_source_name(msconnector_transaction_id_source source) {
-    switch (source) {
-    case MSCONNECTOR_TRANSACTION_ID_SOURCE_NONE: return "none";
-    case MSCONNECTOR_TRANSACTION_ID_SOURCE_STATIC: return "static";
-    case MSCONNECTOR_TRANSACTION_ID_SOURCE_EXPR: return "expr";
-    case MSCONNECTOR_TRANSACTION_ID_SOURCE_HOST: return "host";
-    case MSCONNECTOR_TRANSACTION_ID_SOURCE_HEADER: return "header";
-    case MSCONNECTOR_TRANSACTION_ID_SOURCE_FALLBACK: return "fallback";
-    default: return "none";
-    }
 }

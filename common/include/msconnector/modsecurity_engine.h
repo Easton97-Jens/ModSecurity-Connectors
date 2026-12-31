@@ -105,7 +105,6 @@ int msconnector_modsecurity_process_response_headers(msconnector_modsecurity_tra
 int msconnector_modsecurity_process_response_headers_companion(
     msconnector_modsecurity_transaction *tx, const msconnector_response *response,
     msconnector_decision *decision, msconnector_error *error);
-int msconnector_modsecurity_process_response_body(msconnector_modsecurity_transaction *tx, const msconnector_response *response, msconnector_decision *decision, msconnector_error *error);
 int msconnector_modsecurity_append_response_body(msconnector_modsecurity_transaction *tx, const unsigned char *data, size_t size, msconnector_error *error);
 int msconnector_modsecurity_append_response_body_companion(
     msconnector_modsecurity_transaction *tx, const unsigned char *data, size_t size,

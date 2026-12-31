@@ -65,7 +65,6 @@ for source in "$repo_root"/common/runtime/msconnector_runtime*.c \
     sources="$sources $source"
 done
 tests="common/tests/runtime_companion_capacity_test
-common/tests/phase_release_test
 common/tests/http_authorization_request_test
 connectors/traefik/tests/traefik_engine_protocol_test
 connectors/haproxy/tests/haproxy_spop_payload_test

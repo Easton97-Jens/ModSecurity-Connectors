@@ -13,19 +13,6 @@ void msconnector_body_policy_init(msconnector_body_policy *policy) {
     policy->response_body_mode = MSCONNECTOR_BODY_MODE_NONE;
 }
 
-const char *msconnector_body_mode_name(msconnector_body_mode mode) {
-    switch (mode) {
-    case MSCONNECTOR_BODY_MODE_NONE:
-        return "none";
-    case MSCONNECTOR_BODY_MODE_BUFFERED:
-        return "buffered";
-    case MSCONNECTOR_BODY_MODE_STREAMING:
-        return "streaming";
-    default:
-        return "unknown";
-    }
-}
-
 int msconnector_body_mode_is_supported(msconnector_body_mode mode) {
     return mode == MSCONNECTOR_BODY_MODE_NONE ||
         mode == MSCONNECTOR_BODY_MODE_BUFFERED ||
