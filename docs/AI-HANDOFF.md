@@ -9,6 +9,8 @@ the independent Framework is `Easton97-Jens/ModSecurity-Connector-Tests`.
 Both repositories use `main` as their default branch. The original repositories
 remain provenance sources. See the [project introduction](../README.md) for
 clone commands, responsibilities and the Framework dependency.
+[Manual connector builds](build/manual-components.md) describe direct compiler
+and linker commands without the internal builder.
 
 Parent, Framework and MRTS retain separate ownership and delivery boundaries.
 MRTS remains read-only. Rust migration is outside this assignment.

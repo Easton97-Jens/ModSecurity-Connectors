@@ -9,6 +9,8 @@ das unabhängige Framework `Easton97-Jens/ModSecurity-Connector-Tests`.
 Der Defaultbranch heißt in beiden Repositories `main`. Die ursprünglichen
 Repositories bleiben Herkunftsquellen. Die [Projekteinführung](../README.de.md)
 beschreibt Clone-Befehle, Zuständigkeiten und die Framework-Abhängigkeit.
+[Manuelle Connector-Builds](build/manual-components.de.md) beschreiben direkte
+Compiler- und Linkerbefehle ohne den internen Builder.
 
 Parent, Framework und MRTS behalten getrennte Zuständigkeits- und Liefergrenzen.
 MRTS bleibt schreibgeschützt. Die Rust-Migration gehört nicht zu diesem Auftrag.

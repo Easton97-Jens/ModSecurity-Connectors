@@ -6,7 +6,7 @@
 
 ## 1. Purpose and selected integration path
 
-This guide describes the manual development and integration build for `ext_proc` on Envoy. The manual source build is the primary path; the repository test path follows it as an automated verification route.
+This guide describes host setup and the repository-managed integration path for `ext_proc` on Envoy. To compile an individual connector for your own proxy without the internal builder or test Framework, start with [manual components](../manual-components.md). The repository test path is a separate automated verification route.
 
 ## 2. Build components
 
@@ -124,6 +124,8 @@ A full Bazel build is resource-intensive and deliberately not part of the beginn
 
 ## 7. Build and integrate the connector
 
+For direct compiler/linker commands against your own Envoy installation, follow [the independent build instructions](../manual-components.md#envoy). That path uses no internal builder or test Framework. The commands below are the alternative repository-managed path and may invoke its helpers.
+
 The repository ext_proc executable is the source-built component. It links the Common/libmodsecurity bridge and is not part of an official Envoy binary. The generated host configuration uses `envoy.extensions.filters.http.ext_proc.v3.ExternalProcessor`, an HTTP/2 gRPC cluster, and a router after that filter. Build the service into an external root, then generate both configurations there.
 
 The host path is reintroduced here only so that the connector commands can consume the Section 6 host without rebuilding it.
@@ -211,8 +213,8 @@ This section follows the manual build. The targets automate and test the build a
 export VERIFIED_RUN_PARENT="$HOME/modsecurity-connector-work"
 mkdir -p "$VERIFIED_RUN_PARENT"
 cd "$VERIFIED_RUN_PARENT"
-git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-conector.git
-cd ModSecurity-conector
+git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-Connectors.git
+cd ModSecurity-Connectors
 git switch feature/all-connectors-no-crs-baseline
 git submodule update --init --recursive
 make check-framework

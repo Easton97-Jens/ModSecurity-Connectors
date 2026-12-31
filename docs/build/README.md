@@ -2,6 +2,12 @@
 
 **Language:** English | [Deutsch](README.de.md)
 
+For an individual connector built against your own proxy installation, use
+[the manual compiler and integration instructions](manual-components.md).
+They cover matching host headers/ABI, direct compiler/linker commands, module
+loading and external services without the internal builder or test Framework.
+The Make targets below describe the separate repository automation path.
+
 This section explains how root and connector Make targets prepare and build
 selected connector routes. A build, link, or config-load result is not runtime
 evidence and does not make a production, CRS, HTTP/2, HTTP/3, complete-matrix,

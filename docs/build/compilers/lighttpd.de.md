@@ -6,7 +6,7 @@
 
 ## 1. Zweck und ausgewählter Integrationspfad
 
-Dieser Guide beschreibt den manuellen Entwicklungs- und Integrationsbuild für `patched-native` bei lighttpd. Der manuelle Source-Build ist der Hauptpfad; der Repository-Testweg folgt danach als automatisierte Prüfstrecke.
+Dieser Guide beschreibt Hosteinrichtung und den Repository-Integrationsweg für `patched-native` bei lighttpd. Zum Kompilieren eines einzelnen Connectors für den eigenen Proxy ohne internen Builder oder Test-Framework mit [den manuellen Komponenten](../manual-components.de.md) beginnen. Der Repository-Testweg ist eine getrennte automatisierte Prüfstrecke.
 
 ## 2. Komponenten des Builds
 
@@ -178,6 +178,8 @@ Das Upstream-Installationslayout von 1.4.85 legt lighttpd für diesen Prefix unt
 
 ## 7. Connector bauen und einbinden
 
+Für direkte Compiler-/Linkerbefehle an der eigenen lighttpd-Installation die [unabhängige Build-Anleitung](../manual-components.de.md#lighttpd) verwenden. Dieser Weg benötigt weder internen Builder noch Test-Framework. Die folgenden Befehle sind der alternative Repository-Buildweg und können dessen Helfer aufrufen.
+
 Das Repository-Modul muss dieselben gepatchten Source-Header und dieselbe generierte `config.h` wie der Host verwenden. Das Source-Buildskript linkt es mit libmodsecurity und schreibt das Modul in ein externes Verzeichnis. Der ausgewählte Source-Host baut seine Index- und Static-File-Module in das Binary ein; Abschnitt 8 nennt sie ausdrücklich, weil das Kompatibilitätsladen deaktiviert bleibt. Ein normales lighttpd-Paket besitzt den Entity-Body-Hook nicht und kann dieses ausgewählte Modul nicht als gleichwertigen Weg laden.
 
 Der Hostpfad wird hier nur erneut gesetzt, damit die Connectorbefehle den Host aus Abschnitt 6 verwenden können, ohne ihn erneut zu bauen.
@@ -290,8 +292,8 @@ Dieser Abschnitt folgt nach dem manuellen Build. Die Targets automatisieren und 
 export VERIFIED_RUN_PARENT="$HOME/modsecurity-connector-work"
 mkdir -p "$VERIFIED_RUN_PARENT"
 cd "$VERIFIED_RUN_PARENT"
-git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-conector.git
-cd ModSecurity-conector
+git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-Connectors.git
+cd ModSecurity-Connectors
 git switch feature/all-connectors-no-crs-baseline
 git submodule update --init --recursive
 make check-framework

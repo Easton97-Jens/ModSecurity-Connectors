@@ -6,7 +6,7 @@
 
 ## 1. Purpose and selected integration path
 
-This guide describes the manual development and integration build for `native-middleware` on Traefik. The manual source build is the primary path; the repository test path follows it as an automated verification route.
+This guide describes host setup and the repository-managed integration path for `native-middleware` on Traefik. To compile an individual connector for your own proxy without the internal builder or test Framework, start with [manual components](../manual-components.md). The repository test path is a separate automated verification route.
 
 ## 2. Build components
 
@@ -149,6 +149,8 @@ export TRAEFIK_BIN="$WORKDIR/traefik-source/dist/traefik"
 ```
 
 ## 7. Build and integrate the connector
+
+For direct compiler/linker commands against your own Traefik installation, follow [the independent build instructions](../manual-components.md#traefik). That path uses no internal builder or test Framework. The commands below are the alternative repository-managed path and may invoke its helpers.
 
 A standard Traefik binary does not include the native ModSecurity middleware or the persistent engine service. Section 7 compiles and tests the repository Go middleware package, then builds the C/C++ service outside this checkout; Section 8 stages the plugin source for the local run. The engine socket must be private to the local run and must not be reused as a shared system endpoint.
 
@@ -333,8 +335,8 @@ This section follows the manual build. The targets automate and test the build a
 export VERIFIED_RUN_PARENT="$HOME/modsecurity-connector-work"
 mkdir -p "$VERIFIED_RUN_PARENT"
 cd "$VERIFIED_RUN_PARENT"
-git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-conector.git
-cd ModSecurity-conector
+git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-Connectors.git
+cd ModSecurity-Connectors
 git switch feature/all-connectors-no-crs-baseline
 git submodule update --init --recursive
 make check-framework
