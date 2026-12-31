@@ -1144,8 +1144,8 @@ def expanded_guide(item: dict[str, str], german: bool) -> str:
     ) if package_host_query else ()
     prepare_commands = selected_preparation(info)
     test_flow = (
-        "git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-conector.git",
-        "cd ModSecurity-conector",
+        "git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-Connectors.git",
+        "cd ModSecurity-Connectors",
         "git switch feature/all-connectors-no-crs-baseline",
         "git submodule update --init --recursive",
         EXPORT_VERIFIED_RUN_PARENT,
@@ -3867,8 +3867,8 @@ def repository_test_path(item: dict[str, str], german: bool) -> str:
         EXPORT_VERIFIED_RUN_PARENT,
         'mkdir -p "$VERIFIED_RUN_PARENT"',
         'cd "$VERIFIED_RUN_PARENT"',
-        'git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-conector.git',
-        'cd ModSecurity-conector',
+        'git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-Connectors.git',
+        'cd ModSecurity-Connectors',
         'git switch feature/all-connectors-no-crs-baseline',
         'git submodule update --init --recursive',
         'make check-framework',

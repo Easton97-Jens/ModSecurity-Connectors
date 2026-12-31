@@ -2,7 +2,7 @@ name: Native target Sonar security
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
 
 permissions: {}
@@ -31,7 +31,7 @@ jobs:
       artifact_id: ${{ steps.upload-sdk.outputs.artifact-id }}
       producer_root: ${{ steps.prepare-sdk.outputs.producer_root }}
     if: >-
-      github.repository == 'Easton97-Jens/ModSecurity-conector' &&
+      github.repository == 'Easton97-Jens/ModSecurity-Connectors' &&
       (github.event_name == 'push' ||
        github.event.pull_request.head.repo.full_name == github.repository)
     permissions:
@@ -49,7 +49,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          expected_framework=6e59c96982bc70762449f26f5a32d9731c0d2843
+          expected_framework=9cc2b90e43e1fa0efbff96443634321564fdd24d
           declared_framework=$(git rev-parse HEAD:modules/ModSecurity-test-Framework)
           actual_framework=$(git -C modules/ModSecurity-test-Framework rev-parse HEAD)
           test "$declared_framework" = "$expected_framework"
@@ -66,9 +66,156 @@ jobs:
           EXPECTED_PYTHON: ${{ steps.setup-python.outputs.python-path }}
         run: python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/checks/common/check-python-interpreter-contract.py --version-file .python-version --expected-python "$EXPECTED_PYTHON"
       - name: Validate the pinned Framework and explicit connector context
-        uses: Easton97-Jens/ModSecurity-test-Framework/.github/actions/connector-context@6e59c96982bc70762449f26f5a32d9731c0d2843
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-context@9cc2b90e43e1fa0efbff96443634321564fdd24d
         with:
-          framework-revision: 6e59c96982bc70762449f26f5a32d9731c0d2843
+          framework-revision: 9cc2b90e43e1fa0efbff96443634321564fdd24d
+      - name: Install hash-locked analysis dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -P -m venv "$RUNNER_TEMP/sonar-python"
+          export PATH="$RUNNER_TEMP/sonar-python/bin:$PATH"
+          export PIP_REQUIRE_VIRTUALENV=true
+          python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/tools/install-ci-dependencies.py --build-root "$RUNNER_TEMP"
+      - name: "Materialize reviewed analysis support"
+        id: "support-payload"
+        shell: "bash"
+        env:
+          ANALYZED_FRAMEWORK_ROOT: "${{ github.workspace }}/modules/ModSecurity-test-Framework"
+          SUPPORT_FRAMEWORK_ROOT: "${{ runner.temp }}/framework-sonar-support"
+          EXPECTED_FRAMEWORK_REVISION: "9cc2b90e43e1fa0efbff96443634321564fdd24d"
+          WORKFLOW_REVISION: "${{ github.workflow_sha }}"
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY_SUPPORT_ROOT'
+          import os, pathlib, stat
+          root = pathlib.Path(os.environ["SUPPORT_FRAMEWORK_ROOT"])
+          workspace = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          temporary = pathlib.Path(os.environ["RUNNER_TEMP"])
+          if (not root.is_absolute() or root != temporary / "framework-sonar-support"
+                  or root.exists() or root.is_symlink() or temporary.resolve(strict=True) != temporary
+                  or workspace.resolve(strict=True) != workspace
+                  or root.is_relative_to(workspace) or workspace.is_relative_to(root)):
+              raise ValueError("support must be a fresh canonical external runner child")
+          for directory in (temporary, *temporary.parents):
+              details = directory.lstat()
+              if (not stat.S_ISDIR(details.st_mode) or details.st_uid not in {0, os.geteuid()}
+                      or details.st_mode & 0o022 and not (details.st_uid == 0 and details.st_mode & stat.S_ISVTX)):
+                  raise ValueError("support checkout ancestry permits untrusted writes")
+          PY_SUPPORT_ROOT
+          GIT_TERMINAL_PROMPT=0 \
+            git -c credential.helper= clone --no-local --no-hardlinks --no-checkout \
+            "$ANALYZED_FRAMEWORK_ROOT" "$SUPPORT_FRAMEWORK_ROOT"
+          GIT_TERMINAL_PROMPT=0 \
+            git -C "$SUPPORT_FRAMEWORK_ROOT" -c credential.helper= \
+            checkout --detach "$EXPECTED_FRAMEWORK_REVISION"
+          PYTHONPATH="$ANALYZED_FRAMEWORK_ROOT:$ANALYZED_FRAMEWORK_ROOT/connector_suite" \
+            PYTHONNOUSERSITE=1 PYTHONSAFEPATH=1 \
+            "$RUNNER_TEMP/sonar-python/bin/python" -P - <<'PY_FRAMEWORK_SUPPORT'
+          LOADER_HASH = '4e1d987375cd48b4efb3fcba0a23e764b12a0e60805bff7f1ead48674f1d3c51'
+          CONTRACT_HASH = 'bf5ed010dfcab68b4bad83e7c28bf9e022cd5ca79b5ea173aec0075bc96d2d59'
+          SELECTED_FILES = ('profiles/parent-native/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-context.py', 'connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-ci.py', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar_support_paths.py')
+          WORKFLOW_PATH = '.github/workflows/sonar-native-security.yml'
+          import hashlib, json, os, pathlib, re, runpy, stat, subprocess
+          root = pathlib.Path(os.environ["SUPPORT_FRAMEWORK_ROOT"])
+          workspace = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          source = pathlib.Path(os.environ["ANALYZED_FRAMEWORK_ROOT"])
+          temporary = pathlib.Path(os.environ["RUNNER_TEMP"])
+          revision = os.environ["EXPECTED_FRAMEWORK_REVISION"]
+          workflow_revision = os.environ["WORKFLOW_REVISION"]
+          analyzed_revision = os.environ["CONNECTOR_REVISION"]
+          if (not re.fullmatch(r"[a-f0-9]{40}", revision)
+                  or not re.fullmatch(r"[a-f0-9]{40}", workflow_revision)
+                  or not re.fullmatch(r"[a-f0-9]{40}", analyzed_revision)
+                  or root != temporary / "framework-sonar-support"
+                  or source != workspace / "modules/ModSecurity-test-Framework"
+                  or any(p.is_symlink() for p in (root, *root.parents))
+                  or root.resolve(strict=True) != root or source.resolve(strict=True) != source
+                  or workspace.resolve(strict=True) != workspace
+                  or root.is_relative_to(workspace) or workspace.is_relative_to(root)):
+              raise ValueError("analysis support roots/revisions differ from the explicit contract")
+          for checkout, expected in ((root, revision), (source, revision), (workspace, analyzed_revision)):
+              observed = subprocess.check_output(
+                  ["git", "--no-replace-objects", "-C", str(checkout), "rev-parse", "HEAD"],
+                  text=True, stderr=subprocess.PIPE).strip()
+              clean = subprocess.check_output(
+                  ["git", "--no-replace-objects", "-C", str(checkout), "status", "--porcelain", "--untracked-files=all"],
+                  stderr=subprocess.PIPE)
+              if observed != expected or clean:
+                  raise ValueError("analysis support requires exact, clean source/support revisions")
+          loader_path = source / "modsecurity_test_framework/workflow_payloads.py"
+          if (loader_path.resolve(strict=True) != loader_path or loader_path.is_symlink()
+                  or hashlib.sha256(loader_path.read_bytes()).hexdigest() != LOADER_HASH):
+              raise ValueError("canonical payload loader differs from its reviewed bytes")
+          from modsecurity_test_framework import workflow_payloads
+          if pathlib.Path(workflow_payloads.__file__).resolve(strict=True) != loader_path:
+              raise ValueError("payload loader came from a different module root")
+          role = workflow_payloads.trusted_workflow_contract(
+              "sonarqube.yml", "contracts/private-diagnostics.py", CONTRACT_HASH,
+              job_id="sonarqube", step_id="support-payload")
+          authority = source / ".github/workflows/sonarqube.yml"
+          if authority.resolve(strict=True) != authority or authority.is_symlink() or not authority.is_file():
+              raise ValueError("runtime authority must be the canonical Framework workflow")
+          authority_bytes = authority.read_bytes()
+          pin_loader = runpy.run_path(str(source / "ci/tools/common_canonical_pins.py"))
+          pins = pin_loader["load_canonical_ci_pins"](source)
+          canonical = {name: pins["CI_ACTION_"+name+"_REPOSITORY"]+"@"+pins["CI_ACTION_"+name+"_COMMIT"]
+                       for name in ("CHECKOUT", "SETUP_PYTHON")}
+          if not role.framework_workflow_allowed(authority_bytes.decode("utf-8"), canonical_actions=canonical):
+              raise ValueError("complete Framework runtime authority differs from its closed policy")
+          files = workflow_payloads.trusted_workflow_files(
+              "sonarqube.yml", job_id="sonarqube", step_id="support-payload")
+          expected = {**role.EXPECTED_PAYLOADS, "contracts/private-diagnostics.py": CONTRACT_HASH}
+          if set(files) != set(expected) or not set(SELECTED_FILES) <= set(files):
+              raise ValueError("Framework-owned support inventory differs")
+          if any(hashlib.sha256(value.encode("utf-8")).hexdigest() != expected[name] for name,value in files.items()):
+              raise ValueError("Framework-owned support payload identity differs")
+          for relative in SELECTED_FILES:
+              path = pathlib.PurePosixPath(relative)
+              if (path.is_absolute() or "\\" in relative
+                      or any(p in {"", ".", "..", ".git"} for p in relative.split("/"))):
+                  raise ValueError("support payload path differs")
+              target = root.joinpath(*path.parts)
+              target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+              if any(p.is_symlink() for p in (target, *target.parents)) or target.exists():
+                  raise ValueError("removed helper must be absent in the same-revision support checkout")
+              descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+              with os.fdopen(descriptor, "wb") as stream:
+                  stream.write(files[relative].encode("utf-8"))
+          map_path = root / "connector_suite/source-map.json"
+          if map_path.resolve(strict=True) != map_path or map_path.is_symlink() or not map_path.is_file():
+              raise ValueError("same-revision source map must remain a regular existing input")
+          map_bytes = map_path.read_bytes()
+          source_map = json.loads(map_bytes)
+          if source_map.get("schema_version") != 1 or not isinstance(source_map.get("paths"), dict):
+              raise ValueError("same-revision source map schema differs")
+          if len(set(source_map["paths"].values())) != len(source_map["paths"]):
+              raise ValueError("source map ownership must stay unique")
+          # No runtime aliases or ownership overlays are added to the source map.
+          workflow = workspace / WORKFLOW_PATH
+          if workflow.resolve(strict=True) != workflow or workflow.is_symlink() or not workflow.is_file():
+              raise ValueError("caller workflow must remain a regular tracked input")
+          receipt = {
+              "schema_version": 1, "framework_revision": revision,
+              "analyzed_revision": analyzed_revision, "workflow_revision": workflow_revision,
+              "workflow_path": WORKFLOW_PATH, "workflow_sha256": hashlib.sha256(workflow.read_bytes()).hexdigest(),
+              "source_framework": str(source), "support_framework": str(root),
+              "payloads": {name: expected[name] for name in SELECTED_FILES},
+              "reviewed_preimages": {}, "support_only_source_map": {},
+              "support_map_sha256": hashlib.sha256(map_bytes).hexdigest(),
+              "runtime_authority": {"framework_revision": revision, "workflow_path": ".github/workflows/sonarqube.yml",
+                                    "workflow_sha256": hashlib.sha256(authority_bytes).hexdigest()},
+              "scanner_execution": "separate immutable runtime; support helpers never receive SONAR_TOKEN",
+          }
+          with (root / ".analysis-support-receipt.json").open("x", encoding="utf-8") as stream:
+              stream.write(json.dumps(receipt, indent=2, sort_keys=True)+"\n")
+          for checkout in (workspace, source):
+              if subprocess.check_output(["git", "--no-replace-objects", "-C", str(checkout), "status",
+                                         "--porcelain", "--untracked-files=all"], stderr=subprocess.PIPE):
+                  raise ValueError("analyzed source checkout changed during materialization")
+          PY_FRAMEWORK_SUPPORT
+
       - name: Install canonical SDK build prerequisites
         run: |
           set -euo pipefail
@@ -79,7 +226,12 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-ci.py sdk \
+          env TEST_ROOT="$RUNNER_TEMP/framework-sonar-support" \
+            FRAMEWORK_ROOT="$RUNNER_TEMP/framework-sonar-support" \
+            PYTHONPATH="$RUNNER_TEMP/framework-sonar-support:$RUNNER_TEMP/framework-sonar-support/connector_suite" \
+            SONAR_FRAMEWORK_SOURCE_ROOT="$GITHUB_WORKSPACE/modules/ModSecurity-test-Framework" \
+            SONAR_SUPPORT_WORKFLOW_REVISION="${GITHUB_WORKFLOW_SHA:?}" \
+            python3 -P "$RUNNER_TEMP/framework-sonar-support/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-ci.py" sdk \
             --root "$NATIVE_CI_ROOT" --revision "$ANALYZED_SHA" \
             --transfer "$RUNNER_TEMP/native-sdk-transfer"
           printf 'producer_root=%s\n' "$NATIVE_CI_ROOT" >> "$GITHUB_OUTPUT"
@@ -98,7 +250,7 @@ jobs:
     needs: sdk
     name: Native security (${{ matrix.target }})
     if: >-
-      github.repository == 'Easton97-Jens/ModSecurity-conector' &&
+      github.repository == 'Easton97-Jens/ModSecurity-Connectors' &&
       (github.event_name == 'push' ||
        github.event.pull_request.head.repo.full_name == github.repository)
     permissions:
@@ -111,33 +263,58 @@ jobs:
       matrix:
         include:
           - target: traefik-engine-service
-            project: Easton97-Jens_ModSecurity-conector_native_traefik_engine_service
+            project: Easton97-Jens_ModSecurity-Connectors_native_traefik_engine_service
           - target: haproxy-spoa-runtime
-            project: Easton97-Jens_ModSecurity-conector_native_haproxy_spoa_runtime
+            project: Easton97-Jens_ModSecurity-Connectors_native_haproxy_spoa_runtime
           - target: apache-native-module
-            project: Easton97-Jens_ModSecurity-conector_native_apache_native_module
+            project: Easton97-Jens_ModSecurity-Connectors_native_apache_native_module
           - target: haproxy-htx
-            project: Easton97-Jens_ModSecurity-conector_native_haproxy_htx
+            project: Easton97-Jens_ModSecurity-Connectors_native_haproxy_htx
           - target: envoy-ext-proc
-            project: Easton97-Jens_ModSecurity-conector_native_envoy_ext_proc
+            project: Easton97-Jens_ModSecurity-Connectors_native_envoy_ext_proc
           - target: envoy-composite
-            project: Easton97-Jens_ModSecurity-conector_native_envoy_composite
+            project: Easton97-Jens_ModSecurity-Connectors_native_envoy_composite
           - target: lighttpd-patched-module
-            project: Easton97-Jens_ModSecurity-conector_native_lighttpd_patched_module
+            project: Easton97-Jens_ModSecurity-Connectors_native_lighttpd_patched_module
           - target: nginx-dynamic-module
-            project: Easton97-Jens_ModSecurity-conector_native_nginx_dynamic_module
+            project: Easton97-Jens_ModSecurity-Connectors_native_nginx_dynamic_module
           - target: lighttpd-stock-sidecar
-            project: Easton97-Jens_ModSecurity-conector_native_lighttpd_stock_sidecar
+            project: Easton97-Jens_ModSecurity-Connectors_native_lighttpd_stock_sidecar
           - target: envoy-ext-authz
-            project: Easton97-Jens_ModSecurity-conector_native_envoy_ext_authz
+            project: Easton97-Jens_ModSecurity-Connectors_native_envoy_ext_authz
           - target: traefik-forwardauth
-            project: Easton97-Jens_ModSecurity-conector_native_traefik_forwardauth
+            project: Easton97-Jens_ModSecurity-Connectors_native_traefik_forwardauth
           - target: common-targeted-evaluator
-            project: Easton97-Jens_ModSecurity-conector_native_common_targeted_evaluator
+            project: Easton97-Jens_ModSecurity-Connectors_native_common_targeted_evaluator
     env:
       NATIVE_CI_ROOT: ${{ needs.sdk.outputs.producer_root }}
       NATIVE_TARGET: ${{ matrix.target }}
     steps:
+      - name: "Require an approved native project binding"
+        id: "project-binding"
+        shell: "bash"
+        env:
+          NATIVE_TARGET: "${{ matrix.target }}"
+          SONAR_PROJECT: "${{ matrix.project }}"
+        run: |
+          set -euo pipefail
+          case "$NATIVE_TARGET:$SONAR_PROJECT" in
+            traefik-engine-service:Easton97-Jens_ModSecurity-Connectors_native_traefik_engine_service) ;;
+            haproxy-spoa-runtime:Easton97-Jens_ModSecurity-Connectors_native_haproxy_spoa_runtime) ;;
+            apache-native-module:Easton97-Jens_ModSecurity-Connectors_native_apache_native_module) ;;
+            haproxy-htx:Easton97-Jens_ModSecurity-Connectors_native_haproxy_htx) ;;
+            envoy-ext-proc:Easton97-Jens_ModSecurity-Connectors_native_envoy_ext_proc) ;;
+            envoy-composite:Easton97-Jens_ModSecurity-Connectors_native_envoy_composite) ;;
+            lighttpd-patched-module:Easton97-Jens_ModSecurity-Connectors_native_lighttpd_patched_module) ;;
+            nginx-dynamic-module:Easton97-Jens_ModSecurity-Connectors_native_nginx_dynamic_module) ;;
+            lighttpd-stock-sidecar:Easton97-Jens_ModSecurity-Connectors_native_lighttpd_stock_sidecar) ;;
+            envoy-ext-authz:Easton97-Jens_ModSecurity-Connectors_native_envoy_ext_authz) ;;
+            traefik-forwardauth:Easton97-Jens_ModSecurity-Connectors_native_traefik_forwardauth) ;;
+            common-targeted-evaluator:Easton97-Jens_ModSecurity-Connectors_native_common_targeted_evaluator) ;;
+            *) echo "BLOCKED: this native target/project pair has no approved SonarCloud project binding." >&2
+               echo "BLOCKED: native target $NATIVE_TARGET requires its own approved SonarCloud project and runtime profile." >> "$GITHUB_STEP_SUMMARY"
+               exit 1 ;;
+          esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -148,7 +325,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          expected_framework=6e59c96982bc70762449f26f5a32d9731c0d2843
+          expected_framework=9cc2b90e43e1fa0efbff96443634321564fdd24d
           declared_framework=$(git rev-parse HEAD:modules/ModSecurity-test-Framework)
           actual_framework=$(git -C modules/ModSecurity-test-Framework rev-parse HEAD)
           test "$declared_framework" = "$expected_framework"
@@ -165,9 +342,156 @@ jobs:
           EXPECTED_PYTHON: ${{ steps.setup-python.outputs.python-path }}
         run: python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/checks/common/check-python-interpreter-contract.py --version-file .python-version --expected-python "$EXPECTED_PYTHON"
       - name: Validate the pinned Framework and explicit connector context
-        uses: Easton97-Jens/ModSecurity-test-Framework/.github/actions/connector-context@6e59c96982bc70762449f26f5a32d9731c0d2843
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-context@9cc2b90e43e1fa0efbff96443634321564fdd24d
         with:
-          framework-revision: 6e59c96982bc70762449f26f5a32d9731c0d2843
+          framework-revision: 9cc2b90e43e1fa0efbff96443634321564fdd24d
+      - name: Install hash-locked analysis dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -P -m venv "$RUNNER_TEMP/sonar-python"
+          export PATH="$RUNNER_TEMP/sonar-python/bin:$PATH"
+          export PIP_REQUIRE_VIRTUALENV=true
+          python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/tools/install-ci-dependencies.py --build-root "$RUNNER_TEMP"
+      - name: "Materialize reviewed analysis support"
+        id: "support-payload"
+        shell: "bash"
+        env:
+          ANALYZED_FRAMEWORK_ROOT: "${{ github.workspace }}/modules/ModSecurity-test-Framework"
+          SUPPORT_FRAMEWORK_ROOT: "${{ runner.temp }}/framework-sonar-support"
+          EXPECTED_FRAMEWORK_REVISION: "9cc2b90e43e1fa0efbff96443634321564fdd24d"
+          WORKFLOW_REVISION: "${{ github.workflow_sha }}"
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY_SUPPORT_ROOT'
+          import os, pathlib, stat
+          root = pathlib.Path(os.environ["SUPPORT_FRAMEWORK_ROOT"])
+          workspace = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          temporary = pathlib.Path(os.environ["RUNNER_TEMP"])
+          if (not root.is_absolute() or root != temporary / "framework-sonar-support"
+                  or root.exists() or root.is_symlink() or temporary.resolve(strict=True) != temporary
+                  or workspace.resolve(strict=True) != workspace
+                  or root.is_relative_to(workspace) or workspace.is_relative_to(root)):
+              raise ValueError("support must be a fresh canonical external runner child")
+          for directory in (temporary, *temporary.parents):
+              details = directory.lstat()
+              if (not stat.S_ISDIR(details.st_mode) or details.st_uid not in {0, os.geteuid()}
+                      or details.st_mode & 0o022 and not (details.st_uid == 0 and details.st_mode & stat.S_ISVTX)):
+                  raise ValueError("support checkout ancestry permits untrusted writes")
+          PY_SUPPORT_ROOT
+          GIT_TERMINAL_PROMPT=0 \
+            git -c credential.helper= clone --no-local --no-hardlinks --no-checkout \
+            "$ANALYZED_FRAMEWORK_ROOT" "$SUPPORT_FRAMEWORK_ROOT"
+          GIT_TERMINAL_PROMPT=0 \
+            git -C "$SUPPORT_FRAMEWORK_ROOT" -c credential.helper= \
+            checkout --detach "$EXPECTED_FRAMEWORK_REVISION"
+          PYTHONPATH="$ANALYZED_FRAMEWORK_ROOT:$ANALYZED_FRAMEWORK_ROOT/connector_suite" \
+            PYTHONNOUSERSITE=1 PYTHONSAFEPATH=1 \
+            "$RUNNER_TEMP/sonar-python/bin/python" -P - <<'PY_FRAMEWORK_SUPPORT'
+          LOADER_HASH = '4e1d987375cd48b4efb3fcba0a23e764b12a0e60805bff7f1ead48674f1d3c51'
+          CONTRACT_HASH = 'bf5ed010dfcab68b4bad83e7c28bf9e022cd5ca79b5ea173aec0075bc96d2d59'
+          SELECTED_FILES = ('profiles/parent-native/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-context.py', 'connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-ci.py', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/build-target.py', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/capture.py', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/archive-capture.py', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/go-tool-capture.py', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/go_provenance.py', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/validate.py', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar_support_paths.py')
+          WORKFLOW_PATH = '.github/workflows/sonar-native-security.yml'
+          import hashlib, json, os, pathlib, re, runpy, stat, subprocess
+          root = pathlib.Path(os.environ["SUPPORT_FRAMEWORK_ROOT"])
+          workspace = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          source = pathlib.Path(os.environ["ANALYZED_FRAMEWORK_ROOT"])
+          temporary = pathlib.Path(os.environ["RUNNER_TEMP"])
+          revision = os.environ["EXPECTED_FRAMEWORK_REVISION"]
+          workflow_revision = os.environ["WORKFLOW_REVISION"]
+          analyzed_revision = os.environ["CONNECTOR_REVISION"]
+          if (not re.fullmatch(r"[a-f0-9]{40}", revision)
+                  or not re.fullmatch(r"[a-f0-9]{40}", workflow_revision)
+                  or not re.fullmatch(r"[a-f0-9]{40}", analyzed_revision)
+                  or root != temporary / "framework-sonar-support"
+                  or source != workspace / "modules/ModSecurity-test-Framework"
+                  or any(p.is_symlink() for p in (root, *root.parents))
+                  or root.resolve(strict=True) != root or source.resolve(strict=True) != source
+                  or workspace.resolve(strict=True) != workspace
+                  or root.is_relative_to(workspace) or workspace.is_relative_to(root)):
+              raise ValueError("analysis support roots/revisions differ from the explicit contract")
+          for checkout, expected in ((root, revision), (source, revision), (workspace, analyzed_revision)):
+              observed = subprocess.check_output(
+                  ["git", "--no-replace-objects", "-C", str(checkout), "rev-parse", "HEAD"],
+                  text=True, stderr=subprocess.PIPE).strip()
+              clean = subprocess.check_output(
+                  ["git", "--no-replace-objects", "-C", str(checkout), "status", "--porcelain", "--untracked-files=all"],
+                  stderr=subprocess.PIPE)
+              if observed != expected or clean:
+                  raise ValueError("analysis support requires exact, clean source/support revisions")
+          loader_path = source / "modsecurity_test_framework/workflow_payloads.py"
+          if (loader_path.resolve(strict=True) != loader_path or loader_path.is_symlink()
+                  or hashlib.sha256(loader_path.read_bytes()).hexdigest() != LOADER_HASH):
+              raise ValueError("canonical payload loader differs from its reviewed bytes")
+          from modsecurity_test_framework import workflow_payloads
+          if pathlib.Path(workflow_payloads.__file__).resolve(strict=True) != loader_path:
+              raise ValueError("payload loader came from a different module root")
+          role = workflow_payloads.trusted_workflow_contract(
+              "sonarqube.yml", "contracts/private-diagnostics.py", CONTRACT_HASH,
+              job_id="sonarqube", step_id="support-payload")
+          authority = source / ".github/workflows/sonarqube.yml"
+          if authority.resolve(strict=True) != authority or authority.is_symlink() or not authority.is_file():
+              raise ValueError("runtime authority must be the canonical Framework workflow")
+          authority_bytes = authority.read_bytes()
+          pin_loader = runpy.run_path(str(source / "ci/tools/common_canonical_pins.py"))
+          pins = pin_loader["load_canonical_ci_pins"](source)
+          canonical = {name: pins["CI_ACTION_"+name+"_REPOSITORY"]+"@"+pins["CI_ACTION_"+name+"_COMMIT"]
+                       for name in ("CHECKOUT", "SETUP_PYTHON")}
+          if not role.framework_workflow_allowed(authority_bytes.decode("utf-8"), canonical_actions=canonical):
+              raise ValueError("complete Framework runtime authority differs from its closed policy")
+          files = workflow_payloads.trusted_workflow_files(
+              "sonarqube.yml", job_id="sonarqube", step_id="support-payload")
+          expected = {**role.EXPECTED_PAYLOADS, "contracts/private-diagnostics.py": CONTRACT_HASH}
+          if set(files) != set(expected) or not set(SELECTED_FILES) <= set(files):
+              raise ValueError("Framework-owned support inventory differs")
+          if any(hashlib.sha256(value.encode("utf-8")).hexdigest() != expected[name] for name,value in files.items()):
+              raise ValueError("Framework-owned support payload identity differs")
+          for relative in SELECTED_FILES:
+              path = pathlib.PurePosixPath(relative)
+              if (path.is_absolute() or "\\" in relative
+                      or any(p in {"", ".", "..", ".git"} for p in relative.split("/"))):
+                  raise ValueError("support payload path differs")
+              target = root.joinpath(*path.parts)
+              target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+              if any(p.is_symlink() for p in (target, *target.parents)) or target.exists():
+                  raise ValueError("removed helper must be absent in the same-revision support checkout")
+              descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+              with os.fdopen(descriptor, "wb") as stream:
+                  stream.write(files[relative].encode("utf-8"))
+          map_path = root / "connector_suite/source-map.json"
+          if map_path.resolve(strict=True) != map_path or map_path.is_symlink() or not map_path.is_file():
+              raise ValueError("same-revision source map must remain a regular existing input")
+          map_bytes = map_path.read_bytes()
+          source_map = json.loads(map_bytes)
+          if source_map.get("schema_version") != 1 or not isinstance(source_map.get("paths"), dict):
+              raise ValueError("same-revision source map schema differs")
+          if len(set(source_map["paths"].values())) != len(source_map["paths"]):
+              raise ValueError("source map ownership must stay unique")
+          # No runtime aliases or ownership overlays are added to the source map.
+          workflow = workspace / WORKFLOW_PATH
+          if workflow.resolve(strict=True) != workflow or workflow.is_symlink() or not workflow.is_file():
+              raise ValueError("caller workflow must remain a regular tracked input")
+          receipt = {
+              "schema_version": 1, "framework_revision": revision,
+              "analyzed_revision": analyzed_revision, "workflow_revision": workflow_revision,
+              "workflow_path": WORKFLOW_PATH, "workflow_sha256": hashlib.sha256(workflow.read_bytes()).hexdigest(),
+              "source_framework": str(source), "support_framework": str(root),
+              "payloads": {name: expected[name] for name in SELECTED_FILES},
+              "reviewed_preimages": {}, "support_only_source_map": {},
+              "support_map_sha256": hashlib.sha256(map_bytes).hexdigest(),
+              "runtime_authority": {"framework_revision": revision, "workflow_path": ".github/workflows/sonarqube.yml",
+                                    "workflow_sha256": hashlib.sha256(authority_bytes).hexdigest()},
+              "scanner_execution": "separate immutable runtime; support helpers never receive SONAR_TOKEN",
+          }
+          with (root / ".analysis-support-receipt.json").open("x", encoding="utf-8") as stream:
+              stream.write(json.dumps(receipt, indent=2, sort_keys=True)+"\n")
+          for checkout in (workspace, source):
+              if subprocess.check_output(["git", "--no-replace-objects", "-C", str(checkout), "status",
+                                         "--porcelain", "--untracked-files=all"], stderr=subprocess.PIPE):
+                  raise ValueError("analyzed source checkout changed during materialization")
+          PY_FRAMEWORK_SUPPORT
+
       - name: Set up canonical Go for native CGo producers
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -189,7 +513,12 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-ci.py analyze \
+          env TEST_ROOT="$RUNNER_TEMP/framework-sonar-support" \
+            FRAMEWORK_ROOT="$RUNNER_TEMP/framework-sonar-support" \
+            PYTHONPATH="$RUNNER_TEMP/framework-sonar-support:$RUNNER_TEMP/framework-sonar-support/connector_suite" \
+            SONAR_FRAMEWORK_SOURCE_ROOT="$GITHUB_WORKSPACE/modules/ModSecurity-test-Framework" \
+            SONAR_SUPPORT_WORKFLOW_REVISION="${GITHUB_WORKFLOW_SHA:?}" \
+            python3 -P "$RUNNER_TEMP/framework-sonar-support/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-ci.py" analyze \
             --root "$NATIVE_CI_ROOT" --revision "$ANALYZED_SHA" \
             --transfer "$RUNNER_TEMP/native-sdk-transfer" --target "$NATIVE_TARGET"
       - name: Analyze the actual target and wait for its terminal Quality Gate
@@ -208,5 +537,10 @@ jobs:
       - name: Report only the observed server task identity
         if: always()
         run: |
-          python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-ci.py report \
+          env TEST_ROOT="$RUNNER_TEMP/framework-sonar-support" \
+            FRAMEWORK_ROOT="$RUNNER_TEMP/framework-sonar-support" \
+            PYTHONPATH="$RUNNER_TEMP/framework-sonar-support:$RUNNER_TEMP/framework-sonar-support/connector_suite" \
+            SONAR_FRAMEWORK_SOURCE_ROOT="$GITHUB_WORKSPACE/modules/ModSecurity-test-Framework" \
+            SONAR_SUPPORT_WORKFLOW_REVISION="${GITHUB_WORKFLOW_SHA:?}" \
+            python3 -P "$RUNNER_TEMP/framework-sonar-support/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-ci.py" report \
             --root "$NATIVE_CI_ROOT" --revision "$ANALYZED_SHA" --target "$NATIVE_TARGET"

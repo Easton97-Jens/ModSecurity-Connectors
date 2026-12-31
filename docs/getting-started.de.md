@@ -11,8 +11,8 @@ des Hosts und die [Versions-Pins](reference/version-pins.de.md) prüfen.
 ## 2. Klonen und initialisieren
 
 ```sh
-git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-conector.git
-cd ModSecurity-conector
+git clone --recurse-submodules https://github.com/Easton97-Jens/ModSecurity-Connectors.git
+cd ModSecurity-Connectors
 make check-framework
 ```
 

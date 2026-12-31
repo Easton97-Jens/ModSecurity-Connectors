@@ -3,10 +3,10 @@
 **Sprache:** [English](connector-behavior-target.md) | Deutsch
 
 Alle Connectoren sollen dieselbe Anfrage gleich beantworten. Diese Seite legt das
-Ziel dafür fest. Sie beschreibt nicht, was ein Connector heute kann: Die gemessenen
-Unterschiede stehen im [Status in der README](../README.de.md#status-comparison),
-aufgezeichnete Nachweise im
-[Readiness-Bericht](../reports/current/readiness.de.md).
+Ziel dafür fest. Die [Profilübersicht in der README](../README.de.md#choose-profile)
+und die verlinkten Connector-Guides erläutern die Integrationsgrenzen.
+Ausführungsergebnisse gehören außerhalb des Repositorys abgelegt; der
+[Readiness-Leitfaden](../reports/current/readiness.de.md) erklärt ihre Bewertung.
 
 ## Geltungsbereich
 

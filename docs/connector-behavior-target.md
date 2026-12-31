@@ -3,10 +3,10 @@
 **Language:** English | [Deutsch](connector-behavior-target.de.md)
 
 Every connector should answer the same request in the same way. This page is the
-target for that work. It does not describe what a connector does today: the
-[status in the README](../README.md#status-comparison) shows the measured
-differences, and recorded evidence is listed in the
-[readiness report](../reports/current/readiness.md).
+target for that work. The [profile overview in the README](../README.md#choose-profile)
+and the linked connector guides explain the integration boundaries. Execution
+results belong outside the repository; the
+[readiness guide](../reports/current/readiness.md) explains how to assess them.
 
 ## Scope
 

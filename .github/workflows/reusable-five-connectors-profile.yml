@@ -29,9 +29,9 @@ jobs:
       - name: Execute pinned Framework test orchestration
         id: framework-ci
         if: ${{ always() }}
-        uses: Easton97-Jens/ModSecurity-test-Framework/.github/actions/connector-ci/reusable-five-connectors-profile/resolve-profile@6e59c96982bc70762449f26f5a32d9731c0d2843
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/reusable-five-connectors-profile/resolve-profile@9cc2b90e43e1fa0efbff96443634321564fdd24d
         with:
-          framework-revision: 6e59c96982bc70762449f26f5a32d9731c0d2843
+          framework-revision: 9cc2b90e43e1fa0efbff96443634321564fdd24d
           caller-inputs: ${{ toJSON(inputs) }}
   no-crs:
     permissions:
@@ -62,15 +62,15 @@ jobs:
       - name: Checkout with submodules
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
 
       - name: Execute pinned Framework test orchestration
         id: framework-ci
         if: ${{ always() }}
-        uses: Easton97-Jens/ModSecurity-test-Framework/.github/actions/connector-ci/reusable-five-connectors-profile/no-crs@6e59c96982bc70762449f26f5a32d9731c0d2843
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/reusable-five-connectors-profile/no-crs@9cc2b90e43e1fa0efbff96443634321564fdd24d
         with:
-          framework-revision: 6e59c96982bc70762449f26f5a32d9731c0d2843
+          framework-revision: 9cc2b90e43e1fa0efbff96443634321564fdd24d
           caller-matrix: ${{ toJSON(matrix) }}
   aggregate:
     permissions:
@@ -88,12 +88,12 @@ jobs:
       - name: Checkout aggregate validators
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
 
       - name: Execute pinned Framework test orchestration
         id: framework-ci
         if: ${{ always() }}
-        uses: Easton97-Jens/ModSecurity-test-Framework/.github/actions/connector-ci/reusable-five-connectors-profile/aggregate@6e59c96982bc70762449f26f5a32d9731c0d2843
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/reusable-five-connectors-profile/aggregate@9cc2b90e43e1fa0efbff96443634321564fdd24d
         with:
-          framework-revision: 6e59c96982bc70762449f26f5a32d9731c0d2843
+          framework-revision: 9cc2b90e43e1fa0efbff96443634321564fdd24d

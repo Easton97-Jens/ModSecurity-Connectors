@@ -57,6 +57,10 @@ else:
     project_full_smoke = runpy.run_path(str(SCRIPT_REPOSITORY_ROOT / "ci/lib/reviewed_nginx_transition.py"))["project_full_smoke"]
 
 
+LEGACY_FRAMEWORK_REPOSITORY = "Easton97-Jens/ModSecurity-test-Framework"
+FRAMEWORK_REPOSITORY = "Easton97-Jens/ModSecurity-Connector-Tests"
+FRAMEWORK_REPOSITORIES = (LEGACY_FRAMEWORK_REPOSITORY, FRAMEWORK_REPOSITORY)
+
 MAX_COMMON_BYTES = 256 * 1024
 MAX_RESOLUTION_DEPTH = 32
 MAX_RESOLVED_VALUE_BYTES = 64 * 1024
@@ -1077,6 +1081,7 @@ def _render_framework_revision_lock(
 def _render_framework_sha_projection_targets(
     root: Path, framework_sha: str, originals: dict[str, bytes] | None = None,
     framework_object_root: Path | None = None, mrts_sha: str | None = None,
+    framework_repository: str = LEGACY_FRAMEWORK_REPOSITORY,
 ) -> list[RenderedTarget]:
     """Keep ordinary workflow projections separate from nested-pin approval."""
     lock, old_sha = _render_framework_revision_lock(root, framework_sha, originals, framework_object_root, mrts_sha)
@@ -1095,7 +1100,8 @@ def _render_framework_sha_projection_targets(
             replacement_text = _render_inline_caller(spec, text, old_sha, framework_sha, source)
         else:
             replacement_text = _render_framework_workflow(
-                spec, text, old_sha, framework_sha, trusted_base=originals is not None)
+                spec, text, old_sha, framework_sha, trusted_base=originals is not None,
+                framework_repository=framework_repository)
         rendered.append(RenderedTarget(target, data, replacement_text.encode("utf-8"), target_mode))
     return rendered
 
@@ -1162,6 +1168,9 @@ PREVIOUS_PRIVATE_SONAR_REFERENCE = (
 )
 
 
+APPROVED_PARENT_SONAR_RUNTIME_SHA256 = '300af62ee003bdfc86a2dfa5e717b77222ce326a7f039f11740ee5ea3a44efc9'
+
+
 PRIVATE_SONAR_UPSTREAM = "SonarSource/sonarqube-scan-action@e805d875275f728fac1885b413934be6d7c63f65 # v8.4.1"
 PREVIOUS_PRIVATE_SONAR_UPSTREAM = "SonarSource/sonarqube-scan-action@4d1dc0c91ee400dcf8a6dddf2f705ac36542e304 # v8.4.0"
 
@@ -1180,6 +1189,93 @@ def _upgrade_previous_private_sonar_step(text: str, block: str, pattern: re.Patt
     return text
 
 
+def _workflow_sonar_projection_source(relative_path, text):
+    """Recognize only the fully reviewed immutable runtime mapping."""
+    if (
+        "trusted-wrapper" not in text
+        and ".github/workflows/sonar-trusted-runtime.yml" not in text
+    ):
+        return False
+    if (
+        relative_path != PRIVATE_SONAR_WORKFLOW
+        or APPROVED_PARENT_SONAR_RUNTIME_SHA256 is None
+    ):
+        raise SyncError("workflow Sonar role requires final reviewed exact data")
+    import yaml
+    from yaml.nodes import MappingNode, ScalarNode, SequenceNode
+    from yaml.tokens import AliasToken, AnchorToken, TagToken
+
+    try:
+        if any(
+            isinstance(t, (AliasToken, AnchorToken, TagToken)) for t in yaml.scan(text)
+        ):
+            raise ValueError("ambiguous YAML")
+
+        def unique(node):
+            if isinstance(node, MappingNode):
+                keys = [
+                    key.value for key, _ in node.value if isinstance(key, ScalarNode)
+                ]
+                if len(keys) != len(node.value) or len(set(keys)) != len(keys):
+                    raise ValueError("duplicate YAML field")
+                for _, child in node.value:
+                    unique(child)
+            elif isinstance(node, SequenceNode):
+                for child in node.value:
+                    unique(child)
+
+        unique(yaml.compose(text, Loader=yaml.BaseLoader))
+        document = yaml.safe_load(text)
+        matches = []
+        tokens = 0
+
+        def visit(value):
+            nonlocal tokens
+            if isinstance(value, dict):
+                if isinstance(value.get("env"), dict) and "SONAR_TOKEN" in value["env"]:
+                    tokens += 1
+                reference = value.get("uses")
+                if (
+                    isinstance(reference, str)
+                    and ".github/workflows/sonar-trusted-runtime.yml@" in reference
+                ):
+                    raise ValueError("bootstrap cannot be executable uses")
+                for child in value.values():
+                    visit(child)
+            elif isinstance(value, list):
+                for index, child in enumerate(value):
+                    if isinstance(child, dict) and child.get("id") == "trusted-wrapper":
+                        matches.append(value[index - 1 : index + 2] if index else [])
+                    visit(child)
+
+        visit(document)
+        if (
+            len(matches) != 1
+            or len(matches[0]) != 3
+            or tokens != 1
+            or hashlib.sha256(
+                json.dumps(
+                    matches[0], ensure_ascii=True, sort_keys=True, separators=(",", ":")
+                ).encode()
+            ).hexdigest()
+            != APPROVED_PARENT_SONAR_RUNTIME_SHA256
+            or PRIVATE_SONAR_SUFFIX in text
+            or "report-task.txt" in text
+        ):
+            raise ValueError("incomplete frozen role")
+    except (
+        yaml.YAMLError,
+        TypeError,
+        ValueError,
+        AttributeError,
+        RecursionError,
+    ) as error:
+        raise SyncError(
+            "workflow Sonar call differs from its complete reviewed data contract"
+        ) from error
+    return True
+
+
 def _private_sonar_projection_source(relative_path: str, text: str, *,
                                      trusted_base: bool = False) -> tuple[str, str]:
     """Validate one exact data block without importing Framework executables.
@@ -1187,6 +1283,8 @@ def _private_sonar_projection_source(relative_path: str, text: str, *,
     This source remains in the protected five-source Parent closure. The frozen
     diagnostic role is distinct from the Framework integration revision.
     """
+    if _workflow_sonar_projection_source(relative_path,text):
+        return text,''
     if (PRIVATE_SONAR_SUFFIX not in text
             and not (relative_path == PRIVATE_SONAR_WORKFLOW
                      and "      - name: Analyze exact revision and await Quality Gate\n" in text)):
@@ -1272,7 +1370,8 @@ def _private_sonar_projection_source(relative_path: str, text: str, *,
 
 def _render_framework_workflow(spec: FrameworkShaProjectionSpec, text: str,
                                old_sha: str, new_sha: str, *,
-                               trusted_base: bool = False) -> str:
+                               trusted_base: bool = False,
+                               framework_repository: str = LEGACY_FRAMEWORK_REPOSITORY) -> str:
     """Project exact remote references, context inputs and registered early gates.
 
     Fixed file/count registries prevent discovery from expanding publication
@@ -1282,12 +1381,14 @@ def _render_framework_workflow(spec: FrameworkShaProjectionSpec, text: str,
     by the generic renderer. Only the separately reviewed exact NGINX
     handoff may change the manual full-smoke caller's literal tuple.
     """
+    if framework_repository not in FRAMEWORK_REPOSITORIES:
+        raise SyncError("unsupported fixed Framework repository")
     text, frozen_sonar_block = _private_sonar_projection_source(
         spec.relative_path, text, trusted_base=trusted_base)
     uses = re.compile(
-        r"(?m)^(?P<prefix>[ \t]*(?:-[ \t]+)?uses:[ \t]+"
-        r"Easton97-Jens/ModSecurity-test-Framework/\.github/"
-        r"(?:actions/[A-Za-z0-9_./-]+|workflows/[A-Za-z0-9_.-]+\.yml)@)"
+        r"(?m)^(?P<prefix>[ \t]*(?:-[ \t]+)?uses:[ \t]+)"
+        r"(?P<repository>Easton97-Jens/(?:ModSecurity-test-Framework|ModSecurity-Connector-Tests))"
+        r"(?P<path>/\.github/(?:actions/[A-Za-z0-9_./-]+|workflows/[A-Za-z0-9_.-]+\.yml)@)"
         r"(?P<sha>[^\s#]+)(?P<suffix>[ \t]*(?:#[^\n]*)?)$"
     )
     inputs = re.compile(
@@ -1298,15 +1399,29 @@ def _render_framework_workflow(spec: FrameworkShaProjectionSpec, text: str,
         r"(?m)^(?P<prefix>[ \t]*expected_framework=)"
         r"(?P<sha>[^\s#]+)(?P<suffix>[ \t]*(?:#[^\n]*)?)$"
     )
+    support_environments = re.compile(
+        r'(?m)^(?P<prefix>[ \t]*EXPECTED_FRAMEWORK_REVISION: ")'
+        r'(?P<sha>[^"\n]*)(?P<suffix>"[ \t]*(?:#[^\n]*)?)$'
+    )
+    # This additional ordinary pin belongs only to the materialized Sonar
+    # support role. The frozen diagnostic provider keeps its separate identity.
+    support_count = {
+        PRIVATE_SONAR_WORKFLOW: 1,
+        ".github/workflows/sonar-native-security.yml": 2,
+    }.get(spec.relative_path, 0) if 'id: "support-payload"' in text else 0
+    def replace_reference(match: re.Match[str]) -> str:
+        return match["prefix"] + framework_repository + match["path"] + new_sha + match["suffix"]
     for pattern, expected in (
         (uses, spec.reference_count),
         (inputs, spec.input_count),
         (gates, spec.gate_count),
+        (support_environments, support_count),
     ):
         matches = list(pattern.finditer(text))
         if len(matches) != expected or any(match["sha"] != old_sha for match in matches):
             raise SyncError("Framework workflow pin differs from fixed trusted identity: " + spec.relative_path)
-        text = pattern.sub(lambda match: match["prefix"] + new_sha + match["suffix"], text)
+        replacement = replace_reference if pattern is uses else lambda match: match["prefix"] + new_sha + match["suffix"]
+        text = pattern.sub(replacement, text)
     if frozen_sonar_block:
         text = text.replace("__fixed_private_sonar_step__\n", frozen_sonar_block, 1)
     # The reviewed one-time handoff also participates in trusted-base byte
@@ -1319,6 +1434,7 @@ def _render_targets(
     originals: dict[str, bytes] | None = None,
     framework_object_root: Path | None = None,
     mrts_sha: str | None = None,
+    framework_repository: str = LEGACY_FRAMEWORK_REPOSITORY,
 ) -> list[RenderedTarget]:
     derived = {
         "ENVOY_IMAGE": f"envoyproxy/envoy:v{values['ENVOY_VERSION']}",
@@ -1350,7 +1466,8 @@ def _render_targets(
         replacement = _render_target(spec, text, values, path, source_value)
         rendered.append(RenderedTarget(path, original, replacement.encode("utf-8"), mode))
     if framework_sha is not None:
-        rendered.extend(_render_framework_sha_projection_targets(root, framework_sha, originals, framework_object_root, mrts_sha))
+        rendered.extend(_render_framework_sha_projection_targets(root, framework_sha, originals, framework_object_root, mrts_sha,
+                                                                 framework_repository))
     return rendered
 
 
@@ -1385,6 +1502,7 @@ def verify_primary_changes(
     root: Path, framework_common: Path, framework_sha: str, base: str, *, staged: bool = False,
     framework_object_root: Path | None = None,
     mrts_sha: str | None = None,
+    framework_repository: str = LEGACY_FRAMEWORK_REPOSITORY,
 ) -> None:
     """Rebuild exact product projection bytes from immutable trusted Git data."""
     repository_root = _require_directory(root, "repository root")
@@ -1395,7 +1513,8 @@ def verify_primary_changes(
     with _project_version_transaction(repository_root, False):
         approved = _primary_paths(framework_sha)
         before = {name: product_changes.trusted_blob(repository_root, base, name) for name in approved}
-        rendered = _render_targets(repository_root, values, framework_sha, before, framework_object_root, mrts_sha)
+        rendered = _render_targets(repository_root, values, framework_sha, before, framework_object_root, mrts_sha,
+                                   framework_repository)
         expected = {str(item.path.relative_to(repository_root)): item.replacement for item in rendered}
         for name in approved:
             if _publication_bytes(repository_root, name, approved, staged) != expected[name]:
@@ -1486,6 +1605,7 @@ def synchronize(
     framework_sha: str | None = None,
     framework_object_root: Path | None = None,
     *, mrts_sha: str | None = None,
+    framework_repository: str = LEGACY_FRAMEWORK_REPOSITORY,
 ) -> list[str]:
     repository_root = _require_directory(root, "repository root")
     if framework_sha is not None and not LOWER_HEX40.fullmatch(framework_sha):
@@ -1495,7 +1615,8 @@ def synchronize(
     try:
         with _project_version_transaction(repository_root, sync):
             rendered = _render_targets(repository_root, values, framework_sha,
-                                       framework_object_root=framework_object_root, mrts_sha=mrts_sha)
+                                       framework_object_root=framework_object_root, mrts_sha=mrts_sha,
+                                       framework_repository=framework_repository)
             changed = [str(item.path.relative_to(repository_root)) for item in rendered if item.replacement != item.original]
             if sync and changed:
                 _commit_rendered(rendered)
@@ -1586,6 +1707,8 @@ def main(argv: list[str] | None = None) -> int:
         help="validated official Framework SHA for the fixed revision lock and integration references",
     )
     parser.add_argument("--mrts-sha", help="explicit reviewed MRTS handoff; requires --framework-sha and matching old/candidate Gitlinks")
+    parser.add_argument("--framework-repository", choices=FRAMEWORK_REPOSITORIES, default=FRAMEWORK_REPOSITORY,
+                        help="fixed repository for ordinary callers; frozen analysis roles remain unchanged")
     args = parser.parse_args(argv)
     try:
         if _absolute(args.repo_root) != SCRIPT_REPOSITORY_ROOT:
@@ -1595,7 +1718,8 @@ def main(argv: list[str] | None = None) -> int:
                 raise SyncError("product-primary verification requires both --base and --framework-sha")
             verify_primary_changes(SCRIPT_REPOSITORY_ROOT, _absolute(args.framework_common),
                                         args.framework_sha, args.base, staged=args.staged,
-                                        framework_object_root=args.framework_object_root, mrts_sha=args.mrts_sha)
+                                        framework_object_root=args.framework_object_root, mrts_sha=args.mrts_sha,
+                                        framework_repository=args.framework_repository)
             print("FRAMEWORK_PRIMARY_VERIFIED")
             return 0
         if args.base or args.staged:
@@ -1607,6 +1731,7 @@ def main(argv: list[str] | None = None) -> int:
             args.framework_sha,
             args.framework_object_root,
             mrts_sha=args.mrts_sha,
+            framework_repository=args.framework_repository,
         )
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"sync-framework-component-versions: error: {exc}")

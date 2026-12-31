@@ -2,56 +2,55 @@
 
 **Sprache:** [English](AI-HANDOFF.md) | Deutsch
 
-## Aktueller Auftrag und Umfang
+## Aktive Repositories
 
-Den vollständigen Connector-Entwicklungsauftrag im eigenständigen
-[Connector-Repository](https://github.com/Easton97-Jens/ModSecurity-Connectors)
-und [Test-Framework](https://github.com/Easton97-Jens/ModSecurity-Connector-Tests)
-fortsetzen. Der Gesamtauftrag bleibt **IN ARBEIT**. Andere Arbeiten, den
-vorhandenen Framework-Gitlink und die separate MRTS-Grenze erhalten.
-
-Dokumentationslieferung und Connector-Runtime-Änderungen verwenden getrennte
-Aufgabenbranches. Vor der Fortsetzung eines dieser Arbeitsbereiche die
-tatsächlich ausgewählten Quellrevisionen prüfen.
-[Framework-Draft-PR #2](https://github.com/Easton97-Jens/ModSecurity-Connector-Tests/pull/2)
-nicht mergen. Private Advisories und zugehörige unveröffentlichte Befunde oder
-Korrekturen benötigen vor einer Veröffentlichung die begrenzte Maintainerfreigabe.
-
-## Quellen und Dokumentation
-
-Die [README](../README.de.md) erklärt Repository-Zuständigkeiten und Profilauswahl.
+Das unabhängige Connector-Repository heißt `Easton97-Jens/ModSecurity-Connectors`,
+das unabhängige Framework `Easton97-Jens/ModSecurity-Connector-Tests`.
+Der Defaultbranch heißt in beiden Repositories `main`. Die ursprünglichen
+Repositories bleiben Herkunftsquellen. Die [Projekteinführung](../README.de.md)
+beschreibt Clone-Befehle, Zuständigkeiten und die Framework-Abhängigkeit.
 [Manuelle Connector-Builds](build/manual-components.de.md) beschreiben direkte
-Compiler-, Linker- und Upstream-Buildbefehle ohne internen Builder. Vor dem Laden
-Proxyversion, Header, Modul-ABI und libmodsecurity aufeinander abstimmen.
-Englisch und Deutsch gemeinsam pflegen und generierte Guides über ihren Generator
-ändern.
+Compiler- und Linkerbefehle ohne den internen Builder.
 
-Die [Change-Record-Konvention](change-traceability.de.md) und den
-[Record-Index](../reports/audits/change-records/README.de.md) verwenden.
-Messwerte, Logs und Laufartefakte außerhalb der Repositories aufbewahren.
+Parent, Framework und MRTS behalten getrennte Zuständigkeits- und Liefergrenzen.
+MRTS bleibt schreibgeschützt. Die Rust-Migration gehört nicht zu diesem Auftrag.
+
+## Aktueller Auftrag
+
+Den Backlog für Entwicklung, Konfiguration, Tests und Dokumentation der
+Connectoren fortsetzen. Der Gesamtauftrag bleibt in Arbeit; Produktionsreife
+muss je ausgewähltem Connector, Host und Einsatzprofil nachgewiesen werden.
+
+Repositorylokale Befehlsproxy-Vorgaben entfernen. Aktuelle globale Anweisungen sowie unabhängig geltende Git-, CI- und
+Quality-Gate-Schutzmaßnahmen beibehalten. Die repositorylokale Analyseintegration
+gehört in Workflow-YAML und die erlaubte `sonar-project.properties`; benötigte
+Analysehelfer werden außerhalb der Quellcheckouts materialisiert.
+
+## Quellen und Laufzeitdaten
+
+Messwerte, Laufmanifeste, Logs, Benchmark-Ausgaben und Laufzeitberichte außerhalb
+beider Repositories halten. Berichtserzeuger und -leser verwenden eine ausdrücklich
+gewählte private `RUNTIME_REPORT_OUTPUT_ROOT`; rohe Nachweise bleiben in ihrer
+getrennt gewählten externen Nachweiswurzel. Versionierte Kataloge,
+Akzeptanzverträge und reine Quelldokumentation beschreiben Anforderungen und
+Testdefinitionen. Sie bescheinigen kein Laufzeitergebnis.
+
+Ausführungsstand und Prüfnachweise im privaten Aufgabenarbeitsbereich festhalten.
+Sicherheitsbefunde und zugehörige Patches bis zur Rückmeldung und Freigabe der
+Maintainer vertraulich halten. Details privater Meldungen gehören nicht in
+öffentliche Übergabedokumente.
 
 ## Verbleibende Arbeit
 
-Die native Sonar-Migration mit echten Compile-Eingaben und den passenden
-Analysen des jeweiligen aktuellen Heads fortsetzen. Die Phase-4-Migration
-abschließen: Safe protokolliert gültige Phase-4-Regelinterventionen nur;
-Strict blockiert und schließt die betroffene HTTP/1.1-Verbindung beziehungsweise
-bricht nur den betroffenen HTTP/2- oder HTTP/3-Stream ab. Echte Engine-Fehler und
-Engine-eigene Limits behalten ihre Fehlerbehandlung. Dies sind Migrationsvorgaben,
-keine Erklärung, dass alle Hosts sie bereits implementieren oder qualifizieren.
+Die geprüfte Workflow-/Helfermigration abschließen, Quellinventare mit der daraus
+entstehenden physischen Quellstruktur abgleichen und die betroffenen
+automatisierten Prüfungen abschließen. Passende offene Upstream-PRs ohne Rust
+unter genauer Revisionszuordnung integrieren. Quellzuständigkeiten,
+Fallkennungen und Akzeptanzassertionen erhalten.
 
-Die Arbeiten am Envoy-Response-Observer und an großen HAProxy-Requests fortsetzen.
-Phase 2 muss vor der Upstream-Freigabe abgeschlossen sein; ein Host-Kanalpuffer
-ist kein Engine-Limit für Request-Bodys. Backlog je Connector, Kompatibilität,
-Security-Review, Stabilität und praktische Konfigurationsprüfungen im aktiven
-Arbeitsplan weiterführen.
-
-## Abnahme und Nachweisgrenze
-
-[ADR-006](decisions/ADR-006-production-readiness-criteria.de.md) definiert die
-Kriterien für Produktionsreife. [Tests und Nachweise](testing-and-evidence.de.md)
-beschreibt die Validierungsebenen. Build, Konfigurationsladen, Inventar und
-Scannerergebnisse belegen keine Host-Abnahme, Protokollabdeckung oder
-Produktionsreife. Revisionsbezogene Validierung außerhalb des Quellbaums
-aufbewahren und jeden ausgewählten Host samt Profil prüfen, bevor eine
-Fähigkeit hochgestuft wird.
+Den Backlog je Connector sowie Lebenszyklus, Kompatibilität, Sicherheitsprüfung,
+Performance, Stabilität und praktische Konfigurationsprüfungen fortsetzen.
+Implementierung, Build, statische Prüfungen, native Tests und Host-Abnahme
+getrennt bewerten. Der [Dokumentationsindex](README.de.md) und die aktuellen
+Connector-TODO-Dateien enthalten die versionierten Anforderungen; die privaten
+Aufgabenaufzeichnungen enthalten Ausführungsergebnisse.

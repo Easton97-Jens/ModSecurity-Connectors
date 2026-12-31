@@ -24,7 +24,7 @@ Add a standalone manual guide and link it from the build index and generated hos
 
 ## Changed files
 
-`README.md` and `README.de.md`; `docs/AI-HANDOFF.md` and `docs/AI-HANDOFF.de.md`; the build index and new `docs/build/manual-components.md` / `.de.md`; `scripts/generate_compiler_guides.py` and its six generated host-guide pairs; this record pair.
+`README.md` and `README.de.md`; `docs/AI-HANDOFF.md` and `docs/AI-HANDOFF.de.md`; the build index and new `docs/build/manual-components.md` / `.de.md`; `scripts/generate_compiler_guides.py` and its six generated host-guide pairs; the clone links in `docs/getting-started.md` / `.de.md` and the contact links in `.github/ISSUE_TEMPLATE/config.yml`; this record pair.
 
 ## Commands executed
 
