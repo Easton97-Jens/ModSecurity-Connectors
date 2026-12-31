@@ -3,6 +3,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "response_companion_transport.h"
+#include "runtime_helpers.h"
 #include "response_companion_protocol.h"
 
 #include "msconnector/decision_action.h"
@@ -160,17 +161,6 @@ static void response_companion_write_u32(unsigned char *value, uint32_t number)
     value[3] = (unsigned char)number;
 }
 
-static uint64_t response_companion_now_ms(void)
-{
-    struct timespec now;
-
-    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0 || now.tv_sec < 0) {
-        return 0U;
-    }
-    return (uint64_t)now.tv_sec * UINT64_C(1000) +
-        (uint64_t)now.tv_nsec / UINT64_C(1000000);
-}
-
 static int response_companion_error(msconnector_error *error,
     msconnector_error_code code, const char *message)
 {
@@ -250,7 +240,7 @@ static response_companion_io_result response_companion_wait_fd(int socket_fd, sh
     struct pollfd descriptor;
 
     for (;;) {
-        uint64_t now_ms = response_companion_now_ms();
+        uint64_t now_ms = msconnector_monotonic_ms();
         int timeout;
         int result;
 
@@ -352,7 +342,7 @@ static int response_companion_send_all(int socket_fd, const unsigned char *data,
 static uint64_t response_companion_deadline(
     const msconnector_response_companion_transport *transport)
 {
-    const uint64_t now_ms = response_companion_now_ms();
+    const uint64_t now_ms = msconnector_monotonic_ms();
 
     if (transport == NULL || now_ms == 0U ||
         UINT64_MAX - now_ms < transport->config.operation_timeout_ms) {
@@ -1350,6 +1340,32 @@ static int response_companion_backend_claim(
     return response_companion_backend_result(result, error);
 }
 
+/* Every ordinary backend callback runs between these two calls. They take the
+ * generic backend lock unless the backend opted into parallel callbacks. The
+ * configuration is constant while the transport exists. */
+static int response_companion_backend_enter(
+    msconnector_response_companion_transport *transport,
+    msconnector_error *error)
+{
+    if (transport == NULL ||
+        (!transport->config.backend.allow_parallel_callbacks &&
+            pthread_mutex_lock(&transport->synchronization.backend_lock) != 0)) {
+        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
+            "response companion backend synchronization failed");
+    }
+    return 1;
+}
+
+static int response_companion_backend_leave(
+    msconnector_response_companion_transport *transport, int result,
+    msconnector_error *error)
+{
+    if (!transport->config.backend.allow_parallel_callbacks) {
+        (void)pthread_mutex_unlock(&transport->synchronization.backend_lock);
+    }
+    return response_companion_backend_result(result, error);
+}
+
 static int response_companion_backend_process_response_headers(
     msconnector_response_companion_transport *transport,
     const msconnector_response_companion_backend_session *session,
@@ -1357,23 +1373,13 @@ static int response_companion_backend_process_response_headers(
     msconnector_error *error)
 {
     int result;
-    int backend_locked;
 
-    if (transport == NULL) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
-    }
-    backend_locked = !transport->config.backend.allow_parallel_callbacks;
-    if (backend_locked && pthread_mutex_lock(&transport->synchronization.backend_lock) != 0) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
+    if (!response_companion_backend_enter(transport, error)) {
+        return 0;
     }
     result = transport->config.backend.process_response_headers(transport->config.backend.context,
         session, response, decision, error);
-    if (backend_locked) {
-        (void)pthread_mutex_unlock(&transport->synchronization.backend_lock);
-    }
-    return response_companion_backend_result(result, error);
+    return response_companion_backend_leave(transport, result, error);
 }
 
 static int response_companion_backend_append_response_body_chunk(
@@ -1382,23 +1388,13 @@ static int response_companion_backend_append_response_body_chunk(
     const unsigned char *data, size_t size, msconnector_error *error)
 {
     int result;
-    int backend_locked;
 
-    if (transport == NULL) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
-    }
-    backend_locked = !transport->config.backend.allow_parallel_callbacks;
-    if (backend_locked && pthread_mutex_lock(&transport->synchronization.backend_lock) != 0) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
+    if (!response_companion_backend_enter(transport, error)) {
+        return 0;
     }
     result = transport->config.backend.append_response_body_chunk(
         transport->config.backend.context, session, data, size, error);
-    if (backend_locked) {
-        (void)pthread_mutex_unlock(&transport->synchronization.backend_lock);
-    }
-    return response_companion_backend_result(result, error);
+    return response_companion_backend_leave(transport, result, error);
 }
 
 static int response_companion_backend_finish_response_body(
@@ -1407,23 +1403,13 @@ static int response_companion_backend_finish_response_body(
     msconnector_decision *decision, msconnector_error *error)
 {
     int result;
-    int backend_locked;
 
-    if (transport == NULL) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
-    }
-    backend_locked = !transport->config.backend.allow_parallel_callbacks;
-    if (backend_locked && pthread_mutex_lock(&transport->synchronization.backend_lock) != 0) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
+    if (!response_companion_backend_enter(transport, error)) {
+        return 0;
     }
     result = transport->config.backend.finish_response_body(transport->config.backend.context,
         session, decision, error);
-    if (backend_locked) {
-        (void)pthread_mutex_unlock(&transport->synchronization.backend_lock);
-    }
-    return response_companion_backend_result(result, error);
+    return response_companion_backend_leave(transport, result, error);
 }
 
 static int response_companion_backend_set_response_commit_state(
@@ -1432,23 +1418,13 @@ static int response_companion_backend_set_response_commit_state(
     int body_started, msconnector_error *error)
 {
     int result;
-    int backend_locked;
 
-    if (transport == NULL) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
-    }
-    backend_locked = !transport->config.backend.allow_parallel_callbacks;
-    if (backend_locked && pthread_mutex_lock(&transport->synchronization.backend_lock) != 0) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
+    if (!response_companion_backend_enter(transport, error)) {
+        return 0;
     }
     result = transport->config.backend.set_response_commit_state(
         transport->config.backend.context, session, headers_sent, body_started, error);
-    if (backend_locked) {
-        (void)pthread_mutex_unlock(&transport->synchronization.backend_lock);
-    }
-    return response_companion_backend_result(result, error);
+    return response_companion_backend_leave(transport, result, error);
 }
 
 static int response_companion_backend_record_host_action(
@@ -1458,22 +1434,16 @@ static int response_companion_backend_record_host_action(
     msconnector_error *error)
 {
     int result;
-    int backend_locked;
 
     if (transport == NULL || session == NULL || action == NULL) {
         return 0;
     }
-    backend_locked = !transport->config.backend.allow_parallel_callbacks;
-    if (backend_locked && pthread_mutex_lock(&transport->synchronization.backend_lock) != 0) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
+    if (!response_companion_backend_enter(transport, error)) {
+        return 0;
     }
     result = transport->config.backend.record_host_action(transport->config.backend.context,
         session, action, error);
-    if (backend_locked) {
-        (void)pthread_mutex_unlock(&transport->synchronization.backend_lock);
-    }
-    return response_companion_backend_result(result, error);
+    return response_companion_backend_leave(transport, result, error);
 }
 
 /* The caller holds the generic backend lock unless this backend explicitly
@@ -1505,16 +1475,9 @@ static int response_companion_backend_cancel(
     int upstream_disconnect, msconnector_error *error)
 {
     int result;
-    int backend_locked;
 
-    if (transport == NULL) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
-    }
-    backend_locked = !transport->config.backend.allow_parallel_callbacks;
-    if (backend_locked && pthread_mutex_lock(&transport->synchronization.backend_lock) != 0) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
+    if (!response_companion_backend_enter(transport, error)) {
+        return 0;
     }
     result = transport->config.backend.cancel(transport->config.backend.context, session,
         upstream_disconnect, error);
@@ -1522,10 +1485,7 @@ static int response_companion_backend_cancel(
             transport, session, error)) {
         result = 0;
     }
-    if (backend_locked) {
-        (void)pthread_mutex_unlock(&transport->synchronization.backend_lock);
-    }
-    return response_companion_backend_result(result, error);
+    return response_companion_backend_leave(transport, result, error);
 }
 
 static int response_companion_backend_release(
@@ -1534,26 +1494,16 @@ static int response_companion_backend_release(
     msconnector_error *error)
 {
     int result;
-    int backend_locked;
 
-    if (transport == NULL) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
-    }
-    backend_locked = !transport->config.backend.allow_parallel_callbacks;
-    if (backend_locked && pthread_mutex_lock(&transport->synchronization.backend_lock) != 0) {
-        return response_companion_error(error, MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE,
-            "response companion backend synchronization failed");
+    if (!response_companion_backend_enter(transport, error)) {
+        return 0;
     }
     result = transport->config.backend.release(transport->config.backend.context, session, error);
     if (result == 1 && !response_companion_backend_require_terminal_release_locked(
             transport, session, error)) {
         result = 0;
     }
-    if (backend_locked) {
-        (void)pthread_mutex_unlock(&transport->synchronization.backend_lock);
-    }
-    return response_companion_backend_result(result, error);
+    return response_companion_backend_leave(transport, result, error);
 }
 
 static void response_companion_backend_fail(
@@ -2189,7 +2139,7 @@ static void *response_companion_listener_main(void *argument)
         int polled;
         int client_fd;
 
-        response_companion_backend_expire(transport, response_companion_now_ms());
+        response_companion_backend_expire(transport, msconnector_monotonic_ms());
         memset(&descriptor, 0, sizeof(descriptor));
         descriptor.fd = transport->listener.listener_fd;
         descriptor.events = POLLIN;

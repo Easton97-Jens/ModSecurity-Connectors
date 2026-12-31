@@ -4,6 +4,7 @@
 #include "http_authorization_service.h"
 #include "accept_retry.h"
 #include "msconnector_runtime.h"
+#include "runtime_helpers.h"
 
 #include "msconnector/decision_action.h"
 #include "msconnector/headers.h"
@@ -268,17 +269,6 @@ static int parse_cli(int argc, char **argv, authorization_cli *cli) {
     return 1;
 }
 
-static size_t bounded_profile_text_size(const char *value, size_t maximum) {
-    size_t size = 0U;
-    if (value == NULL) {
-        return 0U;
-    }
-    while (size < maximum && value[size] != '\0') {
-        ++size;
-    }
-    return size;
-}
-
 static int validate_profile(const msconnector_http_authorization_profile *profile) {
     size_t connector_name_size;
     size_t integration_mode_size;
@@ -288,9 +278,9 @@ static int validate_profile(const msconnector_http_authorization_profile *profil
         profile->map_request == NULL) {
         return 0;
     }
-    connector_name_size = bounded_profile_text_size(
+    connector_name_size = msconnector_bounded_text_size(
         profile->connector_name, MSCONNECTOR_MAX_JSON_FIELD_LENGTH + 1U);
-    integration_mode_size = bounded_profile_text_size(
+    integration_mode_size = msconnector_bounded_text_size(
         profile->integration_mode, MSCONNECTOR_MAX_JSON_FIELD_LENGTH + 1U);
     if (connector_name_size == 0U ||
         connector_name_size > MSCONNECTOR_MAX_JSON_FIELD_LENGTH ||
@@ -315,7 +305,7 @@ static int validate_profile(const msconnector_http_authorization_profile *profil
         return 0;
     }
     for (size_t index = 0U; index < profile->original_uri_header_count; ++index) {
-        const size_t header_name_size = bounded_profile_text_size(
+        const size_t header_name_size = msconnector_bounded_text_size(
             profile->original_uri_headers[index],
             MSCONNECTOR_MAX_HEADER_NAME_LENGTH + 1U);
         if (header_name_size == 0U ||
@@ -1555,9 +1545,9 @@ static int authorization_copy_profile(
     if (service == NULL || !validate_profile(profile)) {
         return 0;
     }
-    connector_name_size = bounded_profile_text_size(
+    connector_name_size = msconnector_bounded_text_size(
         profile->connector_name, sizeof(service->copied_connector_name));
-    integration_mode_size = bounded_profile_text_size(
+    integration_mode_size = msconnector_bounded_text_size(
         profile->integration_mode, sizeof(service->copied_integration_mode));
     memcpy(service->copied_connector_name, profile->connector_name,
         connector_name_size + 1U);
@@ -1568,7 +1558,7 @@ static int authorization_copy_profile(
     service->profile_copy.integration_mode = service->copied_integration_mode;
     service->profile_copy.original_uri_headers = NULL;
     for (size_t index = 0U; index < profile->original_uri_header_count; ++index) {
-        const size_t header_name_size = bounded_profile_text_size(
+        const size_t header_name_size = msconnector_bounded_text_size(
             profile->original_uri_headers[index],
             sizeof(service->copied_original_uri_header_names[index]));
         memcpy(service->copied_original_uri_header_names[index],

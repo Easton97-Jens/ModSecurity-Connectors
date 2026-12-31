@@ -19,6 +19,8 @@ MAX_BYTES = 16 * 1024 * 1024
 MAX_INPUT_BYTES = 256 * 1024 * 1024
 MAX_INPUTS = 8192
 MAX_COMMANDS = 512
+# Both build drivers source this file, so receipts bind it next to the driver.
+SHARED_DRIVER = "connectors/traefik/build/build-c-service.sh"
 
 
 class ProvenanceError(ValueError):
@@ -200,6 +202,7 @@ def begin(path: Path, root: Path, binary: Path, library: Path, target: str) -> N
              "producer": binding(root / "connectors/traefik/build/build-provenance.py"),
              "driver": binding(root / "connectors/traefik/build" /
                  ("build-engine-service.sh" if target == "traefik-native-engine" else "build-connector.sh")),
+             "shared_driver": binding(root / SHARED_DRIVER),
              "runtime_loaded_attested": False,
              "implicit_linker_inputs_attested": False}
     write_json(pending(path), state)
@@ -431,7 +434,9 @@ def verify_identity(value: dict, root: Path, binary: Path, target: str, run_id: 
     _prefix, driver, _tails = target_contract(target)
     expected_producer = root / "connectors/traefik/build/build-provenance.py"
     expected_driver = root / "connectors/traefik/build" / driver
-    if value.get("producer") != binding(expected_producer) or value.get("driver") != binding(expected_driver):
+    if (value.get("producer") != binding(expected_producer) or
+            value.get("driver") != binding(expected_driver) or
+            value.get("shared_driver") != binding(root / SHARED_DRIVER)):
         raise ProvenanceError("build producer differs from trusted source checkout")
     records = value.get("commands")
     if not isinstance(records, list) or not 2 <= len(records) <= MAX_COMMANDS:
