@@ -171,7 +171,7 @@ Der Updater behält seine eigene Candidate-Grenze. Der eingecheckte Workflow
 | --- | --- | --- |
 | `resolve-python-patch` | Exakter vertrauenswürdiger Event-SHA und aktuelle kanonische `.python-version`; `contents: read` | Ruft die feste offizielle strukturierte Python-Release-API `https://www.python.org/api/v2/downloads/release/?is_published=true` über HTTPS mit exaktem Host `www.python.org`, ohne Redirects, mit `application/json`, begrenzter Response-Verarbeitung und Schema-Validierung auf. Seine getestete Schnittstelle `--check --json` gibt `status`, `current_version`, `latest_version` und `update_available` aus; sie schlägt nur einen höheren stabilen `3.15.N`-Patch vor. |
 | `validate-python-patch` | Exakter vertrauenswürdiger Event-SHA und unabhängig installierter Candidate; `contents: read` | Löst den Candidate mit `--expected-version` erneut auf, prüft den exakten Candidate-Interpreter, installiert hash-gesperrte CI-Abhängigkeiten, führt `pip check`, Compile/Contracts/fokussierte Tests und `make check-ci-security-contract` aus; keine Source- oder Branch-Mutation. |
-| `publish-python-update` | Kanonisches Nicht-Fork-Event auf `master`, aktuelles vertrauenswürdiges `origin/master`; normales `GITHUB_TOKEN` hat `contents: read` | Der einzige App-Secret-Consumer erstellt das vorhandene gepinnte GitHub-App-Token mit nur `Contents: write` und `Pull requests: write`, baut den Wartungs-Branch von aktuellem master neu auf und darf nur den passenden Same-Repository-Draft-PR erstellen oder aktualisieren. |
+| `publish-python-update` | Kanonisches Nicht-Fork-Event auf `main`, aktuelles vertrauenswürdiges `origin/main`; normales `GITHUB_TOKEN` hat `contents: read` | Der einzige App-Secret-Consumer erstellt das vorhandene gepinnte GitHub-App-Token mit nur `Contents: write` und `Pull requests: write`, baut den Wartungs-Branch von aktuellem master neu auf und darf nur den passenden Same-Repository-Draft-PR erstellen oder aktualisieren. |
 | `report-python-update-outcome` | Läuft immer; `permissions: {}` | Schlägt bei inkonsistenten Resolver-/Validator-/Publisher-Resultaten fehl und schreibt für das aktuelle oder unabhängig validierte/veröffentlichte Resultat eine englische/deutsche Zusammenfassung. |
 
 Die einzigen Trigger sind der geplante Montagslauf und ein manueller
@@ -180,7 +180,7 @@ Concurrency-Gruppe lautet
 `modsecurity-conector-python-version-maintenance-${{ github.repository }}`
 mit `cancel-in-progress: false`. Resolver, Validator und Publisher verlangen
 jeweils das exakte kanonische Repository, ein Nicht-Fork-Event, den literalen
-Default-Branch/Ref `master` sowie ein Zeitplan- oder manuelles Event, bevor sie
+Default-Branch/Ref `main` sowie ein Zeitplan- oder manuelles Event, bevor sie
 `${{ github.sha }}` mit dem gepinnten Framework-Submodule und ohne persistierte Credentials auschecken.
 
 Vor der Ausgabe von Resolver-Job-Outputs lädt der Workflow den festen
@@ -210,7 +210,7 @@ in `ci/tooling/project-versions.lock.json` samt seiner `.python-version`-Ansicht
 noch PR existiert. Einen Branch verwendet er nur wieder, wenn genau ein
 passender Same-Repository-Draft-PR existiert, dessen Titel, Marker, Head/Base
 und deaktivierter Auto-Merge alle geprüft sind. Nach Prüfung seines historischen
-Scopes baut er von aktuellem `origin/master` neu auf, staged nur
+Scopes baut er von aktuellem `origin/main` neu auf, staged nur
 `ci/tooling/project-versions.lock.json` und `.python-version` und verwendet für einen verifizierten Ersatz-Branch die
 exakte Form
 `--force-with-lease=refs/heads/$UPDATE_BRANCH:$EXPECTED_REMOTE_TIP`. Er führt
@@ -442,8 +442,8 @@ veröffentlichender Exact-Ref-Nachweis-/Revalidierungspfad mit genau zwei
 vertrauenswürdigen Refs im kanonischen Non-fork-Parent-Repository
 `Easton97-Jens/ModSecurity-conector`: dem reviewten Reparatur-Branch
 `fix/ci-enforce-readonly-submodule-validation` vor dem Merge für seinen
-Exact-Head-Nachweis sowie geschütztem Parent-`master` nach dem Merge dieser
-Reparatur für die Sandbox-Revalidierung des resultierenden `master`; letzterer
+Exact-Head-Nachweis sowie geschütztem Parent-`main` nach dem Merge dieser
+Reparatur für die Sandbox-Revalidierung des resultierenden `main`; letzterer
 erfordert zusätzlich GitHub `github.ref_protected == true`. Er ist keine
 allgemeine Einrichtung zum Ausführen beliebiger nicht vertrauenswürdiger
 Parent-Refs oder Pull Requests. Jeder erlaubte Pfad checkt
@@ -465,9 +465,9 @@ eine Guardrail; der Master-Pfad muss zusätzlich `github.ref_protected == true`
 erfüllen. Keine der Bedingungen schützt gegen einen feindlichen Writer im
 selben Repository ohne Branch Protection oder Environment Approval.
 
-Die Validierungs-only-Revalidierung auf geschütztem `master` ist nicht der
+Die Validierungs-only-Revalidierung auf geschütztem `main` ist nicht der
 autorisierte Parent-Updater-Dispatch nach dem Merge. Dieser separate Dispatch
-läuft auf `master` mit unverändert falschem `validate_only`, validiert den
+läuft auf `main` mit unverändert falschem `validate_only`, validiert den
 aufgelösten Framework-Übergang vom vertrauenswürdigen Default Branch und darf
 erst nach erfolgreicher Validierung in den begrenzten Publisher eintreten.
 Keiner der Validate-only-Pfade erteilt Veröffentlichungsberechtigung oder

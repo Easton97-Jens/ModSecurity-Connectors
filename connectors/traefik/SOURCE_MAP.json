@@ -71,6 +71,10 @@
       "purpose": "C17 compile/link-only forwardAuth service build"
     },
     {
+      "path": "connectors/traefik/build/build-c-service.sh",
+      "purpose": "shared checks, compile, link, and provenance steps of the two Traefik C service builds"
+    },
+    {
       "path": "connectors/traefik/build/build-engine-service.sh",
       "purpose": "outside-checkout C17 Common/libmodsecurity persistent engine-service build and self-test helper"
     },

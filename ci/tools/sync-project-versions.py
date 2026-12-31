@@ -8,7 +8,6 @@ import fcntl
 import json
 import os
 from pathlib import Path
-import sys
 import subprocess
 import runpy
 

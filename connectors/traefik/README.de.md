@@ -604,7 +604,7 @@ Zielregel geladen und die 403-Intervention zurückgegeben hat.
 
 Dieser Connector ist für das Common SDK vorbereitet, bleibt aber `not_verified` / `connector-gap`.
 
-- Die allgemeine Konfiguration wird über `traefik_modsecurity_config_init()` initialisiert und auf `msconnector_config` abgebildet.
+- Die allgemeine Konfiguration wird über `msconnector_config_init()` initialisiert und auf `msconnector_config` abgebildet.
 - Request- und Response-Mapper-Verträge verwenden dünne C17-Funktionen in `connectors/traefik/src/traefik_modsecurity_mapper.*`; Inaktive Makro-Aliase werden nicht verwendet.
 - Das Diensthostprofil wählt `integration_mode=forwardAuth`, bevorzugt `X-Forwarded-Uri` und dann `X-Original-Uri` und übergibt die Mapper-Callbacks an den neutralen HTTP-Autorisierungsdienst.
 - Laufzeitentscheidungen nutzen gemeinsame Entscheidungs-/Interventionsmodelle; der gezielte Smoke prüft einen Common-Blocked-Event-JSONL-Datensatz ohne Body-Payload-Felder.

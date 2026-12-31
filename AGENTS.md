@@ -87,15 +87,15 @@ Never weaken validation, authentication, authorization, isolation, redaction, co
 
 ## Git and delivery
 
-Preserve unrelated user changes. No destructive cleanup, broad staging, force-push, history rewriting, direct `master` push, or merge without the routed authority.
+Preserve unrelated user changes. No destructive cleanup, broad staging, force-push, history rewriting, direct `main` push, or merge without the routed authority.
 
-Commit/push/PR authority never implies merge authority. Parent `master` integration requires current explicit authorization under `master-integration.md`.
+Commit/push/PR authority never implies merge authority. Parent `main` integration requires current explicit authorization under `master-integration.md`.
 
 ## Documentation and evidence
 
 Versioned reader-facing technical documentation follows the repository EN/DE companion convention. Generated documentation/reports must be changed through their generator/source contract.
 
-A pull request adds at most one report to `reports/`: its EN/DE Change Record, which later commits of the same pull request update. Reports whose last change on `master` is more than seven days old are archived as described in `reports/README.md`.
+A pull request adds at most one report to `reports/`: its EN/DE Change Record, which later commits of the same pull request update. Reports whose last change on `main` is more than seven days old are archived as described in `reports/README.md`.
 
 A build, config load, source wiring, capability declaration, generated report, scanner result, or client-only probe proves only its own layer. Runtime claims require the applicable host/profile/run evidence.
 

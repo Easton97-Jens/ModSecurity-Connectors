@@ -28,7 +28,7 @@ parent_sha256 = "ffc7844dbd7a872333fec6af27a86778e2186630fd93ece9639ecf730764b74
 
 [[inherit]]
 id = "PARENT-SECURITY-POLICY"
-parent_sha256 = "9de88fcd03ba2eb797f85061499630c09d7afcc7eeba51e34a69a432c2b20185"
+parent_sha256 = "465aa9a6b7f77da6e2bb2fd42dedf43862aba6ede93db72732472b4cd43084b8"
 
 [[inherit]]
 id = "PARENT-TOOLING-AND-LANGUAGE"
@@ -48,5 +48,5 @@ parent_sha256 = "bb27ab028f753bcdad503fd20245304fd01e33510fde84647d12b004bd7d69f
 
 [[inherit]]
 id = "PARENT-DEFINITION-OF-DONE"
-parent_sha256 = "081423c3fc38059ee4ddb2cdace9329c86f3bf7192dc14218cc96708c84e0986"
+parent_sha256 = "58c1ad08c9049dfe05802975fb630a91cd51fbae03d09bc0261b3841bf6cac92"
 

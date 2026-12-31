@@ -32,10 +32,6 @@ static const msconnector_traefik_adapter_metadata traefik_metadata = {
     "connector-gap"
 };
 
-msconnector_origin msconnector_traefik_adapter_origin(void) {
-    return traefik_metadata.origin;
-}
-
 const msconnector_capabilities *msconnector_traefik_adapter_capabilities(void) {
     return &traefik_metadata.capabilities;
 }

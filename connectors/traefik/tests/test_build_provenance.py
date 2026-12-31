@@ -31,6 +31,8 @@ class BuildProvenanceTest(unittest.TestCase):
         driver.parent.mkdir(parents=True, mode=0o700)
         driver.write_bytes(b"bounded-build-driver")
         self.driver = driver
+        self.shared_driver = driver.parent / "build-c-service.sh"
+        self.shared_driver.write_bytes(b"bounded-shared-build-driver")
         self.helper = driver.parent / "build-provenance.py"
         self.helper.write_bytes(b"bounded-build-helper")
         self.source = self.root / "common/src/input.c"
@@ -254,7 +256,7 @@ class BuildProvenanceTest(unittest.TestCase):
         self.assertFalse(PROVENANCE.pending(self.receipt).exists())
 
     def test_actual_header_source_library_tool_or_binary_tampering_is_rejected(self):
-        for name in ("source", "header", "library", "tool", "binary", "driver", "helper"):
+        for name in ("source", "header", "library", "tool", "binary", "driver", "shared_driver", "helper"):
             with self.subTest(input=name):
                 value = self.build()
                 path = getattr(self, name)
@@ -282,7 +284,7 @@ class BuildProvenanceTest(unittest.TestCase):
 
     def test_rehashed_rebound_producer_driver_or_tool_is_rejected(self):
         original = self.build()
-        for field in ("producer", "driver"):
+        for field in ("producer", "driver", "shared_driver"):
             with self.subTest(field=field):
                 value = copy.deepcopy(original)
                 value[field] = PROVENANCE.binding(self.header)

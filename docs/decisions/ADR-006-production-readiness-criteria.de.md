@@ -80,7 +80,7 @@ vier Connectoren müssen die Bezeichnung nicht gleichzeitig erreichen.
 | R5 | Speichersicherheit und Härtung | Die R3-Tests und ein Lastlauf von 10 Minuten mit 100 Verbindungen bestehen in einem Build mit AddressSanitizer und UndefinedBehaviorSanitizer ohne Befund. Das Common-Fuzzing besteht. CodeQL und Sonar melden keinen offenen Befund der Schwere high oder critical im Connector oder in `common/`. Alle vier Connectoren werden mit denselben Härtungs-Flags gebaut: `-fstack-protector-strong`, `-fstack-clash-protection`, `-fcf-protection`, `-D_FORTIFY_SOURCE=3`, PIE und `-Wl,-z,relro,-z,now`. Der Host betreibt seine Worker ohne Root-Rechte. |
 | R6 | Gepflegter Host-Build | Der Build nimmt Host, libModSecurity, CRS und den QUIC-Vorsatz aus R1 aus festgelegten Versionen mit geprüften Prüfsummen. Nach einem Sicherheitsrelease einer dieser Komponenten folgen innerhalb von 14 Tagen die Version, der Patch eines gepatchten Hosts und die R3-Tests. Die CI baut einen gepatchten Host aus seinen festgelegten Quellen und schlägt fehl, wenn der Patch nicht mehr passt. |
 | R7 | Betriebsanleitung | Die Connector-Anleitung beschreibt Installation, eine minimale und eine CRS-Konfiguration, die empfohlenen Limits, den Betrieb ohne Root-Rechte, Dateirechte, die Wahl des Logs, Rotation und Datenschutz des Audit-Logs, TLS, HTTP/3, Reload, Upgrade und Rollback, was überwacht werden soll, das Verhalten bei einem Fehler der Engine und die bekannten Grenzen. Jede Beispielkonfiguration besteht `make check-config-<connector>`. |
-| R8 | Release | Ein Git-Tag mit semantischer Version auf `master`. Die Release Notes nennen für jeden reifen Connector die Host-Version, die Versionen von libModSecurity und CRS, die Run-ID des Nachweislaufs, den Lastbericht und die bekannten Grenzen. |
+| R8 | Release | Ein Git-Tag mit semantischer Version auf `main`. Die Release Notes nennen für jeden reifen Connector die Host-Version, die Versionen von libModSecurity und CRS, die Run-ID des Nachweislaufs, den Lastbericht und die bekannten Grenzen. |
 
 ### HTTP/3 für Apache und lighttpd
 
@@ -143,7 +143,7 @@ sie verschärfen. Lockern braucht eine Entscheidung des Owners.
 
 Die README-Tabelle und die Connector-Anleitung zeigen bei einem reifen Connector
 „produktionsreif seit `<version>`“. Die Bezeichnung wird entzogen, wenn R3 auf
-`master` fehlschlägt und nicht innerhalb von 7 Tagen behoben ist, wenn einem
+`main` fehlschlägt und nicht innerhalb von 7 Tagen behoben ist, wenn einem
 Sicherheitsrelease aus R6 nicht innerhalb von 14 Tagen gefolgt wird oder wenn
 ein Befund aus R5 länger als 14 Tage offen bleibt.
 
@@ -181,7 +181,7 @@ ein Befund aus R5 länger als 14 Tage offen bleibt.
 - HAProxy braucht einen Schalter für das allgemeine Log, wie die anderen drei
   Connectoren.
 - Die Bezeichnung ist nicht mehr dauerhaft. Sie hängt vom aktuellen Release und
-  vom Zustand von `master` ab.
+  vom Zustand von `main` ab.
 - Zuständigkeit: Der Parent verantwortet die Kriterien, die
   Betriebsanleitungen und die Releases. Das Framework verantwortet die
   wiederverwendbaren Live-Test-Runner und das Last-Harness.

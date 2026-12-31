@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          expected_framework=7cc749c69a17e482e895931a66ebaae25089af0b
+          expected_framework=fec342d05b760b2848db914082d6c2dcea052da6
           declared_framework=$(git rev-parse HEAD:modules/ModSecurity-test-Framework)
           actual_framework=$(git -C modules/ModSecurity-test-Framework rev-parse HEAD)
           test "$declared_framework" = "$expected_framework"
@@ -46,9 +46,9 @@ jobs:
           EXPECTED_PYTHON: ${{ steps.setup-python.outputs.python-path }}
         run: python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/checks/common/check-python-interpreter-contract.py --version-file .python-version --expected-python "$EXPECTED_PYTHON"
       - name: Validate the pinned Framework and explicit connector context
-        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-context@7cc749c69a17e482e895931a66ebaae25089af0b
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-context@fec342d05b760b2848db914082d6c2dcea052da6
         with:
-          framework-revision: 7cc749c69a17e482e895931a66ebaae25089af0b
+          framework-revision: fec342d05b760b2848db914082d6c2dcea052da6
       - name: Install hash-locked CI test dependency
         run: |
           python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/tools/install-ci-dependencies.py --ci-toolcache
@@ -102,6 +102,13 @@ jobs:
       - name: Check SPDX license headers of Parent sources
         if: ${{ !cancelled() }}
         run: python -P ci/tools/spdx-headers.py --check
+      - name: Run Parent-owned tooling tests
+        if: ${{ !cancelled() }}
+        run: |
+          set -eu
+          python -P ci/tools/test-frozen-sonar-updater.py
+          provenance_root="$(mktemp -d "$RUNNER_TEMP/build-provenance.XXXXXX")"
+          TMPDIR="$provenance_root" python -P connectors/traefik/tests/test_build_provenance.py
       - name: Check readiness evidence is bound to the product sources
         if: ${{ !cancelled() }}
         run: python -P ci/tools/check-readiness-evidence.py

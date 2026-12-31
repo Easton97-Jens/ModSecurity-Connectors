@@ -45,9 +45,9 @@ else:
 
 MAX_INPUT_BYTES = 512 * 1024
 # Inactive until the real published bootstrap and final review.
-APPROVED_WORKFLOW_PAYLOAD_LOADER_SHA256 = '4e1d987375cd48b4efb3fcba0a23e764b12a0e60805bff7f1ead48674f1d3c51'
-APPROVED_WORKFLOW_CONTRACT_SHA256 = 'bf5ed010dfcab68b4bad83e7c28bf9e022cd5ca79b5ea173aec0075bc96d2d59'
-APPROVED_PARENT_SONAR_PROJECTION_SHA256 = 'ecfc6b2013287076d86f702427645db5a8c2d0670b41ca4c8d960786f0b0040c'
+APPROVED_WORKFLOW_PAYLOAD_LOADER_SHA256 = 'f726d7f88681073aee2f876b77763cecf72bb423824213c4a841069cc48878ae'
+APPROVED_WORKFLOW_CONTRACT_SHA256 = 'a4b792754d6fc5dcada206a5ec7e8ac9c434d2e9802722d050abb1688dee53b1'
+APPROVED_PARENT_SONAR_PROJECTION_SHA256 = '84d1cec9134728247d072e2f6f7e49906e859fde014c921bfe8ba045b10f53e0'
 # Legacy reviewed baseline for the one-time handoff repair helper. The
 # manually dispatched updater does not compare future candidates to this hash;
 # candidate source-data syntax and independent Parent handoffs remain checked.
@@ -329,22 +329,6 @@ def _require_directory(path: Path, label: str) -> Path:
     if resolved != absolute or stat.S_ISLNK(metadata.st_mode) or not stat.S_ISDIR(metadata.st_mode):
         raise ContractError(f"{label} must be a real directory")
     return absolute
-
-
-def _root_relative_path(root: Path, relative: str) -> Path:
-    parts = Path(relative).parts
-    if not parts or Path(relative).is_absolute() or any(part in ("", ".", "..") for part in parts):
-        raise ContractError(f"unsafe registered Parent path: {relative}")
-    current = root
-    for part in parts[:-1]:
-        current = current / part
-        try:
-            metadata = os.lstat(current)
-        except OSError as error:
-            raise ContractError(f"registered Parent directory is unavailable: {relative}") from error
-        if stat.S_ISLNK(metadata.st_mode) or not stat.S_ISDIR(metadata.st_mode):
-            raise ContractError(f"registered Parent directory is unsafe: {relative}")
-    return current / parts[-1]
 
 
 def _read_regular(path: Path, label: str) -> bytes:

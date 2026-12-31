@@ -95,7 +95,6 @@ void msconnector_modsecurity_transaction_bind_contract(
 void msconnector_modsecurity_transaction_cleanup(msconnector_modsecurity_transaction *tx);
 int msconnector_modsecurity_process_connection(msconnector_modsecurity_transaction *tx, const msconnector_request *request, msconnector_decision *decision, msconnector_error *error);
 int msconnector_modsecurity_process_request_headers(msconnector_modsecurity_transaction *tx, const msconnector_request *request, msconnector_decision *decision, msconnector_error *error);
-int msconnector_modsecurity_process_request_body(msconnector_modsecurity_transaction *tx, const msconnector_request *request, msconnector_decision *decision, msconnector_error *error);
 int msconnector_modsecurity_append_request_body(msconnector_modsecurity_transaction *tx, const unsigned char *data, size_t size, msconnector_error *error);
 int msconnector_modsecurity_finish_request_body(msconnector_modsecurity_transaction *tx, msconnector_decision *decision, msconnector_error *error);
 int msconnector_modsecurity_process_response_headers(msconnector_modsecurity_transaction *tx, const msconnector_response *response, msconnector_decision *decision, msconnector_error *error);
@@ -107,9 +106,6 @@ int msconnector_modsecurity_process_response_headers_companion(
     msconnector_modsecurity_transaction *tx, const msconnector_response *response,
     msconnector_decision *decision, msconnector_error *error);
 int msconnector_modsecurity_process_response_body(msconnector_modsecurity_transaction *tx, const msconnector_response *response, msconnector_decision *decision, msconnector_error *error);
-int msconnector_modsecurity_process_response_body_companion(
-    msconnector_modsecurity_transaction *tx, const msconnector_response *response,
-    msconnector_decision *decision, msconnector_error *error);
 int msconnector_modsecurity_append_response_body(msconnector_modsecurity_transaction *tx, const unsigned char *data, size_t size, msconnector_error *error);
 int msconnector_modsecurity_append_response_body_companion(
     msconnector_modsecurity_transaction *tx, const unsigned char *data, size_t size,

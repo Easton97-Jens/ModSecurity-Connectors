@@ -530,7 +530,7 @@ the targeted rule and returned the 403 intervention.
 
 This connector is prepared for the Common SDK but remains `not_verified` / `connector-gap`.
 
-- Common configuration is initialized through `traefik_modsecurity_config_init()` and maps to `msconnector_config`.
+- Common configuration is initialized through `msconnector_config_init()` and maps to `msconnector_config`.
 - Request and response mapper contracts use thin C17 functions in `connectors/traefik/src/traefik_modsecurity_mapper.*`; dead macro aliases are not used.
 - The service host profile selects `integration_mode=forwardAuth`, prefers `X-Forwarded-Uri` then `X-Original-Uri`, and passes the mapper callbacks to the neutral HTTP authorization service.
 - Runtime decisions use Common decision/intervention models; the targeted smoke verifies a Common blocked-event JSONL record without body payload fields.

@@ -9,7 +9,7 @@ record and the seven-day archive.
 
 ## Current records
 
-Every `CR-*.md` file in this directory is current: its last change on `master`
+Every `CR-*.md` file in this directory is current: its last change on `main`
 is at most seven days old. This index lists no records, so pull requests do not
 edit it and do not conflict on it.
 

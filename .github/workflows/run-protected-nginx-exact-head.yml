@@ -18,7 +18,7 @@ jobs:
   framework:
     permissions:
       contents: read
-    uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/workflows/connector-protected-nginx-exact-head.yml@7cc749c69a17e482e895931a66ebaae25089af0b
+    uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/workflows/connector-protected-nginx-exact-head.yml@fec342d05b760b2848db914082d6c2dcea052da6
     with:
       pr_number: ${{ inputs.pr_number }}
       expected_head_sha: ${{ inputs.expected_head_sha }}

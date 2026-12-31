@@ -22,7 +22,7 @@ The EN/DE Change Record must truthfully describe scope, old/new behavior, actual
 
 Never invent SHA, PR number, CI/review/analysis result, merge status, runtime evidence, or delivery outcome.
 
-A pull request adds at most one report to `reports/`: its EN/DE Change Record. Later commits, review rounds, and CI or external analysis results of the same pull request update that record; they add no second record, audit, or evidence file. A report whose last change on `master` is more than seven days old is removed from the tree and linked by revision in the change-record index; files that active checks read keep their paths. `reports/README.md` holds the details.
+A pull request adds at most one report to `reports/`: its EN/DE Change Record. Later commits, review rounds, and CI or external analysis results of the same pull request update that record; they add no second record, audit, or evidence file. A report whose last change on `main` is more than seven days old is removed from the tree and linked by revision in the change-record index; files that active checks read keep their paths. `reports/README.md` holds the details.
 
 ## Local task reports
 
@@ -30,6 +30,6 @@ Task and analysis reports under `.codex/Analyse/` and `.codex/reports/` are loca
 
 ## PR lifecycle evidence
 
-For actual authorized PR lifecycle work retain only observed repository-scoped facts: ownership/authorization, current head SHA, dependencies/order, required checks/reviews/conversations/analysis, merge/closure result, resulting master SHA where applicable, restoration, and branch-cleanup disposition.
+For actual authorized PR lifecycle work retain only observed repository-scoped facts: ownership/authorization, current head SHA, dependencies/order, required checks/reviews/conversations/analysis, merge/closure result, resulting main SHA where applicable, restoration, and branch-cleanup disposition.
 
 Parent, Framework, and MRTS lifecycle evidence remain separate even when cross-repository ordering is described.
