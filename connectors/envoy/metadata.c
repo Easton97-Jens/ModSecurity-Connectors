@@ -29,10 +29,6 @@ static const msconnector_envoy_adapter_metadata envoy_metadata = {
     "connector-gap"
 };
 
-msconnector_origin msconnector_envoy_adapter_origin(void) {
-    return envoy_metadata.origin;
-}
-
 const msconnector_envoy_adapter_metadata *msconnector_envoy_adapter_metadata_get(void) {
     return &envoy_metadata;
 }

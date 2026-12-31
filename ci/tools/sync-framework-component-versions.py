@@ -32,7 +32,6 @@ import runpy
 from types import SimpleNamespace
 import stat
 import subprocess
-import sys
 import tempfile
 from urllib.parse import urlsplit
 

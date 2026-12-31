@@ -215,14 +215,6 @@ func validHTTPProtocol(s string) bool {
 	return strings.HasPrefix(s, "HTTP/") && len(s) <= 16 && !strings.ContainsAny(s, "\r\n\x00")
 }
 
-func parseServerAddr(s string) (string, int, error) {
-	h, p, err := netSplitHostPort(s)
-	if err != nil || h == "" || p < 1 || p > 65535 {
-		return "", 0, ErrInvalidRequest
-	}
-	return h, p, nil
-}
-
 func validMethod(s string) bool {
 	if s == "" {
 		return false

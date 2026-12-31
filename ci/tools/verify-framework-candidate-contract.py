@@ -331,22 +331,6 @@ def _require_directory(path: Path, label: str) -> Path:
     return absolute
 
 
-def _root_relative_path(root: Path, relative: str) -> Path:
-    parts = Path(relative).parts
-    if not parts or Path(relative).is_absolute() or any(part in ("", ".", "..") for part in parts):
-        raise ContractError(f"unsafe registered Parent path: {relative}")
-    current = root
-    for part in parts[:-1]:
-        current = current / part
-        try:
-            metadata = os.lstat(current)
-        except OSError as error:
-            raise ContractError(f"registered Parent directory is unavailable: {relative}") from error
-        if stat.S_ISLNK(metadata.st_mode) or not stat.S_ISDIR(metadata.st_mode):
-            raise ContractError(f"registered Parent directory is unsafe: {relative}")
-    return current / parts[-1]
-
-
 def _read_regular(path: Path, label: str) -> bytes:
     absolute = _absolute(path)
     try:

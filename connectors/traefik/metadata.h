@@ -10,7 +10,6 @@ extern "C" {
 
 typedef msconnector_adapter_metadata msconnector_traefik_adapter_metadata;
 
-msconnector_origin msconnector_traefik_adapter_origin(void);
 const msconnector_capabilities *msconnector_traefik_adapter_capabilities(void);
 const msconnector_traefik_adapter_metadata *msconnector_traefik_adapter_metadata_get(void);
 

@@ -1,11 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "envoy_modsecurity_mapper.h"
 
-void envoy_modsecurity_config_init(msconnector_config *config)
-{
-    msconnector_generic_config_init(config);
-}
-
 int envoy_modsecurity_map_request(
     const envoy_modsecurity_request *src,
     const msconnector_request_mapper_contract *contract,

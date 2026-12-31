@@ -33,14 +33,6 @@ static const msconnector_haproxy_adapter_metadata haproxy_metadata = {
     "requires_runtime_evidence"
 };
 
-msconnector_origin msconnector_haproxy_adapter_origin(void) {
-    return haproxy_metadata.origin;
-}
-
-const msconnector_capabilities *msconnector_haproxy_adapter_capabilities(void) {
-    return &haproxy_metadata.capabilities;
-}
-
 const msconnector_haproxy_adapter_metadata *msconnector_haproxy_adapter_metadata_get(void) {
     return &haproxy_metadata;
 }

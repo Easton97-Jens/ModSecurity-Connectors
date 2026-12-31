@@ -30,10 +30,6 @@ static const msconnector_lighttpd_adapter_metadata lighttpd_metadata = {
     "partial_runtime_path"
 };
 
-msconnector_origin msconnector_lighttpd_adapter_origin(void) {
-    return lighttpd_metadata.origin;
-}
-
 const msconnector_lighttpd_adapter_metadata *msconnector_lighttpd_adapter_metadata_get(void) {
     return &lighttpd_metadata;
 }
