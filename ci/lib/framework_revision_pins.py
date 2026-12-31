@@ -92,6 +92,11 @@ def load_framework_revision_pins(root: Path) -> dict[str, int | str]:
     return parse_framework_revision_pins(_read_lock(root))
 
 
+def load_project_version_pins(root: Path) -> dict[str, int | str]:
+    """Load shared toolchain and ordinary revision pins through the same strict parser."""
+    return load_framework_revision_pins(root)
+
+
 def parse_project_version_pins(data: bytes) -> dict[str, int | str]:
     """Parse the shared version lock with the same closed data contract."""
     return parse_framework_revision_pins(data)

@@ -23,7 +23,8 @@ The tree still held code that nothing calls, references to the former repository
 
 ## Implementation decision and rationale
 
-- Dead code: 30 C functions, four Go functions, disabled `#if 0` blocks, unused Python helpers, the unreachable part of `scripts/generate_compiler_guides.py`, and `scripts/generate_current_documentation.py`.
+- Dead code: 25 C functions, four Go functions, disabled `#if 0` blocks, unused Python helpers, the unreachable part of `scripts/generate_compiler_guides.py`, and `scripts/generate_current_documentation.py`.
+- Functions that look unused but stay: Framework contracts or tests name `msconnector_non_crypto_hash_*`, `msconnector_rule_collection_from_config`, the `config_init` functions of the Envoy and Traefik mappers, and `load_project_version_pins`.
 - Former repository: policies and guides name `main` and this repository. `.gitleaksignore` is gone, because all of its entries name commits that do not exist here. Historical references in origin files and in older records stay.
 - Shared code: `common/runtime/response_companion_service.h` holds the response companion of the HTTP authorization services. The Envoy and Traefik adapters keep their names, default socket path, profile, and ready flag. It is a header because the Framework tests compile the adapters against fixed source lists.
 - Shared code: `common/runtime/runtime_helpers.h` holds one monotonic clock and one bounded text length for four files. Copies that Framework tests extract by name stay, and so does `response_companion_client.c`, which the HAProxy overlay copies into the HAProxy tree.
@@ -45,6 +46,8 @@ The tree still held code that nothing calls, references to the former repository
 - `connectors/traefik/tests/test_build_provenance.py` (25 tests) and `ci/tools/test-frozen-sonar-updater.py` (4 tests): passed.
 - `scripts/generate_compiler_guides.py`: no change in the generated pages.
 - Gitleaks 8.30.1 over all commits with and without `.gitleaksignore`: 72 findings both times.
+- All 126 Framework `check-*` targets on this change and on `main` f098ce7e: same exit codes, after `check-common-security-contract` was repaired by restoring the hash helpers.
+- `run-active-tests.py` for the groups inventory, supply-chain, common, and protocol: passed.
 - SPDX header, readiness evidence, configuration reference, and V3.2 structure checks: passed.
 
 ## Security impact

@@ -4,7 +4,6 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
 
 #include "common/runtime/http_authorization_service.h"
@@ -60,7 +59,8 @@ static inline int msconnector_response_companion_service_init(
     memset(companion, 0, sizeof(*companion));
     msconnector_runtime_response_companion_registry_init(
         &companion->runtime_transactions);
-    (void)snprintf(companion->socket_path, sizeof(companion->socket_path), "%s", selected);
+    /* safe_socket_path() bounds the length below the buffer size. */
+    memcpy(companion->socket_path, selected, strlen(selected) + 1U);
     companion->ttl_ms = ttl_ms;
     companion->max_header_count = MSCONNECTOR_MAX_HEADER_COUNT;
     companion->max_header_bytes = MSCONNECTOR_MAX_TOTAL_HEADER_BYTES;

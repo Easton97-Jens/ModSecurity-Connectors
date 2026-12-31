@@ -17,6 +17,9 @@ static uint64_t hash_int_continue(uint64_t hash, int value) { return hash_bytes_
 /* JSONL publishes flags as true or false, so the chain hashes 0 or 1. */
 static uint64_t hash_flag_continue(uint64_t hash, int value) { return hash_int_continue(hash, value != 0); }
 
+uint64_t msconnector_non_crypto_hash_bytes(const unsigned char *data, size_t size) { return hash_bytes_continue(FNV_OFFSET, data, size); }
+uint64_t msconnector_non_crypto_hash_string(const char *value) { return hash_string_continue(FNV_OFFSET, value); }
+
 uint64_t msconnector_integrity_event_hash(const msconnector_event *event, uint64_t previous_hash) {
     uint64_t hash = hash_bytes_continue(FNV_OFFSET, (const unsigned char *)&previous_hash, sizeof(previous_hash));
     char uri[MSCONNECTOR_EVENT_URI_SAFE_BUFFER_SIZE];

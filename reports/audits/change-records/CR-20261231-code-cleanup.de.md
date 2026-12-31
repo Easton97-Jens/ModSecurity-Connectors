@@ -23,7 +23,8 @@ Im Repository lag noch Code, den nichts aufruft, dazu Verweise auf das frühere 
 
 ## Implementierungsentscheidung und Begründung
 
-- Toter Code: 30 C-Funktionen, vier Go-Funktionen, abgeschaltete `#if 0`-Blöcke, unbenutzte Python-Helfer, der unerreichbare Teil von `scripts/generate_compiler_guides.py` und `scripts/generate_current_documentation.py`.
+- Toter Code: 25 C-Funktionen, vier Go-Funktionen, abgeschaltete `#if 0`-Blöcke, unbenutzte Python-Helfer, der unerreichbare Teil von `scripts/generate_compiler_guides.py` und `scripts/generate_current_documentation.py`.
+- Funktionen, die unbenutzt aussehen, aber bleiben: Framework-Verträge oder -Tests nennen `msconnector_non_crypto_hash_*`, `msconnector_rule_collection_from_config`, die `config_init`-Funktionen der Mapper für Envoy und Traefik und `load_project_version_pins`.
 - Früheres Repository: Regeln und Anleitungen nennen `main` und dieses Repository. `.gitleaksignore` entfällt, weil alle Einträge Commits nennen, die es hier nicht gibt. Historische Verweise in Origin-Dateien und älteren Records bleiben.
 - Gemeinsamer Code: `common/runtime/response_companion_service.h` enthält den Response-Companion der HTTP-Autorisierungsdienste. Die Adapter für Envoy und Traefik behalten Namen, Standard-Socketpfad, Profil und Bereitschaftsflag. Es ist ein Header, weil die Framework-Tests die Adapter mit festen Quelllisten kompilieren.
 - Gemeinsamer Code: `common/runtime/runtime_helpers.h` enthält eine monotone Uhr und eine begrenzte Textlänge für vier Dateien. Kopien, die Framework-Tests namentlich herauslösen, bleiben, ebenso `response_companion_client.c`, das das HAProxy-Overlay in den HAProxy-Baum kopiert.
@@ -45,6 +46,8 @@ Im Repository lag noch Code, den nichts aufruft, dazu Verweise auf das frühere 
 - `connectors/traefik/tests/test_build_provenance.py` (25 Tests) und `ci/tools/test-frozen-sonar-updater.py` (4 Tests): bestanden.
 - `scripts/generate_compiler_guides.py`: keine Änderung an den erzeugten Seiten.
 - Gitleaks 8.30.1 über alle Commits mit und ohne `.gitleaksignore`: beide Male 72 Funde.
+- Alle 126 `check-*`-Ziele des Frameworks mit dieser Änderung und auf `main` f098ce7e: gleiche Exit-Codes, nachdem die zurückgeholten Hash-Helfer `check-common-security-contract` repariert haben.
+- `run-active-tests.py` für die Gruppen inventory, supply-chain, common und protocol: bestanden.
 - Prüfungen für SPDX-Header, Readiness-Nachweis, Konfigurationsreferenz und V3.2-Struktur: bestanden.
 
 ## Security-Auswirkung

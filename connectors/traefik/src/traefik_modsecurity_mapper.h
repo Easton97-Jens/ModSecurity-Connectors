@@ -14,6 +14,8 @@ extern "C" {
 typedef msconnector_generic_request_source traefik_modsecurity_request;
 typedef msconnector_generic_response_source traefik_modsecurity_response;
 
+void traefik_modsecurity_config_init(msconnector_config *config);
+
 int traefik_modsecurity_map_request(
     const traefik_modsecurity_request *source,
     const msconnector_request_mapper_contract *contract,

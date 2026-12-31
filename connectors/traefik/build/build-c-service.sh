@@ -1,5 +1,5 @@
-# shellcheck shell=sh
 # SPDX-License-Identifier: Apache-2.0
+# shellcheck shell=sh
 #
 # Shared build of the Traefik C services. build-connector.sh and
 # build-engine-service.sh set REPO_ROOT, SCRIPT_DIR and the SERVICE_* values,
