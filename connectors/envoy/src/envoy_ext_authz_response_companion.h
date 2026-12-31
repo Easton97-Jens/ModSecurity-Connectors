@@ -5,8 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "common/runtime/msconnector_runtime.h"
-#include "common/runtime/response_companion_transport.h"
+#include "common/runtime/response_companion_service.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -14,20 +13,9 @@ extern "C" {
 
 #define MSCONNECTOR_ENVOY_EXT_AUTHZ_COMPANION_SOCKET \
     "/run/modsecurity/envoy-ext-authz-companion.sock"
-#define MSCONNECTOR_ENVOY_EXT_AUTHZ_COMPANION_SOCKET_SIZE 108U
 
-/* Host-specific configuration only. Correlation, state transitions, and
- * response processing live in the common opaque-handle MRC1 transport. */
-typedef struct msconnector_envoy_ext_authz_response_companion {
-    msconnector_runtime_response_companion_registry runtime_transactions;
-    msconnector_response_companion_transport transport;
-    int transport_initialized;
-    int transport_ready;
-    uint64_t ttl_ms;
-    size_t max_header_count;
-    size_t max_header_bytes;
-    char socket_path[MSCONNECTOR_ENVOY_EXT_AUTHZ_COMPANION_SOCKET_SIZE];
-} msconnector_envoy_ext_authz_response_companion;
+typedef msconnector_response_companion_service
+    msconnector_envoy_ext_authz_response_companion;
 
 int msconnector_envoy_ext_authz_response_companion_init(
     msconnector_envoy_ext_authz_response_companion *companion,

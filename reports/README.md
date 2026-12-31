@@ -38,7 +38,7 @@ them.
 
 ## Archiving after seven days
 
-A report whose last change on `master` is more than seven days old is removed
+A report whose last change on `main` is more than seven days old is removed
 from the tree. The [change-record index](audits/change-records/README.md) names
 the revision that still contains it. Files that active checks read keep their
 paths: `current/`, the configuration inventory, the architecture and evidence

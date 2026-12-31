@@ -486,19 +486,6 @@ func (o *compositeObserver) Observe(event composite.Event) error {
 	return nil
 }
 
-func (o *compositeObserver) fail(err error) error {
-	if o == nil {
-		return err
-	}
-	o.mu.Lock()
-	if o.lastErr == nil {
-		o.lastErr = err
-	}
-	first := o.lastErr
-	o.mu.Unlock()
-	return first
-}
-
 func (o *compositeObserver) Err() error {
 	if o == nil {
 		return errors.New("event observer is unavailable")

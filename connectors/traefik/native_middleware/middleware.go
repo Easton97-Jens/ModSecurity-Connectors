@@ -943,17 +943,6 @@ func (state *streamState) responseFailure() error {
 	return state.terminalError
 }
 
-func (state *streamState) recordResponseError(err error) {
-	if err == nil {
-		return
-	}
-	state.mu.Lock()
-	if state.terminalError == nil {
-		state.terminalError = err
-	}
-	state.mu.Unlock()
-}
-
 func (state *streamState) pendingRequestResult() (Decision, error) {
 	state.mu.Lock()
 	defer state.mu.Unlock()

@@ -33,12 +33,7 @@ static int traefik_handoff_response_companion(
     const msconnector_runtime_response_companion_handoff *handoff)
 {
     const msconnector_runtime *runtime = handoff->runtime;
-    msconnector_runtime_transaction *transaction = handoff->transaction;
-    char *response_handle = handoff->response_handle;
-    msconnector_error *error = handoff->error;
     msconnector_traefik_forwardauth_response_companion *companion = handoff->userdata;
-    const size_t configured_timeout =
-        msconnector_runtime_late_intervention_timeout_ms(runtime);
 
     if (runtime == NULL || companion == NULL) {
         return 0;
@@ -55,29 +50,15 @@ static int traefik_handoff_response_companion(
                 msconnector_runtime_total_header_limit(runtime))) {
             return 0;
         }
-        if (!msconnector_runtime_response_companion_registry_configure(
-                &companion->runtime_transactions,
-                msconnector_runtime_response_companion_pending_limit(runtime),
-                msconnector_runtime_response_companion_total_limit(runtime), error)) {
+        if (!msconnector_response_companion_service_configure(companion, runtime,
+                handoff->error)) {
             return 0;
         }
         atomic_store_explicit(&traefik_response_companion_ready, 1,
             memory_order_release);
     }
-    if (!msconnector_response_companion_transport_ensure_started(
-            &companion->transport, &companion->runtime_transactions,
-            &companion->transport_initialized, &companion->transport_ready,
-            &(msconnector_response_companion_transport_options){
-                "traefik", companion->socket_path, companion->max_header_count,
-                companion->max_header_bytes,
-                configured_timeout == 0U ?
-                MSCONNECTOR_RESPONSE_COMPANION_TRANSPORT_DEFAULT_TIMEOUT_MS :
-                configured_timeout}, error)) {
-        return 0;
-    }
-    return msconnector_runtime_response_companion_handoff_with_handle(
-        &companion->runtime_transactions, transaction, companion->ttl_ms,
-        response_handle, error);
+    return msconnector_response_companion_service_handoff(companion, "traefik",
+        handoff);
 }
 
 static int traefik_shutdown_response_companion(void *userdata,
@@ -89,20 +70,7 @@ static int traefik_shutdown_response_companion(void *userdata,
             &traefik_response_companion_ready, memory_order_acquire)) {
         return 1;
     }
-    if (companion->transport_ready &&
-        !msconnector_response_companion_transport_stop(&companion->transport, error)) {
-        return 0;
-    }
-    return msconnector_runtime_response_companion_registry_shutdown(
-        &companion->runtime_transactions, error);
-}
-
-static int traefik_revoke_response_companion(void *userdata,
-    const char *response_handle, msconnector_error *error)
-{
-    msconnector_traefik_forwardauth_response_companion *companion = userdata;
-    return companion != NULL && msconnector_runtime_response_companion_revoke_handle(
-        &companion->runtime_transactions, response_handle, error);
+    return msconnector_response_companion_service_shutdown(companion, error);
 }
 
 static int traefik_confirm_response_companion(void *userdata,
@@ -125,7 +93,7 @@ static const msconnector_http_authorization_profile traefik_forwardauth_profile 
     traefik_modsecurity_map_response,
     traefik_handoff_response_companion,
     &traefik_response_companion,
-    traefik_revoke_response_companion,
+    msconnector_response_companion_service_revoke,
     traefik_shutdown_response_companion,
     NULL,
     NULL

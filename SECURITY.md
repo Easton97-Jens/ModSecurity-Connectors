@@ -28,10 +28,10 @@ and exploit payloads from the report and any attachments.
 
 ## Supported versions
 
-Security reports are assessed against the current `master` branch. No older
+Security reports are assessed against the current `main` branch. No older
 release line is currently declared as supported for security fixes. If you can
 reproduce the issue only on an older revision, include that revision and check
-whether it also affects current `master`.
+whether it also affects current `main`.
 
 ## Scope and safe research
 

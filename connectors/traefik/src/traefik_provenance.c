@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #define _GNU_SOURCE
 #include "traefik_provenance.h"
+#include "common/runtime/runtime_helpers.h"
 #include "msconnector/memory.h"
 
 #include <errno.h>
@@ -54,16 +55,10 @@ static struct {
     reservation slots[PROVENANCE_SLOTS];
 } server = {.lock = PTHREAD_MUTEX_INITIALIZER, .listener = -1};
 
-static uint64_t now_ms(void) {
-    struct timespec now;
-    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return 0U;
-    return (uint64_t)now.tv_sec * 1000U + (uint64_t)now.tv_nsec / 1000000U;
-}
-
 static int transfer(int fd, unsigned char *data, size_t size, int writing) {
-    const uint64_t deadline = now_ms() + 1000U;
+    const uint64_t deadline = msconnector_monotonic_ms() + 1000U;
     while (size != 0U) {
-        uint64_t now = now_ms();
+        uint64_t now = msconnector_monotonic_ms();
         struct pollfd item = {.fd = fd, .events = writing ? POLLOUT : POLLIN};
         ssize_t count;
         if (now == 0U || now >= deadline ||
@@ -146,7 +141,7 @@ static int snapshot_slot(size_t index, reservation *snapshot) {
     int fd = -1;
     pthread_mutex_lock(&server.lock);
     reservation *slot = &server.slots[index];
-    uint64_t now = now_ms();
+    uint64_t now = msconnector_monotonic_ms();
     if (slot->used && (now == 0U || now >= slot->expires)) discard(slot);
     if (slot->used) {
         fd = fcntl(slot->fd, F_DUPFD_CLOEXEC, 0);
@@ -190,7 +185,7 @@ static int prepare_reply(size_t index, const reservation *snapshot,
     int ready = 0;
     pthread_mutex_lock(&server.lock);
     reservation *slot = current_slot(index, snapshot);
-    uint64_t now = now_ms();
+    uint64_t now = msconnector_monotonic_ms();
     if (slot != NULL && slot->consumed && slot->complete && !slot->queried) {
         if (now == 0U || now >= slot->expires || !confirm_reply(slot)) {
             discard(slot);
@@ -228,7 +223,7 @@ static int inspect_slot(size_t index, const reservation *snapshot,
     int query_ready = 0;
     pthread_mutex_lock(&server.lock);
     reservation *slot = current_slot(index, snapshot);
-    uint64_t now = now_ms();
+    uint64_t now = msconnector_monotonic_ms();
     if (slot == NULL) {
         pthread_mutex_unlock(&server.lock);
         return 0;
@@ -284,7 +279,7 @@ static void accept_reservation(void) {
         slot->fd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
         if (slot->fd >= 0) {
             slot->used = 1;
-            slot->expires = now_ms() + PROVENANCE_TTL_MS;
+            slot->expires = msconnector_monotonic_ms() + PROVENANCE_TTL_MS;
             slot->provenance = provenance;
             memcpy(slot->token, token, sizeof(token));
             memcpy(response + 13U, token, 64U);
@@ -325,10 +320,6 @@ static int safe_parent(const char *path) {
         lstat(parent, &info) == 0 && S_ISDIR(info.st_mode) && info.st_uid == geteuid() &&
         (info.st_mode & 0777U) == 0700U &&
         msconnector_runtime_private_directory_ancestors_are_safe(parent);
-}
-
-int msconnector_traefik_provenance_start(const char *path) {
-    return msconnector_traefik_provenance_start_with_confirmation(path, NULL, NULL);
 }
 
 int msconnector_traefik_provenance_start_with_confirmation(const char *path,
@@ -405,7 +396,7 @@ static int find_slot_snapshot(const msconnector_header *header, int consumed,
     size_t *index, reservation *snapshot) {
     int found = 0;
     pthread_mutex_lock(&server.lock);
-    uint64_t now = now_ms();
+    uint64_t now = msconnector_monotonic_ms();
     for (size_t i = 0U; i < PROVENANCE_SLOTS; ++i) {
         const reservation *slot = &server.slots[i];
         if (!slot_accepts_stage(slot, consumed, now) ||
@@ -434,7 +425,7 @@ static int claim_snapshot(size_t index, const reservation *snapshot, int idle,
     int success = 0;
     pthread_mutex_lock(&server.lock);
     reservation *slot = current_slot(index, snapshot);
-    if (slot_accepts_stage(slot, 0, now_ms())) {
+    if (slot_accepts_stage(slot, 0, msconnector_monotonic_ms())) {
         if (idle) {
             *storage = slot->provenance;
             slot->consumed = 1;
@@ -451,7 +442,7 @@ static int complete_snapshot(size_t index, const reservation *snapshot, int idle
     int success = 0;
     pthread_mutex_lock(&server.lock);
     reservation *slot = current_slot(index, snapshot);
-    if (slot_accepts_stage(slot, 1, now_ms())) {
+    if (slot_accepts_stage(slot, 1, msconnector_monotonic_ms())) {
         if (idle) {
             slot->reply_status = status;
             if (response_handle != NULL) memcpy(slot->response_handle, response_handle, 65U);

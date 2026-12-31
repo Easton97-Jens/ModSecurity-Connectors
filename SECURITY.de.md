@@ -29,10 +29,10 @@ Anhängen.
 
 ## Unterstützte Versionen
 
-Sicherheitsberichte werden gegen den aktuellen `master`-Branch bewertet. Für
+Sicherheitsberichte werden gegen den aktuellen `main`-Branch bewertet. Für
 Sicherheitsfixes ist derzeit keine ältere Release-Linie als unterstützt
 deklariert. Wenn sich das Problem nur auf einer älteren Revision reproduzieren
-lässt, nenne diese Revision und prüfe, ob auch das aktuelle `master` betroffen
+lässt, nenne diese Revision und prüfe, ob auch das aktuelle `main` betroffen
 ist.
 
 ## Geltungsbereich und sichere Forschung

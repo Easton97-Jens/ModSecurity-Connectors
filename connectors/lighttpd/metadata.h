@@ -10,7 +10,6 @@ extern "C" {
 
 typedef msconnector_adapter_metadata msconnector_lighttpd_adapter_metadata;
 
-msconnector_origin msconnector_lighttpd_adapter_origin(void);
 const msconnector_lighttpd_adapter_metadata *msconnector_lighttpd_adapter_metadata_get(void);
 
 #ifdef __cplusplus

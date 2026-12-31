@@ -2,7 +2,7 @@
 
 ## Scope
 
-This policy governs eligible non-trivial versioned Parent product work through `verified_pr`. It does not authorize merge to `master`.
+This policy governs eligible non-trivial versioned Parent product work through `verified_pr`. It does not authorize merge to `main`.
 
 A current user instruction such as `do not commit`, `do not push`, `local only`, or `do not create a PR` disables that action.
 
@@ -12,7 +12,7 @@ Use as applicable:
 
 `delivery_not_applicable`, `local_complete`, `committed`, `pushed`, `pr_open`, `checks_pending`, `remediation_required`, `verified_pr`, `blocked`, `failed`.
 
-`verified_pr` is the highest standing-delivery state without explicit master integration authorization.
+`verified_pr` is the highest standing-delivery state without explicit main integration authorization.
 
 ## Preconditions
 
@@ -48,4 +48,4 @@ Only current-head checks/reviews/Quality Gates are evidence.
 
 Enter `verified_pr` only when required current-SHA GitHub checks and applicable CI Quality Gates passed, no required task-owned check is pending/cancelled/unknown, actionable task-owned review feedback is resolved, PR/Change Record match the final diff, and no task-owned monitor/process remains active.
 
-Do not merge automatically. Read `master-integration.md` only when the current prompt explicitly requests Parent master integration.
+Do not merge automatically. Read `master-integration.md` only when the current prompt explicitly requests Parent main integration.

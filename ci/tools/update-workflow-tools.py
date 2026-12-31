@@ -548,12 +548,6 @@ class WorkflowInventory:
         }
 
 
-def workflow_source_paths(root: Path) -> list[Path]:
-    """Return every regular Connector workflow without following symlinks."""
-
-    return WorkflowInventory(root).source_paths()
-
-
 PRIVATE_SONAR_WORKFLOW = ".github/workflows/sonarqube.yml"
 PRIVATE_SONAR_SUFFIX = "/.github/actions/sonar-private"
 WORKFLOW_DESCRIPTION_PREFIX = "workflow "
@@ -1639,24 +1633,6 @@ def runner_temp_root() -> Path:
     """Return the owned physical runner temp root without accepting a symlink."""
 
     return RunnerTempBoundary.from_environment().root
-
-
-def runner_temp_relative_path(path: Path, runner_root: Path) -> Path:
-    """Return one lexical strict child path for a previously verified root."""
-
-    return RunnerTempBoundary(runner_root).lexical_relative(path)
-
-
-def reject_runner_temp_symlinks(runner_root: Path, relative: Path) -> None:
-    """Reject every existing lexical component that could redirect candidate I/O."""
-
-    RunnerTempBoundary(runner_root).reject_symlinks(relative)
-
-
-def resolved_runner_temp_child(path: Path, runner_root: Path, *, strict: bool) -> Path:
-    """Canonicalize a candidate path and prove it remains a strict temp child."""
-
-    return RunnerTempBoundary(runner_root).resolved_child(path, strict=strict)
 
 
 def runner_temp_path(path: Path, *, for_write: bool) -> Path:

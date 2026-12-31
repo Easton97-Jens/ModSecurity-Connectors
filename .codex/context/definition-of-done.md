@@ -64,4 +64,4 @@ Do not copy domain checklists here. Apply the relevant primary owner(s):
 
 ## Final report
 
-State the overall outcome, requirement-by-requirement disposition, significant checks/results, blockers/limitations, delivery state, and whether any commit/push/PR/merge/master change occurred.
+State the overall outcome, requirement-by-requirement disposition, significant checks/results, blockers/limitations, delivery state, and whether any commit/push/PR/merge/main change occurred.

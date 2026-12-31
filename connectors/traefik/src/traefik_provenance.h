@@ -8,7 +8,6 @@
 
 /* Opt-in, process-owned private reservation listener. The path must not
  * exist and must have a canonical, service-owned mode-0700 parent. */
-int msconnector_traefik_provenance_start(const char *path);
 typedef int (*msconnector_traefik_provenance_confirm)(void *userdata,
     const char *response_handle, msconnector_error *error);
 /* Callback must only touch the Common registry and must not enter MTP1.

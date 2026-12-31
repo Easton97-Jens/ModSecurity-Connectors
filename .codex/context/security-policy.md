@@ -33,6 +33,6 @@ Never expose/store tokens, passwords, private keys, credential-bearing URLs, Aut
 
 ## Delivery blocker
 
-A reportable high/critical-impact finding blocks `complete`, `verified_pr`, and master integration until it is fixed and verified, proven inapplicable/already safe, or explicitly deferred/risk-accepted by the current user with the residual risk recorded.
+A reportable high/critical-impact finding blocks `complete`, `verified_pr`, and main integration until it is fixed and verified, proven inapplicable/already safe, or explicitly deferred/risk-accepted by the current user with the residual risk recorded.
 
 Security work never grants installation, Git, GitHub, merge, system, service, or deployment authority.

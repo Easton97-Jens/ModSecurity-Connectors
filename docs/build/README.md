@@ -165,14 +165,14 @@ The updater retains its separate candidate boundary. The checked-in
 | --- | --- | --- |
 | `resolve-python-patch` | Exact trusted event SHA and current canonical `.python-version`; `contents: read` | Calls the fixed official structured Python release API `https://www.python.org/api/v2/downloads/release/?is_published=true` through HTTPS with exact host `www.python.org`, no redirects, `application/json`, bounded response handling, and schema validation. Its tested `--check --json` interface emits `status`, `current_version`, `latest_version`, and `update_available`; it proposes only a higher stable `3.15.N` patch. |
 | `validate-python-patch` | Exact trusted event SHA and independently installed candidate; `contents: read` | Re-resolves the candidate with `--expected-version`, verifies the exact candidate interpreter, installs hash-locked CI dependencies, runs `pip check`, compile/contracts/focused tests, and `make check-ci-security-contract`; it performs no source or branch mutation. |
-| `publish-python-update` | Canonical non-fork `master` event, current trusted `origin/master`; normal `GITHUB_TOKEN` has `contents: read` | The sole App-secret consumer mints the existing pinned GitHub App token with only `Contents: write` and `Pull requests: write`, rebuilds the maintenance branch from current master, and may create or update only the matching same-repository Draft PR. |
+| `publish-python-update` | Canonical non-fork `main` event, current trusted `origin/main`; normal `GITHUB_TOKEN` has `contents: read` | The sole App-secret consumer mints the existing pinned GitHub App token with only `Contents: write` and `Pull requests: write`, rebuilds the maintenance branch from current master, and may create or update only the matching same-repository Draft PR. |
 | `report-python-update-outcome` | Always runs; `permissions: {}` | Fails closed on inconsistent resolver/validator/publisher results and writes an English/German summary for either the current or independently validated/published result. |
 
 The only triggers are the scheduled Monday run and a manual
 `workflow_dispatch`; there is no push or pull-request trigger. The concurrency
 group is `modsecurity-conector-python-version-maintenance-${{ github.repository }}`
 with `cancel-in-progress: false`. Resolver, validator, and publisher each
-require the exact canonical repository, non-fork event, literal `master`
+require the exact canonical repository, non-fork event, literal `main`
 default branch/ref, and schedule-or-manual event before checking out
 `${{ github.sha }}` with the pinned Framework submodule and without persisted credentials.
 
@@ -201,7 +201,7 @@ field in `ci/tooling/project-versions.lock.json` plus its `.python-version` view
 nor PR exists. It reuses a branch only with exactly one matching same-
 repository Draft PR whose title, marker, head/base, and disabled auto-merge
 state all verify. After checking its historical scope, it rebuilds from current
-`origin/master`, stages only `ci/tooling/project-versions.lock.json` and `.python-version`, and uses the exact
+`origin/main`, stages only `ci/tooling/project-versions.lock.json` and `.python-version`, and uses the exact
 `--force-with-lease=refs/heads/$UPDATE_BRANCH:$EXPECTED_REMOTE_TIP` form for a
 verified replacement branch. It never does an unconditional force push,
 default-branch push, merge, or auto-merge.
@@ -239,7 +239,7 @@ transaction as the primary targets. Only existing source SHA fields and the
 archive's `inventory_sha256` may change; existing archive `source_sha256` fields
 may also follow proven changes to registered test sources. Case IDs, selectors,
 profiles, source paths and archived definitions remain fixed. A separate
-`--verify-companions --base` reconstruction from trusted master proves exact
+`--verify-companions --base` reconstruction from trusted main proves exact
 primary and companion bytes before staging and again with `--staged` afterwards.
 Changed companions must remain regular `100644` files with modification status
 `M`. The existing one-updater-commit rule still governs reuse of an open update
@@ -402,15 +402,15 @@ at exact head `c7bbc70bcf729d148a7d87f45ca352ae7247416b`: the validator
 was skipped and created no output pull request, commit, or branch. This does
 not establish a SonarQube result, PR merge, or resolution of the historical
 validator-isolation finding, which was closed by separately recorded exact-head
-and protected-master evidence. It is not evidence for this newer source-preservation correction.
+and protected-main evidence. It is not evidence for this newer source-preservation correction.
 
 The manual `workflow_dispatch` input `validate_only: true` is a
 non-publishing exact-ref proof/revalidation path with exactly two trusted
 refs in the canonical non-fork Parent repository
 `Easton97-Jens/ModSecurity-conector`: the reviewed repair branch
 `fix/ci-enforce-readonly-submodule-validation` before merge for its exact-head
-proof, and protected Parent `master` after that repair is merged for
-resulting-master sandbox revalidation; the latter additionally requires GitHub
+proof, and protected Parent `main` after that repair is merged for
+resulting-main sandbox revalidation; the latter additionally requires GitHub
 `github.ref_protected == true`. It is not a general facility to execute
 arbitrary untrusted Parent refs or pull requests. Each allowed path checks out
 its dispatch event's `github.sha` for resolution and validation,
@@ -424,12 +424,12 @@ the Framework candidate remains untrusted code governed by the sandbox. Run
 `31776302498` is bounded functional evidence only for
 `c7bbc70bcf729d148a7d87f45ca352ae7247416b`; it is not evidence of SonarQube,
 a PR merge, or finding closure. The two-ref allowlist is a guardrail; the
-master path must also satisfy `github.ref_protected == true`. Neither condition
+main path must also satisfy `github.ref_protected == true`. Neither condition
 protects against a hostile same-repository writer absent branch protection or
 environment approval.
 
-The protected-master validation-only revalidation is not the authorized
-post-merge Parent updater dispatch. That separate dispatch runs on `master`
+The protected-main validation-only revalidation is not the authorized
+post-merge Parent updater dispatch. That separate dispatch runs on `main`
 with `validate_only` left false, validates the resolved Framework transition
 from the trusted default branch, and may enter the constrained publisher only
 after successful validation. Neither validation-only path grants publication

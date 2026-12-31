@@ -10,6 +10,7 @@
 
 #include "common/runtime/accept_retry.h"
 #include "common/runtime/msconnector_runtime.h"
+#include "common/runtime/runtime_helpers.h"
 #include "connectors/profile_registry.h"
 #include "common/runtime/stale_socket.h"
 
@@ -191,18 +192,6 @@ static void traefik_engine_write_u32(unsigned char *value, uint32_t number)
 static int traefik_engine_string_has_nul(const unsigned char *value, size_t size)
 {
     return value != NULL && memchr(value, '\0', size) != NULL;
-}
-
-static size_t traefik_engine_bounded_string_size(const char *value, size_t maximum)
-{
-    size_t size = 0U;
-    if (value == NULL) {
-        return 0U;
-    }
-    while (size < maximum && value[size] != '\0') {
-        ++size;
-    }
-    return size;
 }
 
 static int traefik_engine_copy_bounded_text(unsigned char *destination,
@@ -777,11 +766,11 @@ static int traefik_engine_send_result(int socket_fd, uint8_t command,
         rule_id = decision_rule_id;
         redirect = decision_redirect;
     }
-    transaction_id_size = traefik_engine_bounded_string_size(transaction_id,
+    transaction_id_size = msconnector_bounded_text_size(transaction_id,
         TRAEFIK_ENGINE_PROTOCOL_MAX_TRANSACTION_ID);
-    rule_id_size = traefik_engine_bounded_string_size(rule_id,
+    rule_id_size = msconnector_bounded_text_size(rule_id,
         TRAEFIK_ENGINE_PROTOCOL_MAX_RULE_ID);
-    redirect_size = traefik_engine_bounded_string_size(redirect,
+    redirect_size = msconnector_bounded_text_size(redirect,
         TRAEFIK_ENGINE_PROTOCOL_MAX_REDIRECT);
     payload_size = 14U + transaction_id_size + rule_id_size + redirect_size;
     payload = calloc(payload_size, 1U);
