@@ -609,6 +609,26 @@ ngx_http_modsecurity_phase4_fail_control(ngx_http_request_t *r,
     return ngx_http_modsecurity_phase4_send_terminal_error(r, ctx, status);
 }
 
+/* Once the last buffer of the main response is passed on, drop what follows.
+ * A page of a header filter, such as the 412 for a failed If-Match, can end
+ * the response before the content handler has sent the body it replaced, and
+ * that body was not inspected (GHSA-9f3j-c4wv-h6jg, ModSecurity-nginx 1.0.6). */
+static void
+ngx_http_modsecurity_mark_response_end(const ngx_http_request_t *r,
+    ngx_http_modsecurity_ctx_t *ctx, const ngx_chain_t *in)
+{
+    if (r != r->main) {
+        return;
+    }
+    for (const ngx_chain_t *chain = in; chain != NULL; chain = chain->next) {
+        if (chain->buf != NULL && chain->buf->last_buf) {
+            ctx->response_replaced = 1;
+            ctx->replacement_body_terminal_sent = 1;
+            return;
+        }
+    }
+}
+
 static ngx_int_t
 ngx_http_modsecurity_process_final_response_body(ngx_http_request_t *r,
     ngx_http_modsecurity_ctx_t *ctx, const ngx_http_modsecurity_conf_t *mcf,
@@ -701,6 +721,7 @@ ngx_http_modsecurity_process_final_response_body(ngx_http_request_t *r,
             MSCONNECTOR_TRANSACTION_ERROR_INVALID_ENGINE_RESPONSE);
     }
     if (ret == 0) {
+        ngx_http_modsecurity_mark_response_end(r, ctx, in);
         return NGX_OK;
     }
     if (mcf != NULL && mcf->phase4_mode == MSCONNECTOR_PHASE4_MODE_OFF) {
@@ -734,6 +755,7 @@ ngx_http_modsecurity_process_final_response_body(ngx_http_request_t *r,
     }
 
     *forwarded = 1;
+    ngx_http_modsecurity_mark_response_end(r, ctx, in);
     return ngx_http_next_body_filter(r, in);
 }
 
@@ -855,6 +877,7 @@ ngx_http_modsecurity_prepare_response_body_filter(ngx_http_request_t *r,
         return NGX_DECLINED;
     }
     if (ctx->intervention_triggered || ctx->phase4_processed) {
+        ngx_http_modsecurity_mark_response_end(r, ctx, in);
         return NGX_DECLINED;
     }
     if (ngx_http_modsecurity_validate_response_mapper_once(r, ctx) != NGX_OK) {

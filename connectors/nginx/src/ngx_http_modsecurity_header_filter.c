@@ -970,8 +970,11 @@ static ngx_int_t
 ngx_http_modsecurity_finalize_response_block(ngx_http_request_t *r,
     ngx_http_modsecurity_ctx_t *ctx, ngx_int_t status)
 {
-    ngx_int_t rc = ngx_http_filter_finalize_request(r,
-        &ngx_http_modsecurity_module, status);
+    ngx_int_t rc;
+
+    ctx->ended_status = status;
+    rc = ngx_http_filter_finalize_request(r, &ngx_http_modsecurity_module,
+        status);
     if (rc == NGX_AGAIN) {
         /* The error page is queued but another module's context may have
          * been cleared by finalization. Stop unsafe content handlers. */
@@ -1034,6 +1037,7 @@ ngx_http_modsecurity_handle_response_header_intervention(ngx_http_request_t *r,
          * upstream Location and must use finalization, which cleans that
          * pending response's headers. */
         ctx->response_replaced = 1;
+        ctx->ended_status = ret;
         r->headers_out.status = ret;
         ngx_str_null(&r->headers_out.status_line);
         r->headers_out.content_length_n = 0;
