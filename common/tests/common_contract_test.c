@@ -26,7 +26,6 @@
 #include "msconnector/headers.h"
 #include "msconnector/integrity_event.h"
 #include "msconnector/json_escape.h"
-#include "msconnector/late_intervention.h"
 #include "msconnector/limits.h"
 #include "msconnector/log_sanitize.h"
 #include "msconnector/memory.h"
@@ -170,12 +169,6 @@ static void limits_and_guards(void) {
     msconnector_free_checked(&allocator, &block, 48U);
     assert(block == NULL && !msconnector_allocator_within_limit(&allocator));
     assert(!msconnector_alloc_checked(&allocator, 1U, &other) && other == NULL);
-
-    assert(msconnector_protocol_kind_parse("H2") == MSCONNECTOR_PROTOCOL_HTTP_2);
-    assert(msconnector_protocol_kind_parse("http/1.1") == MSCONNECTOR_PROTOCOL_HTTP_1_1);
-    assert(msconnector_protocol_kind_parse("HTTP/1.0") == MSCONNECTOR_PROTOCOL_UNKNOWN);
-    assert(msconnector_validate_content_type_token("application/json"));
-    assert(!msconnector_validate_content_type_token("text/h\xc3\xa4ml"));
 }
 
 static void rule_ids_come_from_the_engine(void) {
@@ -347,7 +340,7 @@ static int reject_rules(void *userdata, void *rules_set, const char *rules,
 }
 
 static void failed_rule_loads_report_an_error(void) {
-    msconnector_rule_loader_backend backend = {NULL, reject_rules, reject_rules, NULL};
+    msconnector_rule_loader_backend backend = {NULL, reject_rules, reject_rules};
     msconnector_rule_loader loader;
     msconnector_error error;
     int reports = 1;

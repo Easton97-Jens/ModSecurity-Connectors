@@ -89,8 +89,7 @@ Its durable decision rationale is
 The Common layer is intentionally C-first. Its public headers model request,
 response, transaction, intervention, status, capability, origin, logging,
 limits, and configuration without including Apache, NGINX, HAProxy, Envoy,
-Traefik, or lighttpd SDK headers. Thin C++ wrappers do not establish a second
-ownership model and must not cross a host ABI boundary.
+Traefik, or lighttpd SDK headers. Common keeps only code that a connector uses.
 
 Common may validate neutral input, normalize configuration, redact event data,
 and write bounded metadata. It must not retain a connector-owned full response

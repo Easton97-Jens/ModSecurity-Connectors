@@ -42,8 +42,6 @@ int msconnector_decision_is_disruptive(const msconnector_decision *decision) {
 }
 int msconnector_decision_is_deny(const msconnector_decision *decision) { return decision != 0 && decision->kind == MSCONNECTOR_DECISION_KIND_DENY; }
 int msconnector_decision_is_redirect(const msconnector_decision *decision) { return decision != 0 && decision->kind == MSCONNECTOR_DECISION_KIND_REDIRECT; }
-int msconnector_decision_is_drop(const msconnector_decision *decision) { return decision != 0 && decision->kind == MSCONNECTOR_DECISION_KIND_DROP; }
-int msconnector_decision_is_connection_abort(const msconnector_decision *decision) { return decision != 0 && decision->kind == MSCONNECTOR_DECISION_KIND_CONNECTION_ABORT; }
 int msconnector_decision_is_allow(const msconnector_decision *decision) {
     return decision != 0 &&
         msconnector_decision_action_from_decision(decision) == MSCONNECTOR_DECISION_ACTION_ALLOW;
@@ -103,16 +101,6 @@ void msconnector_decision_set_redirect(msconnector_decision *decision, int http_
     decision->http_status = status; decision->redirect_url = url; decision->rule_id = rule_id; decision->reason = reason;
     decision->disruptive = 1; decision->intervention = msconnector_intervention_make(1, status, url, reason);
 }
-void msconnector_decision_set_drop(msconnector_decision *decision, const char *rule_id, const char *reason) {
-    msconnector_decision_init(decision); if (decision == 0) { return; }
-    decision->kind = MSCONNECTOR_DECISION_KIND_DROP; decision->status = MSCONNECTOR_STATUS_BLOCKED;
-    decision->rule_id = rule_id; decision->reason = reason; decision->disruptive = 1; decision->intervention = msconnector_intervention_make(1, 0, 0, reason);
-}
-void msconnector_decision_set_connection_abort(msconnector_decision *decision, const char *rule_id, const char *reason) {
-    msconnector_decision_init(decision); if (decision == 0) { return; }
-    decision->kind = MSCONNECTOR_DECISION_KIND_CONNECTION_ABORT; decision->status = MSCONNECTOR_STATUS_BLOCKED;
-    decision->rule_id = rule_id; decision->reason = reason; decision->disruptive = 1; decision->intervention = msconnector_intervention_make(1, 0, 0, reason);
-}
 void msconnector_decision_set_error(msconnector_decision *decision, int http_status, const char *reason) {
     int status = http_status == 0 ? MSCONNECTOR_DEFAULT_ERROR_STATUS : http_status;
     msconnector_decision_init(decision); if (decision == 0) { return; }
@@ -120,11 +108,6 @@ void msconnector_decision_set_error(msconnector_decision *decision, int http_sta
     decision->http_status = status; decision->reason = reason;
     /* Hosts read this field directly. An error never lets traffic pass. */
     decision->disruptive = 1;
-}
-void msconnector_decision_set_unsupported(msconnector_decision *decision, const char *reason) {
-    msconnector_decision_init(decision); if (decision == 0) { return; }
-    decision->kind = MSCONNECTOR_DECISION_KIND_UNSUPPORTED; decision->status = MSCONNECTOR_STATUS_UNSUPPORTED;
-    decision->http_status = MSCONNECTOR_DEFAULT_UNSUPPORTED_STATUS; decision->reason = reason;
 }
 int msconnector_decision_from_intervention(msconnector_decision *out, const msconnector_intervention *intervention, enum msconnector_phase phase, const char *rule_id, const char *reason) {
     if (out == 0) { return 0; }

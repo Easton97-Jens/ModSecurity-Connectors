@@ -748,19 +748,6 @@ int msconnector_modsecurity_process_response_headers_companion(
     return call_response(tx, &call);
 }
 
-int msconnector_modsecurity_process_response_body(
-    msconnector_modsecurity_transaction *tx,
-    const msconnector_response *response,
-    msconnector_decision *decision,
-    msconnector_error *error)
-{
-    response_call call = {
-        response, decision, error, MSCONNECTOR_PHASE_RESPONSE_BODY, 0,
-        response_op(tx, MSCONNECTOR_PHASE_RESPONSE_BODY)
-    };
-    return call_response(tx, &call);
-}
-
 int msconnector_modsecurity_append_response_body(
     msconnector_modsecurity_transaction *tx,
     const unsigned char *data,

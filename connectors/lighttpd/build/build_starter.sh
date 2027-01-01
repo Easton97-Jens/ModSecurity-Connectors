@@ -35,7 +35,6 @@ MSCONNECTOR_C_STD=${MSCONNECTOR_C_STD:-c17}
     -I "$REPO_ROOT" \
     -I "$REPO_ROOT/common/include" \
     -DMSCONNECTOR_LIGHTTPD_BUILD_STARTER_MAIN \
-    "$REPO_ROOT/common/src/origin.c" \
     "$REPO_ROOT/common/src/status.c" \
     "$CONNECTOR_DIR/metadata.c" \
     "$CONNECTOR_DIR/src/lighttpd_build_starter.c" \

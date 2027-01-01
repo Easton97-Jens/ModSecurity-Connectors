@@ -37,7 +37,6 @@ build_metadata_starter() {
         -DMSCONNECTOR_TRAEFIK_BUILD_STARTER_MAIN \
         -I "$REPO_ROOT/common/include" \
         -I "$REPO_ROOT/connectors/traefik" \
-        "$REPO_ROOT/common/src/origin.c" \
         "$REPO_ROOT/common/src/capabilities.c" \
         "$REPO_ROOT/connectors/traefik/metadata.c" \
         "$REPO_ROOT/connectors/traefik/src/traefik_build_starter.c" \
@@ -53,7 +52,6 @@ build_decision_service_starter() {
         -I "$REPO_ROOT/common/include" \
         -I "$REPO_ROOT/connectors/traefik" \
         -I "$REPO_ROOT/connectors/traefik/src" \
-        "$REPO_ROOT/common/src/origin.c" \
         "$REPO_ROOT/common/src/capabilities.c" \
         "$REPO_ROOT/common/src/intervention.c" \
         "$REPO_ROOT/common/src/block_statuses.c" \
