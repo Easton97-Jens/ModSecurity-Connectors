@@ -39,6 +39,12 @@ ngx_http_modsecurity_phase4_send_terminal_error(ngx_http_request_t *r,
     }
     ctx->phase4_terminal_error_started = 1;
     ctx->phase4_terminal_error_emitting = 1;
+    /* A broken upstream is not a decision of this module: its error_page may
+     * still name a fallback location. */
+    if (ctx->contract.error_class !=
+            MSCONNECTOR_TRANSACTION_ERROR_UPSTREAM_DISCONNECT) {
+        ctx->ended_status = status;
+    }
     result = ngx_http_filter_finalize_request(r, &ngx_http_modsecurity_module,
         status);
     ctx->phase4_terminal_error_emitting = 0;
