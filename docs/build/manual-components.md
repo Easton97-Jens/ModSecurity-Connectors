@@ -144,7 +144,9 @@ HAProxy's native route is a source overlay, so compile a separate host binary.
 Use the version in
 [`version-contract.json`](../../connectors/haproxy/htx-overlay/version-contract.json)
 and a verified official source archive matching its checksum. Start from a
-fresh external source copy. The following performs the overlay explicitly.
+fresh external source copy. Apply the contract-selected native source patch
+before the separate Makefile `OBJS` overlay. The following runs the patch and
+compiler commands directly; it does not invoke the internal build wrapper.
 
 ```bash
 HAPROXY_SOURCE=/srv/sources/haproxy-matching-version-contract
@@ -153,6 +155,11 @@ cp -a "$HAPROXY_SOURCE/." "$HTX_SOURCE/"
 cat "$HTX_SOURCE/VERSION"
 cat "$CONNECTOR_ROOT/connectors/haproxy/htx-overlay/version-contract.json"
 # Confirm that VERSION matches the contract before applying the patch.
+NATIVE_PATCH="$CONNECTOR_ROOT/connectors/haproxy/htx-overlay/haproxy-native-source.patch"
+NATIVE_PATCH_SHA256=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["native_source_patch"]["sha256"])' "$CONNECTOR_ROOT/connectors/haproxy/htx-overlay/version-contract.json")
+printf '%s  %s\n' "$NATIVE_PATCH_SHA256" "$NATIVE_PATCH" | sha256sum --check -
+(cd "$HTX_SOURCE" && patch --dry-run --fuzz=0 --posix -p1 < "$NATIVE_PATCH")
+(cd "$HTX_SOURCE" && patch --fuzz=0 --posix -p1 < "$NATIVE_PATCH")
 cp "$CONNECTOR_ROOT/connectors/haproxy/htx-overlay/haproxy_modsecurity_htx_filter.c" "$HTX_SOURCE/src/"
 cp "$CONNECTOR_ROOT"/connectors/haproxy/src/haproxy_modsecurity_{binding,mapper}.{c,h} "$HTX_SOURCE/src/"
 mkdir -p "$HTX_SOURCE/src/connectors"

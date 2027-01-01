@@ -107,9 +107,10 @@ The selected native host smoke can observe P1, P2, P3, and P4 through the HTX
 route. P1/P3 may issue an eligible pre-commit local reply. P2's selected
 one-block probe records its own observed upstream count but does not establish
 a general forwarding or buffering property. P4 Safe preserves the original
-response and records <code>host_action=log_only</code>; P4 Strict remains
-<code>host_action=not_attempted</code> unless a selected run supplies separate
-host/client evidence.
+response and records <code>host_action=log_only</code> for valid P4 rule hits at
+every response size. Direct Strict retains a bounded terminal tail until P4
+and requests a stream abort on deny. The SPOP companion is a separate path.
+Host/client verification remains necessary for each transport and profile.
 
 | P4 question | Required observation |
 | --- | --- |
@@ -239,18 +240,29 @@ the matching selected host artifacts.
 
 For a direct native HTX filter, set `option http-buffer-request` in the
 section configuring the filter and add `request-body-mode buffered` to
-the `filter modsecurity-htx rules-file …` line. Per the
+the `filter modsecurity-htx rules-file …` line, together with an explicit
+`request-spool-dir`. Per the
 [request-body hold policy](request-body-hold-policy.md), the blocking
 example bundles (`safe`, `strict`, `all`) select this mode by default; the
 SPOP/response-companion route and the non-blocking `off`/DetectionOnly
 deployments keep the streamed mode.
 
-The mode evaluates P1 and P2 before releasing the request. HAProxy
-may stop waiting when its HTX buffer fills; the filter therefore requires
-an actual end-of-message and fails closed on incomplete input rather than
-releasing it. Requests must fit the host buffer including HTX overhead.
-This is not a disk-spooling mode for large uploads. P3 still evaluates
-before response commit, and P4 still inspects the streamed response.
+The mode evaluates P1 and P2 before releasing request headers or body bytes.
+It inspects each incoming slice once, drains it from the HTX channel into an
+anonymous file, and replays bounded slices only after actual EOS and P2-Allow.
+The body need not fit `tune.bufsize`. Trailer storage is bounded separately.
+P3 still evaluates before response commit, and P4 still inspects the response.
+
+Provision a worker-owned, worker-writable `0700` directory on a Linux filesystem
+supporting `O_TMPFILE`. Startup pins the final directory without following a
+symlink and probes anonymous `0600` file creation; there is no public-temp or
+environment fallback. See the [setup example](../../examples/haproxy/README.md).
+`request-spool-limit` is a separate per-request replay-storage cap, default
+67108864 bytes, range 1..1073741824 bytes. Exhaustion returns 413; true IO
+failures remain errors. This is neither an engine inspection limit nor an
+aggregate capacity reservation. Budget concurrent uploads, file descriptors,
+and filesystem capacity; synchronous file operations can stall a worker.
+Anonymous files close on completion, timeout, client abort, and error.
 
 The gate rejects a native retained byte count shorter than the received body
 (including `ProcessPartial`). Retention does not prove that the configured

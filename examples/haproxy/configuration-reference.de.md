@@ -18,6 +18,9 @@ Kompatibilitätseinträge sind ausdrücklich als solche markiert und gehören ni
 | [`mode`](#mode) | Host | hosteigenes Konfigurationsfeld | nein | Kein Connector-Standardwert; dieses Hostfeld ist im Beispiel explizit gesetzt. | Der im eingecheckten Beispiel gezeigte Kontext; für alle hostspezifischen Kontexte ist die festgelegte Hostdokumentation maßgeblich. | Hosteigenes Feld im eingecheckten Beispiel; keine Connector-Direktive. |
 | [`option`](#option) | Host | hosteigenes Konfigurationsfeld | nein | Kein Connector-Standardwert; dieses Hostfeld ist im Beispiel explizit gesetzt. | Der im eingecheckten Beispiel gezeigte Kontext; für alle hostspezifischen Kontexte ist die festgelegte Hostdokumentation maßgeblich. | Hosteigenes Feld im eingecheckten Beispiel; keine Connector-Direktive. |
 | [`phase4-mode`](#phase4-mode) | Host / Connector | Aufzählung | nein | off | Die ausgewählte und eingecheckte native Nutzung ist ein HAProxy-Frontend. Der lokale Parser legt keine weiteren Host-Geltungsbereiche fest. | Native HTX-Argument für die späte P4-Policy. |
+| [`request-body-mode`](#request-body-mode) | Host / Connector | Aufzählung | nein | streamed | Die ausgewählte und eingecheckte native Nutzung ist ein HAProxy-Frontend. Der lokale Parser legt keine weiteren Host-Geltungsbereiche fest. | Wählt direktes Request-Streaming oder die dateigestützte P2-Sperre vor dem Upstream. |
+| [`request-spool-dir`](#request-spool-dir) | Host / Connector | Pfad | nein | keines; bei buffered erforderlich | Die ausgewählte und eingecheckte native Nutzung ist ein HAProxy-Frontend. Der lokale Parser legt keine weiteren Host-Geltungsbereiche fest. | Privates Verzeichnis für anonyme Request-Replaydateien. |
+| [`request-spool-limit`](#request-spool-limit) | Host / Connector | positive dezimale Byteanzahl | nein | 67108864 | Die ausgewählte und eingecheckte native Nutzung ist ein HAProxy-Frontend. Der lokale Parser legt keine weiteren Host-Geltungsbereiche fest. | Replay-Speicherobergrenze je Request, getrennt von nativen Engine-Body-Limits. |
 | [`rules-file`](#rules-file) | Host / Connector | Pfad | ja | kein Wert; erforderlich | Die ausgewählte und eingecheckte native Nutzung ist ein HAProxy-Frontend. Der lokale Parser legt keine weiteren Host-Geltungsbereiche fest. | Erforderliches rules-file-Argument des nativen HTX. |
 | [`server`](#server) | Host | hosteigenes Konfigurationsfeld | nein | Kein Connector-Standardwert; dieses Hostfeld ist im Beispiel explizit gesetzt. | Der im eingecheckten Beispiel gezeigte Kontext; für alle hostspezifischen Kontexte ist die festgelegte Hostdokumentation maßgeblich. | Hosteigenes Feld im eingecheckten Beispiel; keine Connector-Direktive. |
 | [`spoe-agent:response-companion`](#spoe-agent-response-companion) | Kompatibilität | Aufzählung | nein | none | SPOE/SPOP-Kompatibilitätsagent-key=value-Datei | SPOP-Owner-Konfiguration für den erforderlichen nativen-HTX-MRC1-Response-Begleiter. native-htx veröffentlicht einen begrenzten opaken Handle für die HTX-P3/P4-Verarbeitung. |
@@ -228,7 +231,7 @@ Native HTX-Filterdeklaration für den vollständigen Lebenszyklus.
 ### Syntax
 
 ```text
-filter modsecurity-htx rules-file <path> [phase4-mode off|safe|strict]
+filter modsecurity-htx rules-file <path> [phase4-mode off|safe|strict] [request-body-mode streamed|buffered] [request-spool-dir <path>] [request-spool-limit <bytes>]
 ```
 
 ### Gültige Kontexte
@@ -239,7 +242,7 @@ filter modsecurity-htx rules-file <path> [phase4-mode off|safe|strict]
 
 | Typ | Zulässige Werte | Erforderlich |
 | --- | --- | --- |
-| HAProxy-Filterdeklaration | ein erforderliches rules-file-Argument; phase4-mode ist optional | ja |
+| HAProxy-Filterdeklaration | ein erforderliches rules-file-Argument; optional phase4-mode und direkte Request-Spool-Steuerung | ja |
 
 ### Standardwert
 
@@ -475,9 +478,9 @@ Zusammenführung: Kein Connector-lokaler Merge; Filterargumente initialisieren e
 
 ### Phasen und Laufzeitwirkung
 
-P1–P4-Relevanz: Nur P4. off bewahrt die native HTX-Interventionsbehandlung; safe verwendet den nicht disruptiven späten Pfad; strict fordert den unterstützten Host-Abbruchpfad an.
+P1–P4-Relevanz: Nur P4. Safe protokolliert gültige Regelinterventionen bei jeder Antwortgröße; native Fehler bleiben Fehler. P1/P2/P3 werden unverändert durchgesetzt.
 
-Initialisiert common_config.phase4_mode für den Filter.
+Direktes Strict prüft höchstens 32768 neue Bytes pro Callback und hält den Antwortabschluss bis P4 zurück; Safe erhält die Antwortbytes bei gültigen Regeltreffern.
 
 ### Validierung und Fehler
 
@@ -491,7 +494,172 @@ Quellenbasiertes Beispiel: [examples/haproxy/safe/haproxy-htx.cfg](../../example
 
 ### Sicherheit und Betrieb
 
-strict protokolliert eine Policy-Anforderung zum Abbruch, aber der native HTX-Pfad protokolliert derzeit die Hostaktion not_attempted; dies ist keine Abbruchgarantie.
+Direktes Strict hält einen terminalen Rest von 8192 Bytes bis P4 zurück und fordert bei Deny einen Streamabbruch an; Transport-Resets benötigen einen Hostnachweis. Dies qualifiziert weder SPOP noch HTTP/3, SSE oder gRPC.
+
+<a id="request-body-mode"></a>
+## `request-body-mode`
+
+### Kurzbeschreibung
+
+Wählt direktes Request-Streaming oder die dateigestützte P2-Sperre vor dem Upstream.
+
+### Syntax
+
+```text
+request-body-mode <value>
+```
+
+### Gültige Kontexte
+
+- Die ausgewählte und eingecheckte native Nutzung ist ein HAProxy-Frontend. Der lokale Parser legt keine weiteren Host-Geltungsbereiche fest.
+
+### Werte
+
+| Typ | Zulässige Werte | Erforderlich |
+| --- | --- | --- |
+| Aufzählung | streamed \| buffered | nein |
+
+### Standardwert
+
+streamed
+
+Quelle: `Mit null initialisierter nativer HTX-Requestmodus`.
+
+### Vererbung und Zusammenführung
+
+Es ist kein Connector-lokaler Vererbungs-Callback registriert; jede Filterdeklaration besitzt eine Filterkonfiguration.
+
+Zusammenführung: Kein Connector-lokaler Merge; Filterargumente initialisieren eine Common-Konfiguration pro Filter.
+
+### Phasen und Laufzeitwirkung
+
+P1–P4-Relevanz: P2-Request-Einlesen und Wiedergabe nach nativem Allow.
+
+Wählt direktes Request-Streaming oder die dateigestützte P2-Sperre vor dem Upstream.
+
+### Validierung und Fehler
+
+buffered benötigt option http-buffer-request, rules-file und request-spool-dir; die Response-Companion-Route wird abgelehnt.
+
+### Beispiel
+
+Ausgewählter Wert: Syntax oben und quellenbasierte Datei unten verwenden.
+
+Quellenbasiertes Beispiel: [examples/haproxy/safe/haproxy-htx.cfg](../../examples/haproxy/safe/haproxy-htx.cfg).
+
+### Sicherheit und Betrieb
+
+Streaming kann Bytes vor P2 freigeben; buffered gibt Requestheader und Replaybytes erst nach P2-Allow frei.
+
+<a id="request-spool-dir"></a>
+## `request-spool-dir`
+
+### Kurzbeschreibung
+
+Privates Verzeichnis für anonyme Request-Replaydateien.
+
+### Syntax
+
+```text
+request-spool-dir <value>
+```
+
+### Gültige Kontexte
+
+- Die ausgewählte und eingecheckte native Nutzung ist ein HAProxy-Frontend. Der lokale Parser legt keine weiteren Host-Geltungsbereiche fest.
+
+### Werte
+
+| Typ | Zulässige Werte | Erforderlich |
+| --- | --- | --- |
+| Pfad | absolutes privates Verzeichnis mit Linux-O_TMPFILE-Unterstützung | nein |
+
+### Standardwert
+
+keines; bei buffered erforderlich
+
+Quelle: `Der native HTX-Parser hat kein Standard-Spool-Verzeichnis`.
+
+### Vererbung und Zusammenführung
+
+Es ist kein Connector-lokaler Vererbungs-Callback registriert; jede Filterdeklaration besitzt eine Filterkonfiguration.
+
+Zusammenführung: Kein Connector-lokaler Merge; Filterargumente initialisieren eine Common-Konfiguration pro Filter.
+
+### Phasen und Laufzeitwirkung
+
+P1–P4-Relevanz: P2-Request-Einlesen und Wiedergabe nach nativem Allow.
+
+Privates Verzeichnis für anonyme Request-Replaydateien.
+
+### Validierung und Fehler
+
+Beim Start wird ein Verzeichnis-Descriptor ohne Symlink-Folgen fixiert; Gruppen-/Fremdrechte werden abgelehnt und eine anonyme 0600-Datei wird erprobt.
+
+### Beispiel
+
+Ausgewählter Wert: Syntax oben und quellenbasierte Datei unten verwenden.
+
+Quellenbasiertes Beispiel: [examples/haproxy/safe/haproxy-htx.cfg](../../examples/haproxy/safe/haproxy-htx.cfg).
+
+### Sicherheit und Betrieb
+
+Ein für den Worker beschreibbares privates Verzeichnis bereitstellen; kein Fallback über die Umgebung oder öffentliche temporäre Verzeichnisse. Synchrone Datenträger-IO kann einen Worker anhalten.
+
+<a id="request-spool-limit"></a>
+## `request-spool-limit`
+
+### Kurzbeschreibung
+
+Replay-Speicherobergrenze je Request, getrennt von nativen Engine-Body-Limits.
+
+### Syntax
+
+```text
+request-spool-limit <value>
+```
+
+### Gültige Kontexte
+
+- Die ausgewählte und eingecheckte native Nutzung ist ein HAProxy-Frontend. Der lokale Parser legt keine weiteren Host-Geltungsbereiche fest.
+
+### Werte
+
+| Typ | Zulässige Werte | Erforderlich |
+| --- | --- | --- |
+| positive dezimale Byteanzahl | dezimale Bytes, 1..1073741824 | nein |
+
+### Standardwert
+
+67108864
+
+Quelle: `request_spool_limit im nativen HTX-Parser`.
+
+### Vererbung und Zusammenführung
+
+Es ist kein Connector-lokaler Vererbungs-Callback registriert; jede Filterdeklaration besitzt eine Filterkonfiguration.
+
+Zusammenführung: Kein Connector-lokaler Merge; Filterargumente initialisieren eine Common-Konfiguration pro Filter.
+
+### Phasen und Laufzeitwirkung
+
+P1–P4-Relevanz: P2-Request-Einlesen und Wiedergabe nach nativem Allow.
+
+Replay-Speicherobergrenze je Request, getrennt von nativen Engine-Body-Limits.
+
+### Validierung und Fehler
+
+Doppelte, nullwertige, fehlerhafte und zu große Werte werden abgelehnt; ein ausgeschöpftes Speicherbudget liefert HTTP 413, echte IO-Fehler bleiben Fehler.
+
+### Beispiel
+
+Ausgewählter Wert: Syntax oben und quellenbasierte Datei unten verwenden.
+
+Quellenbasiertes Beispiel: [examples/haproxy/safe/haproxy-htx.cfg](../../examples/haproxy/safe/haproxy-htx.cfg).
+
+### Sicherheit und Betrieb
+
+Aktive Requests und Dateisystemkapazität getrennt einplanen; dies ist keine gemeinsame Reservierung und kein Inspection-Limit der Engine.
 
 <a id="rules-file"></a>
 ## `rules-file`

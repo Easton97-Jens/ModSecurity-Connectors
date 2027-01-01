@@ -18,6 +18,9 @@ Compatibility entries are explicitly labelled and are not part of the selected c
 | [`mode`](#mode) | Host | host-owned configuration field | no | No connector default; this host field is explicit in the example. | The context shown in the checked-in example; consult the pinned host documentation for all host-specific contexts. | Host-owned setting appearing in the checked-in example; it is not a connector directive. |
 | [`option`](#option) | Host | host-owned configuration field | no | No connector default; this host field is explicit in the example. | The context shown in the checked-in example; consult the pinned host documentation for all host-specific contexts. | Host-owned setting appearing in the checked-in example; it is not a connector directive. |
 | [`phase4-mode`](#phase4-mode) | Host / Connector | enum | no | off | The selected and checked-in native use is a HAProxy frontend. The local parser does not assert additional host scopes. | Native HTX late-P4 policy argument. |
+| [`request-body-mode`](#request-body-mode) | Host / Connector | enum | no | streamed | The selected and checked-in native use is a HAProxy frontend. The local parser does not assert additional host scopes. | Selects direct request streaming or file-backed pre-upstream P2 gating. |
+| [`request-spool-dir`](#request-spool-dir) | Host / Connector | path | no | none; required with buffered | The selected and checked-in native use is a HAProxy frontend. The local parser does not assert additional host scopes. | Private directory for anonymous request replay files. |
+| [`request-spool-limit`](#request-spool-limit) | Host / Connector | positive decimal bytes | no | 67108864 | The selected and checked-in native use is a HAProxy frontend. The local parser does not assert additional host scopes. | Per-request replay-storage ceiling, separate from native engine body limits. |
 | [`rules-file`](#rules-file) | Host / Connector | path | yes | none; required | The selected and checked-in native use is a HAProxy frontend. The local parser does not assert additional host scopes. | Required native HTX rule-file argument. |
 | [`server`](#server) | Host | host-owned configuration field | no | No connector default; this host field is explicit in the example. | The context shown in the checked-in example; consult the pinned host documentation for all host-specific contexts. | Host-owned setting appearing in the checked-in example; it is not a connector directive. |
 | [`spoe-agent:response-companion`](#spoe-agent-response-companion) | Compatibility | enum | no | none | SPOE/SPOP compatibility agent key=value file | SPOP owner configuration for the required native-HTX MRC1 response companion. native-htx publishes one bounded opaque handle for HTX P3/P4 processing. |
@@ -228,7 +231,7 @@ Native HTX full-lifecycle filter declaration.
 ### Syntax
 
 ```text
-filter modsecurity-htx rules-file <path> [phase4-mode off|safe|strict]
+filter modsecurity-htx rules-file <path> [phase4-mode off|safe|strict] [request-body-mode streamed|buffered] [request-spool-dir <path>] [request-spool-limit <bytes>]
 ```
 
 ### Valid contexts
@@ -239,7 +242,7 @@ filter modsecurity-htx rules-file <path> [phase4-mode off|safe|strict]
 
 | Type | Allowed values | Required |
 | --- | --- | --- |
-| HAProxy filter declaration | one required rules-file argument; optional phase4-mode | yes |
+| HAProxy filter declaration | one required rules-file argument; optional phase4-mode and direct request-spool controls | yes |
 
 ### Default
 
@@ -475,9 +478,9 @@ Merge: No connector-local merge; filter arguments initialise a per-filter common
 
 ### Phases and runtime effect
 
-P4 only. off preserves native HTX intervention handling; safe uses the non-disruptive late path; strict requests the supported host abort path.
+P4 only. Safe logs valid rule interventions at every response size; native errors remain failures. P1/P2/P3 enforcement is unchanged.
 
-Initialises common_config.phase4_mode for the filter.
+Direct Strict inspects at most 32768 new bytes per callback and withholds response completion until P4; Safe preserves valid-rule response bytes.
 
 ### Validation and errors
 
@@ -491,7 +494,172 @@ Source-backed example: [examples/haproxy/safe/haproxy-htx.cfg](../../examples/ha
 
 ### Safety and operations
 
-strict records an abort policy request but the native HTX path currently records host action not_attempted; it is not an abort guarantee.
+Direct Strict retains an 8192-byte terminal tail until P4 and requests a stream abort on deny; transport resets require host verification. This does not qualify SPOP, HTTP/3, SSE, or gRPC.
+
+<a id="request-body-mode"></a>
+## `request-body-mode`
+
+### Short description
+
+Selects direct request streaming or file-backed pre-upstream P2 gating.
+
+### Syntax
+
+```text
+request-body-mode <value>
+```
+
+### Valid contexts
+
+- The selected and checked-in native use is a HAProxy frontend. The local parser does not assert additional host scopes.
+
+### Values
+
+| Type | Allowed values | Required |
+| --- | --- | --- |
+| enum | streamed \| buffered | no |
+
+### Default
+
+streamed
+
+Source: `native HTX zero-initialized request mode`.
+
+### Inheritance and merge
+
+No connector-local inheritance callback is registered; each filter declaration owns one filter configuration.
+
+Merge: No connector-local merge; filter arguments initialise a per-filter common configuration.
+
+### Phases and runtime effect
+
+P2 request ingestion and replay after native allow.
+
+Selects direct request streaming or file-backed pre-upstream P2 gating.
+
+### Validation and errors
+
+buffered requires option http-buffer-request, rules-file, and request-spool-dir; it rejects the response-companion route.
+
+### Example
+
+Selected value: use the syntax above and the source-backed file below.
+
+Source-backed example: [examples/haproxy/safe/haproxy-htx.cfg](../../examples/haproxy/safe/haproxy-htx.cfg).
+
+### Safety and operations
+
+Streaming can release bytes before P2; buffered releases request headers and replay bytes only after P2 allow.
+
+<a id="request-spool-dir"></a>
+## `request-spool-dir`
+
+### Short description
+
+Private directory for anonymous request replay files.
+
+### Syntax
+
+```text
+request-spool-dir <value>
+```
+
+### Valid contexts
+
+- The selected and checked-in native use is a HAProxy frontend. The local parser does not assert additional host scopes.
+
+### Values
+
+| Type | Allowed values | Required |
+| --- | --- | --- |
+| path | absolute private directory with Linux O_TMPFILE support | no |
+
+### Default
+
+none; required with buffered
+
+Source: `native HTX parser has no spool-directory default`.
+
+### Inheritance and merge
+
+No connector-local inheritance callback is registered; each filter declaration owns one filter configuration.
+
+Merge: No connector-local merge; filter arguments initialise a per-filter common configuration.
+
+### Phases and runtime effect
+
+P2 request ingestion and replay after native allow.
+
+Private directory for anonymous request replay files.
+
+### Validation and errors
+
+Startup pins a no-follow directory descriptor, rejects group/other permissions, and probes an anonymous 0600 file.
+
+### Example
+
+Selected value: use the syntax above and the source-backed file below.
+
+Source-backed example: [examples/haproxy/safe/haproxy-htx.cfg](../../examples/haproxy/safe/haproxy-htx.cfg).
+
+### Safety and operations
+
+Provision a worker-writable private directory; no environment or public temporary-directory fallback. Synchronous disk IO can stall a worker.
+
+<a id="request-spool-limit"></a>
+## `request-spool-limit`
+
+### Short description
+
+Per-request replay-storage ceiling, separate from native engine body limits.
+
+### Syntax
+
+```text
+request-spool-limit <value>
+```
+
+### Valid contexts
+
+- The selected and checked-in native use is a HAProxy frontend. The local parser does not assert additional host scopes.
+
+### Values
+
+| Type | Allowed values | Required |
+| --- | --- | --- |
+| positive decimal bytes | decimal bytes, 1..1073741824 | no |
+
+### Default
+
+67108864
+
+Source: `native HTX parser request_spool_limit`.
+
+### Inheritance and merge
+
+No connector-local inheritance callback is registered; each filter declaration owns one filter configuration.
+
+Merge: No connector-local merge; filter arguments initialise a per-filter common configuration.
+
+### Phases and runtime effect
+
+P2 request ingestion and replay after native allow.
+
+Per-request replay-storage ceiling, separate from native engine body limits.
+
+### Validation and errors
+
+Duplicate, zero, malformed, and over-limit values fail parsing; storage-budget exhaustion returns HTTP 413, while real IO failures remain errors.
+
+### Example
+
+Selected value: use the syntax above and the source-backed file below.
+
+Source-backed example: [examples/haproxy/safe/haproxy-htx.cfg](../../examples/haproxy/safe/haproxy-htx.cfg).
+
+### Safety and operations
+
+Budget active requests and filesystem capacity separately; this is not an aggregate reservation or an engine inspection limit.
 
 <a id="rules-file"></a>
 ## `rules-file`

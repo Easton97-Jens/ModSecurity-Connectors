@@ -5,5 +5,167 @@
   "source_url": "https://www.haproxy.org/download/3.2/src/haproxy-3.2.29.tar.gz",
   "sha256": "3454c5c0149796ff08d32e7a74c29ad21a23ad67d2ba640ca6f3a31d323460b1",
   "source_version_file": "VERSION",
-  "makefile_patch": "haproxy-makefile.patch"
+  "makefile_patch": "haproxy-makefile.patch",
+  "native_source_patch": {
+    "file": "haproxy-native-source.patch",
+    "sha256": "08561cef9e5d9ef1015b2005ff52b789c213b0d7e4e391b16727668da1488771",
+    "source_files": {
+      "include/haproxy/atomic.h": {
+        "before": "2e3d7fffad43f862692af3ad4c384823917463bbf1e819ada5b4f461014a99b2",
+        "after": "e4fc8769b01a0da4ade3b10f402923487a3e781f2a3003c7f953cc4a229c9a4c"
+      },
+      "include/haproxy/compiler.h": {
+        "before": "c62e57f3de952668f1c89dcfbccf37e5c20be9f72293f0ddeadee4f12626c389",
+        "after": "8725d9bcbf9c04f01ac34a3df53ea78b025726aa5f5d632e48cfb1d3bf510664"
+      },
+      "include/haproxy/fd.h": {
+        "before": "f57a116b268c0b9b275746e044302f63439ba55e33a8769518275e9303607672",
+        "after": "a463af44b5c9bad1ce675e84891f4a7e83e39027e91c2d46c076b4f4221f5834"
+      },
+      "include/haproxy/freq_ctr.h": {
+        "before": "5b0ceb3c33aa8d29535c8d780dd605c1ac33cdd4c01907ca920750ce4eda287c",
+        "after": "c56dd49fe09fb1966dc757882b6801e7f218902b66dd9e640b140bf930133dc3"
+      },
+      "include/haproxy/global.h": {
+        "before": "56ed83b39bed1d4fe645f133d1969a58fba760cc39bc09db3beff214c4f780b0",
+        "after": "58a3e183bf92d71147eba27d79bcf49277732c045b515fc2409b83c9ea395c14"
+      },
+      "include/haproxy/htx.h": {
+        "before": "4b0bc10198563cd5ed1383faa736fef6c2ad4a49b78d5a2047c260db38b3ccde",
+        "after": "b227d753d6e2f63a38f6ac990b89e74947ca890e7ea8c45a9eff3a8148d3bf7e"
+      },
+      "include/haproxy/initcall.h": {
+        "before": "85a9cd7f4ed551c3e81f51a5c0c99bbcb0447ccc02075ab281283334bf5c3e93",
+        "after": "95507d33791f209d287684085c7def13bea41b771564d1a284b523637fe40d63"
+      },
+      "include/haproxy/list.h": {
+        "before": "67785b7b7cc5dfdca4428a6e183649bdd60c26c9881092bd8dd7940a77870d7f",
+        "after": "7fcd32def5b2bc27a73e7abeab135843a1bb051da4c1acc4dc14ae39eee29048"
+      },
+      "include/haproxy/signal.h": {
+        "before": "fde7f1dc82e7c96d4ac005a14abeeb591d926f016254ffaa52bea89e235d90c1",
+        "after": "770420586913b3d445eccf94265bbc62abbb7371a0388b55653b24601fe5c453"
+      },
+      "include/import/ebtree.h": {
+        "before": "793eca54052a9010ff55d02737c0d3517a5ae4f5c052f82926505b39bc3d535c",
+        "after": "3f0f8914f4e3a1feccbd5c000fe78c275d459471a511013094316bff9ff028fa"
+      },
+      "include/import/mt_list.h": {
+        "before": "b378f10320b5287833ba3d90919f5164337ae4ceea5291e70941df2791dc980e",
+        "after": "6788c2ff035b48b3cf4a3b4ff10e26241b183891d4728de1980403e31bd0c92b"
+      },
+      "src/backend.c": {
+        "before": "7f6487c1590019ef40cf26d687cfe82a6c884abdf25121df7eb6f3b42f149a76",
+        "after": "9124d45216f17731654fc164edc2e9ac9fb5c7ec4afab7942d41eb3bad7a6c8a"
+      },
+      "src/connection.c": {
+        "before": "9b74e5440cc5fb42c46f855bb0cd0031c611269624e555b9c799d7cfccf27c77",
+        "after": "b7b0b853ea9ebd94e3e68db2a2fedaa8a7e3da9a2f35d4754099419cb36d1501"
+      },
+      "src/ev_epoll.c": {
+        "before": "f5ceded8501dade115da832c2639553d0aa00dfbbe3a91eb420405fc6a7636dc",
+        "after": "2c916bcf8cca382b9131a3494807fcd5b06444de35fcd8d1a824d2c3c052250d"
+      },
+      "src/ev_evports.c": {
+        "before": "4bdf37a186144a9bf76aed720555fe6acf6cbab6595578cf517a68aa5886c857",
+        "after": "2221e8768c44d62c1e1caddc102b3062e975edda9dcffdf9eb53ffb763ed1ffd"
+      },
+      "src/ev_kqueue.c": {
+        "before": "720eddd385a8c6d215d193e0683e9df346df74ebf114281e1907b1986ba70ab0",
+        "after": "cedb0e6f14ee769ca6733431e2283b171c0e50a27c8fe7018d8a5deba57aed06"
+      },
+      "src/ev_poll.c": {
+        "before": "ee030613edbf34afc1bdca1b28b0b1b248006cea3bf395f0751b450c30ac7af3",
+        "after": "051933b03ba9859fdf90ee2a25ade08febd79f658f4e7e64267de5fd7273ba13"
+      },
+      "src/fd.c": {
+        "before": "e45160102e65ebe9c9624b8628239c49f4a1621801523c386af645c137fd5061",
+        "after": "64344224d52df98ac51cb6dcec87bb38ba185779edc0014b2f49240047a10363"
+      },
+      "src/filters.c": {
+        "before": "1db35c6a783478d3a2589b3596bebc6368b8418bb124257b70b474983a438c5e",
+        "after": "b5176bb68a6acd31567197035df756577015d49f6eac1134d79c93d047af21a5"
+      },
+      "src/frontend.c": {
+        "before": "1dae81c50094e3d95735d4c2171fa89544eb4e667d91cb3c54d93a2c287d47bb",
+        "after": "ae14ebc938d961cf492fb614e9061d48f022d676aa80df2e095e432312f22c8b"
+      },
+      "src/h1.c": {
+        "before": "fbe41c216d2488066472218455f60d91572f723d967522b665c74562e97d1db2",
+        "after": "0bb8da9123b5f758ececb600a0e6eed28be8adcb2a4982dfc4499a251e0c2b93"
+      },
+      "src/haproxy.c": {
+        "before": "ed54c6675c71fa63dc6630b9c1c0e9ecaf9ea103dcb3904f11a65c39bed5d9ce",
+        "after": "6e0ad66f3da6ab26c2042036d08f0be45d9272a5d5bfca8a933f9e2ea419449f"
+      },
+      "src/http.c": {
+        "before": "dab21900b365877c9fe9c6e91c46935ba5b850a4a625df5c936b50d5d07213bc",
+        "after": "e71edaf7e420358ad73e5b2d37c144551d55d0646cfeb017f953680a7142dc03"
+      },
+      "src/http_ana.c": {
+        "before": "1434bf359ab89b30f26ba52f5acfdaf6d48257caec5af017196b13a07ac17129",
+        "after": "547e0154b5f89ea0d17cb64093b9342015f61d949db1fc36591ebfb7b59c8cba"
+      },
+      "src/listener.c": {
+        "before": "2b75b895a2a4891118cae54ca6414092f3ac1c774661b694b2d610f03e3cfece",
+        "after": "b9996d5bf4e55637db7c1b8c2bc60174e1d4b5c87ce5cd88b9508c61e8bf7e0c"
+      },
+      "src/mworker.c": {
+        "before": "ea7f54d35cfc51e430194f7a858e077de03c72d0c91777456a30403f30b7bd49",
+        "after": "322b859eb1f0b547aaed628649172511ed5ad577ce4b422e27bae5da9d3cad68"
+      },
+      "src/proto_quic.c": {
+        "before": "c213580650e5232b4dd097006bf45e06625c12675a209c18325c22735463a025",
+        "after": "3ef88dc35dd73e5e3c7ccd5075e473466fc1d7d9c39ae5fb1f8d46e8d88fb266"
+      },
+      "src/proxy.c": {
+        "before": "67c9000c34ae875127e471405851cb3b8e59b89314c93e0a4df48fed628bdba8",
+        "after": "5fab1b48656842f13005012bf007e704c88c06c6e653c924b3f6c82bb9a3d1dc"
+      },
+      "src/quic_cid.c": {
+        "before": "5e6b9acd65cd40df5a412453950f9d5794b37e328b4e66ee6c49dfd1a6fbe566",
+        "after": "4e256b613caa89e11ab51fd479c5c6b922e743043e381963a04fc61553dcabf5"
+      },
+      "src/quic_sock.c": {
+        "before": "c9d496bac6aa92f895c8e008f9308525f4bcfe0acfe2b2ef90d1285ae8a0dd6e",
+        "after": "f5982348fac4b9e091b96aafff7f4fd10bba55f035dec4ab6113552b81e69a80"
+      },
+      "src/server.c": {
+        "before": "839a191fa10bb3b1fbd68a6efee60a14978f81a5589ab769fce89c24537781d6",
+        "after": "1923a2567edcb751816ae8b9379b963f9734f53c3e7a872f218b9b2ad1a5552f"
+      },
+      "src/signal.c": {
+        "before": "7ed10805df34b5f1dc1968cb5bfb55d398630126cc4f52b31de5630f3095544b",
+        "after": "ca27a64d882f39993cb696fc794d409327396e8e4ab4e7dced06dec544a80ec6"
+      },
+      "src/sock.c": {
+        "before": "87b9b83e0a57891f40dfd0085dbbb3dfae0b71c4324014e08b5e96245b67b128",
+        "after": "4ddded86c19e2b32bfffc027e24b12c58a6a0c06b46bdb53d27ff1781cc49895"
+      },
+      "src/ssl_sock.c": {
+        "before": "1a8ce1f7228183813b3b562af303e1a7f9f37476673f17b1661caf82e2c58fc3",
+        "after": "7f83b8dc8685c461bf571a3e5f077f8027ec70c51d5d3b495290889b32537577"
+      },
+      "src/stats.c": {
+        "before": "91308c6c534d442ead2c8ce4f4a734861f14fe437f152f351c4e037be93330df",
+        "after": "bf34b9f73c4b6522a3e546f23ffd867c09120207f39fd360c1e2a437edf5c106"
+      },
+      "src/stream.c": {
+        "before": "825db981105b4c6da20a29e765cb34f54ceb00ee03bd4215a27669d6179a28ee",
+        "after": "cc10f64cc2e1efb84df1d951309fb6fc101356b1470894948b53513da82c4598"
+      },
+      "src/task.c": {
+        "before": "268f8d051c4f02c02a51b56ed11465bad1337e1bd74d5352a8f84a2982eb7fec",
+        "after": "8a46da83008687c6969e4a194ed06e3ab6f7ab01797452af9c9998e6d330749c"
+      },
+      "src/tools.c": {
+        "before": "8115e4371244b67e8f78fe3ed2cef13d279e53de5f31478b36abdbba2f1f1f5e",
+        "after": "e46fae3d8a9b111ebfa4cf86b1587d75906ac860a9dc0a7585d653c8f99125f0"
+      },
+      "src/wdt.c": {
+        "before": "f47530b4b0c165234580050f0e5fd5d86742f549597a7213a6e3bbd353571a8a",
+        "after": "8cf1648794b2d120d77d23897254a86fa285390fd19478847322fa6ffb4f6dc1"
+      }
+    }
+  }
 }
