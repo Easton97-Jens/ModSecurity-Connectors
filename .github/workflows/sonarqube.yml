@@ -71,7 +71,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          expected_framework=57e44d441de8f2b2f88575a235d3966919ede9e0
+          expected_framework=b9fc85168535a1cb58d749a3360f7f7ce72d9b19
           declared_framework=$(git rev-parse HEAD:modules/ModSecurity-test-Framework)
           actual_framework=$(git -C modules/ModSecurity-test-Framework rev-parse HEAD)
           test "$declared_framework" = "$expected_framework"
@@ -97,9 +97,9 @@ jobs:
           EXPECTED_PYTHON: ${{ steps.setup-python.outputs.python-path }}
         run: python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/checks/common/check-python-interpreter-contract.py --version-file .python-version --expected-python "$EXPECTED_PYTHON"
       - name: Validate the pinned Framework and explicit connector context
-        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-context@57e44d441de8f2b2f88575a235d3966919ede9e0
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-context@b9fc85168535a1cb58d749a3360f7f7ce72d9b19
         with:
-          framework-revision: 57e44d441de8f2b2f88575a235d3966919ede9e0
+          framework-revision: b9fc85168535a1cb58d749a3360f7f7ce72d9b19
       - name: Install hash-locked analysis dependencies
         shell: bash
         run: |
@@ -114,7 +114,7 @@ jobs:
         env:
           ANALYZED_FRAMEWORK_ROOT: "${{ github.workspace }}/modules/ModSecurity-test-Framework"
           SUPPORT_FRAMEWORK_ROOT: "${{ runner.temp }}/framework-sonar-support"
-          EXPECTED_FRAMEWORK_REVISION: "57e44d441de8f2b2f88575a235d3966919ede9e0"
+          EXPECTED_FRAMEWORK_REVISION: "b9fc85168535a1cb58d749a3360f7f7ce72d9b19"
           WORKFLOW_REVISION: "${{ github.workflow_sha }}"
         run: |
           set -euo pipefail
