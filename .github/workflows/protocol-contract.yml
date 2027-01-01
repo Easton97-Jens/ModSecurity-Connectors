@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          expected_framework=fec342d05b760b2848db914082d6c2dcea052da6
+          expected_framework=b9fc85168535a1cb58d749a3360f7f7ce72d9b19
           declared_framework=$(git rev-parse HEAD:modules/ModSecurity-test-Framework)
           actual_framework=$(git -C modules/ModSecurity-test-Framework rev-parse HEAD)
           test "$declared_framework" = "$expected_framework"
@@ -53,9 +53,9 @@ jobs:
           EXPECTED_PYTHON: ${{ steps.setup-python.outputs.python-path }}
         run: python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/checks/common/check-python-interpreter-contract.py --version-file .python-version --expected-python "$EXPECTED_PYTHON"
       - name: Validate the pinned Framework and explicit connector context
-        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-context@fec342d05b760b2848db914082d6c2dcea052da6
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-context@b9fc85168535a1cb58d749a3360f7f7ce72d9b19
         with:
-          framework-revision: fec342d05b760b2848db914082d6c2dcea052da6
+          framework-revision: b9fc85168535a1cb58d749a3360f7f7ce72d9b19
       - name: Validate payload-free protocol contracts
         run: |
           set -eu
@@ -85,7 +85,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          expected_framework=fec342d05b760b2848db914082d6c2dcea052da6
+          expected_framework=b9fc85168535a1cb58d749a3360f7f7ce72d9b19
           declared_framework=$(git rev-parse HEAD:modules/ModSecurity-test-Framework)
           actual_framework=$(git -C modules/ModSecurity-test-Framework rev-parse HEAD)
           test "$declared_framework" = "$expected_framework"
@@ -101,9 +101,9 @@ jobs:
           EXPECTED_PYTHON: ${{ steps.setup-python.outputs.python-path }}
         run: python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/checks/common/check-python-interpreter-contract.py --version-file .python-version --expected-python "$EXPECTED_PYTHON"
       - name: Validate the pinned Framework and explicit connector context
-        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-context@fec342d05b760b2848db914082d6c2dcea052da6
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-context@b9fc85168535a1cb58d749a3360f7f7ce72d9b19
         with:
-          framework-revision: fec342d05b760b2848db914082d6c2dcea052da6
+          framework-revision: b9fc85168535a1cb58d749a3360f7f7ce72d9b19
       - name: Initialize isolated runtime paths
         run: |
           set -eu
