@@ -20,7 +20,6 @@
 #include "msconnector/late_intervention.h"
 #include "msconnector/limits.h"
 #include "msconnector/options.h"
-#include "msconnector/phase4_hold.h"
 #include "msconnector/rule_id.h"
 #include "msconnector/body_policy.h"
 #include "msconnector/native_result.h"
@@ -226,7 +225,6 @@ static apr_status_t apache_input_filter_terminal_error(msc_t *msr,
     }
     if (msr != NULL)
     {
-        msc_discard_response_brigade(msr);
         msr->response_phase4_terminal_output =
             MSC_PHASE4_TERMINAL_OUTPUT_EMITTING;
     }
@@ -1645,7 +1643,6 @@ static apr_status_t apache_send_precommit_terminal_error(msc_t *msr,
      * this API call, then seal it before the original producer can resume. */
     if (msr != NULL)
     {
-        msc_discard_response_brigade(msr);
         msr->response_phase4_gate_failed = 1;
         msr->response_phase4_terminal_output =
             MSC_PHASE4_TERMINAL_OUTPUT_EMITTING;
@@ -1688,7 +1685,6 @@ static apr_status_t apache_phase4_fail_closed(msc_t *msr, ap_filter_t *f,
     {
         apr_brigade_cleanup(bb_in);
     }
-    msc_discard_response_brigade(msr);
     if (msr != NULL)
     {
         (void)msc_apache_contract_fail(msr, error_class);
@@ -2123,8 +2119,7 @@ static apr_status_t apache_output_filter_process_headers(msc_t *msr,
 }
 
 static apr_status_t apache_output_filter_finish_response(msc_t *msr,
-    const msc_conf_t *conf, ap_filter_t *f, apr_bucket_brigade *bb_in,
-    apr_bucket_brigade *terminal_brigade);
+    const msc_conf_t *conf, ap_filter_t *f, apr_bucket_brigade *bb_in);
 
 static apr_status_t apache_output_filter_prepare_response_brigade(msc_t *msr,
     const msc_conf_t *conf, ap_filter_t *filter, apr_bucket_brigade **brigade,
@@ -2171,7 +2166,7 @@ static apr_status_t apache_output_filter_prepare_response_brigade(msc_t *msr,
              * brigade or appending another bucket. No HTTP EOS is invented;
              * this is failure finalization, not successful body completion. */
             return apache_output_filter_finish_response(msr, conf, filter,
-                *brigade, *brigade);
+                *brigade);
         }
     }
     return APR_SUCCESS;
@@ -2246,6 +2241,7 @@ static apr_status_t apache_phase4_handle_intervention(msc_t *msr,
     request_rec *r;
     msconnector_late_intervention_policy policy;
     msconnector_late_intervention_action action;
+    enum msconnector_phase4_mode phase4_mode;
     const char *wanted;
     const char *actual;
 
@@ -2260,6 +2256,7 @@ static apr_status_t apache_phase4_handle_intervention(msc_t *msr,
         return APR_EGENERAL;
     }
     r = f->r;
+    phase4_mode = msc_config_effective_phase4_mode(&conf->common_config);
     msr->phase4_intervention = 1;
     msr->response.committed = apache_phase4_response_committed(msr, r);
     wanted = msc_apache_contract_intervention_action(msr);
@@ -2285,29 +2282,14 @@ static apr_status_t apache_phase4_handle_intervention(msc_t *msr,
             return apache_phase4_fail_closed(msr, f, bb_in, "event sink failure");
         }
         apr_brigade_cleanup(bb_in);
-        msc_discard_response_brigade(msr);
         return rc;
     }
-    if (msc_config_effective_phase4_mode(&conf->common_config) ==
-        MSCONNECTOR_PHASE4_MODE_OFF)
-    {
-        if (apache_phase4_log_event(msr, r, wanted, wanted, "native_phase4_mode_off") !=
-            MSCONNECTOR_ERROR_NONE)
-        {
-            return apache_phase4_fail_closed(msr, f, bb_in, "event sink failure");
-        }
-        apr_brigade_cleanup(bb_in);
-        msc_discard_response_brigade(msr);
-        msr->response_phase4_gate_failed = 1;
-        ap_remove_output_filter(f);
-        return apache_send_precommit_terminal_error(msr, f, NULL, intervention);
-    }
     msconnector_late_intervention_policy_init(&policy);
-    /* Common's UNSET default is OFF, so only an explicit or inherited Strict
-     * value can select the committed-response abort policy. */
+    /* Off and Strict end a committed response. Only Safe completes it and
+     * records the intervention. */
     action = msconnector_late_intervention_resolve(&policy,
         msr->response.committed, msr->response.committed,
-        conf->common_config.phase4_mode == MSCONNECTOR_PHASE4_MODE_STRICT);
+        msconnector_phase4_mode_ends_late_response(phase4_mode));
     actual = apache_phase4_actual_action(action, wanted);
     if (action == MSCONNECTOR_LATE_INTERVENTION_LOG_ONLY)
     {
@@ -2330,113 +2312,44 @@ static apr_status_t apache_phase4_handle_intervention(msc_t *msr,
         msr->response_phase4_terminal_output =
             MSC_PHASE4_TERMINAL_OUTPUT_SEALED;
         if (apache_phase4_log_event(msr, r, wanted, actual,
-                "response_committed_strict") != MSCONNECTOR_ERROR_NONE)
+                phase4_mode == MSCONNECTOR_PHASE4_MODE_STRICT
+                    ? "response_committed_strict" : "response_committed_off") !=
+            MSCONNECTOR_ERROR_NONE)
         {
             return apache_phase4_fail_closed(msr, f, bb_in, "event sink failure");
         }
         ap_log_rerror(APLOG_MARK, APLOG_ERR | APLOG_NOERRNO, 0, r,
             "ModSecurity: phase4 intervention after response commit, action=connection_abort");
         apr_brigade_cleanup(bb_in);
-        msc_discard_response_brigade(msr);
         return apache_phase4_abort_response_connection(f);
     }
     if (apache_phase4_log_event(msr, r, wanted, actual,
-            "response_not_committed") != MSCONNECTOR_ERROR_NONE)
+            phase4_mode == MSCONNECTOR_PHASE4_MODE_OFF
+                ? "native_phase4_mode_off" : "response_not_committed") !=
+        MSCONNECTOR_ERROR_NONE)
     {
         return apache_phase4_fail_closed(msr, f, bb_in, "event sink failure");
     }
     apr_brigade_cleanup(bb_in);
-    msc_discard_response_brigade(msr);
     msr->response_phase4_gate_failed = 1;
     ap_remove_output_filter(f);
     return apache_send_precommit_terminal_error(msr, f, NULL, intervention);
 }
 
-/* Returns -1 when the response declares no usable length. */
-static apr_off_t apache_declared_response_length(const request_rec *r)
-{
-    const char *length = apr_table_get(r->headers_out, "Content-Length");
-    apr_off_t content_length = -1;
-
-    if (length == NULL ||
-        apr_strtoff(&content_length, length, NULL, 10) != APR_SUCCESS)
-    {
-        return -1;
-    }
-    return content_length;
-}
-
-
-/* A client that has received every declared byte treats the response as
- * complete, and closing the connection afterwards changes nothing. Strict
- * therefore keeps the brigade with the last declared byte until EOS. */
-static int apache_phase4_strict_end_applies(const msc_t *msr,
-    const msc_conf_t *conf, const request_rec *r)
-{
-    const apr_off_t content_length = apache_declared_response_length(r);
-
-    return conf->common_config.phase4_mode == MSCONNECTOR_PHASE4_MODE_STRICT &&
-        content_length > 0 &&
-        msr->response_body_bytes_seen == (uint64_t)content_length;
-}
-
-
-/* Decides whether Safe or Strict keeps an unfinished response back, so that
- * Phase 4 can still select its status. body_bytes_seen already counts the
- * current brigade. */
-static int apache_phase4_hold_applies(const msc_t *msr,
-    const msc_conf_t *conf, const request_rec *r)
-{
-    const char *type = apache_response_content_type(r);
-    const apr_off_t content_length = apache_declared_response_length(r);
-
-    return !apache_phase4_response_committed(msr, r) &&
-        msr->response_body_bytes_seen <= MSCONNECTOR_PHASE4_HOLD_BYTES &&
-        msconnector_phase4_hold_applies(
-            msc_config_effective_phase4_mode(&conf->common_config),
-            type, type == NULL ? 0U : strlen(type), (int64_t)content_length);
-}
-
-
-/* Moves the current brigade behind the bytes that are already held. The held
- * copy outlives this call, so transient buckets are set aside. A FLUSH has
- * nothing to flush while the response waits. */
-static apr_status_t apache_phase4_hold_response_brigade(msc_t *msr,
-    ap_filter_t *f, apr_bucket_brigade *bb_in)
-{
-    apr_bucket *next;
-
-    for (apr_bucket *bucket = APR_BRIGADE_FIRST(bb_in);
-        bucket != APR_BRIGADE_SENTINEL(bb_in); bucket = next)
-    {
-        next = APR_BUCKET_NEXT(bucket);
-        if (APR_BUCKET_IS_FLUSH(bucket))
-        {
-            apr_bucket_delete(bucket);
-        }
-    }
-    return ap_save_brigade(f, &msr->response_brigade, &bb_in, f->r->pool);
-}
-
-
 static apr_status_t apache_output_filter_finish_response(msc_t *msr,
-    const msc_conf_t *conf, ap_filter_t *f, apr_bucket_brigade *bb_in,
-    apr_bucket_brigade *terminal_brigade)
+    const msc_conf_t *conf, ap_filter_t *f, apr_bucket_brigade *bb_in)
 {
     int intervention = N_INTERVENTION_STATUS;
     apr_status_t rc;
 
-    if (terminal_brigade != NULL)
+    for (apr_bucket *bucket = APR_BRIGADE_FIRST(bb_in);
+        bucket != APR_BRIGADE_SENTINEL(bb_in);
+        bucket = APR_BUCKET_NEXT(bucket))
     {
-        for (apr_bucket *bucket = APR_BRIGADE_FIRST(terminal_brigade);
-            bucket != APR_BRIGADE_SENTINEL(terminal_brigade);
-            bucket = APR_BUCKET_NEXT(bucket))
+        if (APR_BUCKET_IS_EOS(bucket))
         {
-            if (APR_BUCKET_IS_EOS(bucket))
-            {
-                msr->response.body_eos_seen = 1;
-                break;
-            }
+            msr->response.body_eos_seen = 1;
+            break;
         }
     }
 
@@ -2458,8 +2371,7 @@ static apr_status_t apache_output_filter_finish_response(msc_t *msr,
             }
         }
     }
-    return apache_phase4_release_response_brigade(msr, f, terminal_brigade,
-        1);
+    return apache_phase4_release_response_brigade(msr, f, bb_in, 1);
 }
 
 apr_status_t output_filter(ap_filter_t *f, apr_bucket_brigade *bb_in)
@@ -2469,7 +2381,6 @@ apr_status_t output_filter(ap_filter_t *f, apr_bucket_brigade *bb_in)
     const msc_conf_t *conf = NULL;
     apr_status_t rc;
     apr_bucket *eos_bucket = NULL;
-    apr_bucket_brigade *terminal_brigade = NULL;
     int terminal_handled;
 
     /* Do we have the context? */
@@ -2519,10 +2430,10 @@ apr_status_t output_filter(ap_filter_t *f, apr_bucket_brigade *bb_in)
 
     /* Response body. The C API does not expose libModSecurity's effective
      * SecResponseBodyMimeType selection, so every response remains in the
-     * bounded Common inspection path. Safe and Strict keep back the start of
-     * a response, up to MSCONNECTOR_PHASE4_HOLD_BYTES, until EOS lets P4
-     * decide before any data is forwarded. Every other nonterminal brigade
-     * is forwarded at once. */
+     * bounded Common inspection path. A nonterminal brigade is forwarded at
+     * once in every Phase-4 mode. The brigade with EOS waits for the P4
+     * decision, so a response that arrives in one brigade can still get the
+     * status of the rule. */
     rc = apache_output_filter_prepare_response_brigade(msr, conf, f, &bb_in,
         &eos_bucket);
     if (rc != APR_SUCCESS)
@@ -2536,42 +2447,9 @@ apr_status_t output_filter(ap_filter_t *f, apr_bucket_brigade *bb_in)
          * response boundary before the terminal P4 decision. */
         return APR_SUCCESS;
     }
-    if (eos_bucket == NULL && (apache_phase4_hold_applies(msr, conf, r) ||
-            apache_phase4_strict_end_applies(msr, conf, r)))
-    {
-        rc = apache_phase4_hold_response_brigade(msr, f, bb_in);
-        return rc == APR_SUCCESS ? rc : apache_phase4_fail_closed(msr, f,
-            bb_in, "could not hold response brigade");
-    }
-    if (msr->response_brigade != NULL)
-    {
-        APR_BRIGADE_PREPEND(bb_in, msr->response_brigade);
-    }
     if (eos_bucket == NULL)
     {
         return apache_phase4_release_response_brigade(msr, f, bb_in, 0);
     }
-    if (!apache_phase4_response_committed(msr, r) ||
-        conf->common_config.phase4_mode == MSCONNECTOR_PHASE4_MODE_STRICT)
-    {
-        return apache_output_filter_finish_response(msr, conf, f,
-            bb_in, bb_in);
-    }
-    terminal_brigade = apr_brigade_split_ex(bb_in, eos_bucket, NULL);
-    if (terminal_brigade == NULL)
-    {
-        return apache_phase4_fail_closed(msr, f, bb_in,
-            "failed to split response brigade at EOS");
-    }
-    if (APR_BRIGADE_FIRST(bb_in) != APR_BRIGADE_SENTINEL(bb_in))
-    {
-        rc = apache_phase4_release_response_brigade(msr, f, bb_in, 0);
-        if (rc != APR_SUCCESS)
-        {
-            apr_brigade_cleanup(terminal_brigade);
-            return rc;
-        }
-    }
-    return apache_output_filter_finish_response(msr, conf, f,
-        terminal_brigade, terminal_brigade);
+    return apache_output_filter_finish_response(msr, conf, f, bb_in);
 }

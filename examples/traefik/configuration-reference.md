@@ -32,7 +32,7 @@ Compatibility entries are explicitly labelled and are not part of the selected c
 | [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.maxHeaderCount`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-maxheadercount) | Host / Connector | integer header-count bound | no | 128 | http.middlewares.<name>.plugin.modsecurityNative | Caps the number of request and response headers passed to native middleware engine callbacks. |
 | [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.maxRequestChunkBytes`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-maxrequestchunkbytes) | Host / Connector | integer request-body chunk-byte bound | no | 32768 | http.middlewares.<name>.plugin.modsecurityNative | Caps each streamed request-body chunk offered to the native middleware engine. |
 | [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.maxResponseChunkBytes`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-maxresponsechunkbytes) | Host / Connector | integer response-body chunk-byte bound | no | 32768 | http.middlewares.<name>.plugin.modsecurityNative | Caps each streamed response-body chunk offered to the native middleware engine. |
-| [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.phase4Mode`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-phase4mode) | Host / Connector | native middleware late-response policy enum | no | safe | http.middlewares.<name>.plugin.modsecurityNative | Selects Safe log-only acknowledgement or Strict native handler abort after a committed disruptive Phase 4 decision. |
+| [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.phase4Mode`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-phase4mode) | Host / Connector | native middleware late-response policy enum | no | safe | http.middlewares.<name>.plugin.modsecurityNative | Selects Safe log-only acknowledgement, or the native handler abort in Off and Strict, after a committed disruptive Phase 4 decision. |
 | [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.requestBodyIdleTimeoutMillis`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-requestbodyidletimeoutmillis) | Host / Connector | integer request-body idle-timeout bound | no | 1000 | http.middlewares.<name>.plugin.modsecurityNative | Bounds inactivity between request-body reads; it is independent of the engine timeout and closes the owned source on expiry. |
 | [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.transactionIDHeader`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-transactionidheader) | Host / Connector | HTTP header-name string | no | X-Request-Id | http.middlewares.<name>.plugin.modsecurityNative | Selects the incoming request header used to correlate middleware and engine transaction metadata. |
 | [`http.routers`](#http-routers) | Host / Connector | Traefik dynamic router registry mapping | no | No connector-owned router registry default is declared; the selected template sets one app router. | The YAML object path shown in the selected example. | Groups dynamic request-routing definitions. |
@@ -1311,7 +1311,7 @@ The UDS wire contract rejects values above 32768; retain the bound for response-
 
 ### Short description
 
-Selects Safe log-only acknowledgement or Strict native handler abort after a committed disruptive Phase 4 decision.
+Selects Safe log-only acknowledgement, or the native handler abort in Off and Strict, after a committed disruptive Phase 4 decision.
 
 ### Syntax
 
@@ -1345,7 +1345,7 @@ Merge: Traefik/plugin configuration is normalized once by the plugin.
 
 P4 committed-response intervention; pre-commit decisions retain their normal HTTP status mapping.
 
-Selects Safe log-only acknowledgement or Strict native handler abort after a committed disruptive Phase 4 decision.
+Selects Safe log-only acknowledgement, or the native handler abort in Off and Strict, after a committed disruptive Phase 4 decision.
 
 ### Validation and errors
 
@@ -1359,7 +1359,7 @@ Source-backed example: [examples/traefik/safe/traefik-dynamic.yaml](../../exampl
 
 ### Safety and operations
 
-Strict requests the host abort path; independent native protocol and cleanup evidence must establish its effect.
+Off and Strict request the host abort path; independent native protocol and cleanup evidence must establish its effect.
 
 <a id="http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-requestbodyidletimeoutmillis"></a>
 ## `http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.requestBodyIdleTimeoutMillis`

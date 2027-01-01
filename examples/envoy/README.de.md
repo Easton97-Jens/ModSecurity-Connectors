@@ -68,8 +68,8 @@ Clientbeobachtbares Verhalten benötigt einen passenden Hostlauf.
 
 ## Off-ext_proc-Referenz
 
-`phase4_mode=off` bewahrt native Interventions- und Fehlerbehandlung bei
-deaktivierter zusätzlicher Late-Policy. Beide Body-Richtungen benötigen
+`phase4_mode=off` ist die Voreinstellung und verlangt `late_action_policy: off`.
+Ein Treffer nach dem Beginn der Antwort beendet den Stream wie in Strict. Beide Body-Richtungen benötigen
 weiterhin STREAMED-Eingaben. `all` wählt einen echten Policy-Wert wie `strict`.
 
 ## No-CRS-Regeln

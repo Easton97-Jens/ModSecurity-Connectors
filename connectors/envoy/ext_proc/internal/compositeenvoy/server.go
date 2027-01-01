@@ -365,7 +365,7 @@ func (s *ExtProcServer) responseBody(ctx context.Context, stream extprocv3.Exter
 	if err != nil {
 		return false, &postTransportError{reason: "response_body_processing_failed_after_commit", err: err}
 	}
-	if decision.Action != processor.ActionAllow && response.StrictLateAction() {
+	if decision.Action != processor.ActionAllow && response.EndsLateResponse() {
 		return sendStrictResponse(ctx, stream, response, decision, upstreamStatus, lateActionRecorded)
 	}
 	if err := sendContinue(stream, bodyResponse()); err != nil {
@@ -392,7 +392,7 @@ func (s *ExtProcServer) responseTrailers(ctx context.Context, stream extprocv3.E
 	if err != nil {
 		return false, &postTransportError{reason: "response_trailer_processing_failed_after_commit", err: err}
 	}
-	if decision.Action != processor.ActionAllow && response.StrictLateAction() {
+	if decision.Action != processor.ActionAllow && response.EndsLateResponse() {
 		return sendStrictResponse(ctx, stream, response, decision, upstreamStatus, lateActionRecorded)
 	}
 	if err := sendContinue(stream, trailersResponse()); err != nil {

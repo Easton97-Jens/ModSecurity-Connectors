@@ -75,7 +75,7 @@ Codierung zum Upstream ab.
 
 Eine Chunked-Upstream-Response wird blockweise dekodiert, an P4 übergeben und
 zum Client erneut als Chunks gerahmt. Den letzten Chunk schreibt der Sidecar
-erst, wenn P4 ohne Strict-Abbruch abgeschlossen ist. Ein Strict-Abbruch, ein
+erst, wenn P4 ohne Abbruch abgeschlossen ist. Ein Abbruch in Off oder Strict, ein
 Framing-Fehler oder ein Upstream-EOF vor dem letzten Chunk hinterlässt beim
 Client daher eine erkennbar unvollständige Nachricht. HEAD- und
 `304`-Responses behalten den Codierungs-Header ohne Body.
@@ -119,12 +119,12 @@ einmal auf. Bei einer Close-delimited-Response bildet nur sauberes Upstream-EOF
 das EOS; Timeout und Socketfehler bleiben Fehler. Der Sidecar ergänzt keine
 `Content-Length`, leitet begrenzte Bodychunks weiter und schließt danach die
 Client-Verbindung. Da alle empfangenen Bytes vor der durch EOF ausgelösten
-P4-Entscheidung liegen können, kann Strict diese Bytes nicht zurücknehmen.
+P4-Entscheidung liegen können, können Off und Strict diese Bytes nicht zurücknehmen.
 Eine echte P4-Regelintervention kann daher spät sein: Nach einem
 committeten Präfix und gesundem P4-Abschluss erfasst Safe `log_only` und setzt
 auch dann fort, wenn ausschließlich ihr optionales Ereignislogging fehlschlägt;
 natives Audit und Cleanup bleiben erforderlich. Natives Reject und technische
-Fehler sind ausgeschlossen. Strict beendet die Client-Verbindung auch bei
+Fehler sind ausgeschlossen. Off und Strict beenden die Client-Verbindung auch bei
 ausgefallenem Ereignissink, statt einen nachträglichen HTTP-Deny oder -Redirect
 zu versuchen. Der
 [gemeinsame Transaktionsvertrag](../../../common/docs/transaction-phase-contract.de.md#optionale-späte-safe-regelereignisse)
@@ -138,8 +138,7 @@ abgetrennten Austausch-Worker. `--max-connections N` setzt eine andere Grenze vo
 anzulegen, sofern kein langsamer Client seinen Platz abgeben kann. Jeder Worker
 besitzt genau eine Transaktion, terminalisiert und zerstört sie und dekrementiert
 die Active-Anzahl, bevor ein Prozess-Shutdown die gemeinsame Runtime zerstören
-kann. In `safe` und `strict` kann jede Verbindung bis zu 64 KiB einer Antwort
-zurückhalten, bei 128 Verbindungen also 8 MiB.
+kann.
 
 Nur wenn alle Worker belegt sind, trennt der Sidecar den Client, der am
 weitesten hinter einer Rate von 16 Byte je Millisekunde zurückliegt, sobald der

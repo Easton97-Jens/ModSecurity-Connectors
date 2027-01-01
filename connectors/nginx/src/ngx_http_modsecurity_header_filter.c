@@ -927,45 +927,6 @@ ngx_http_modsecurity_cache_hit(const ngx_http_request_t *r)
 #endif
 }
 
-/* Safe and Strict keep the headers and up to MSCONNECTOR_PHASE4_HOLD_BYTES of
- * the body back, so that Phase 4 can still select the status. The body filter
- * releases a response that grows beyond the limit. A 1xx status covers
- * protocol upgrades; 204 and 304 have no body that would end the hold. */
-static ngx_int_t
-ngx_http_modsecurity_allow_response_headers(ngx_http_request_t *r,
-    ngx_http_modsecurity_ctx_t *ctx)
-{
-    const ngx_http_modsecurity_conf_t *mcf = ctx->lifetime.conf;
-
-    if (!ctx->response_body_encoded && r == r->main &&
-        r->method != NGX_HTTP_HEAD && !r->header_only &&
-        !r->header_sent && !r->error_page &&
-        r->headers_out.status >= NGX_HTTP_OK &&
-        r->headers_out.status != NGX_HTTP_NO_CONTENT &&
-        r->headers_out.status != NGX_HTTP_NOT_MODIFIED && mcf != NULL &&
-        !mcf->phase4_streaming_only &&
-        msconnector_phase4_hold_applies(
-            (enum msconnector_phase4_mode)mcf->phase4_mode,
-            (const char *)r->headers_out.content_type.data,
-            r->headers_out.content_type.len,
-            (int64_t)r->headers_out.content_length_n)) {
-        ctx->response_headers_pending = 1;
-        return NGX_OK;
-    }
-    return ngx_http_modsecurity_forward_headers(r, ctx);
-}
-
-ngx_int_t
-ngx_http_modsecurity_release_response_headers(ngx_http_request_t *r,
-    ngx_http_modsecurity_ctx_t *ctx)
-{
-    if (ctx == NULL || !ctx->response_headers_pending) {
-        return NGX_OK;
-    }
-    ctx->response_headers_pending = 0;
-    return ngx_http_modsecurity_forward_headers(r, ctx);
-}
-
 static ngx_int_t
 ngx_http_modsecurity_finalize_response_block(ngx_http_request_t *r,
     ngx_http_modsecurity_ctx_t *ctx, ngx_int_t status)
@@ -1010,7 +971,7 @@ ngx_http_modsecurity_handle_response_header_intervention(ngx_http_request_t *r,
         return ngx_http_next_header_filter(r);
     }
     if (disposition == MSCONNECTOR_NGINX_INTERVENTION_ALLOW) {
-        return ngx_http_modsecurity_allow_response_headers(r, ctx);
+        return ngx_http_modsecurity_forward_headers(r, ctx);
     }
 
     mcf = ngx_http_get_module_loc_conf(r, ngx_http_modsecurity_module);
@@ -1124,7 +1085,6 @@ ngx_http_modsecurity_header_filter(ngx_http_request_t *r)
     }
 
     if (ctx->intervention_triggered) {
-        ctx->response_headers_pending = 0;
         return ngx_http_next_header_filter(r);
     }
 
@@ -1138,8 +1098,7 @@ ngx_http_modsecurity_header_filter(ngx_http_request_t *r)
     if (ctx && ctx->processed)
     {
         dd("Already processed... going to the next header...");
-        return ctx->response_headers_pending ? NGX_OK
-            : ngx_http_next_header_filter(r);
+        return ngx_http_next_header_filter(r);
     }
 
     /* Keep the response body in memory for the native response inspection

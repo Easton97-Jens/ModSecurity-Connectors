@@ -197,11 +197,10 @@ vollständige Matrixabdeckung oder neues Laufzeitüberprüfungsverhalten.
 ## Kanonische Phase-4-Grenze
 
 Apache wertet Phase-4-Regeln einmal aus, bei EOS. Der Ausgabefilter hängt jeden
-Daten-Bucket genau einmal an libModSecurity an. In `safe` und `strict` speichert
-er mit `ap_save_brigade` bis zu 64 KiB einer Antwort, bis Phase 4 entschieden
-hat. Eine Regel kann den Status dadurch noch bestimmen, siehe
-[Rückhalt der Antwort](../../docs/phase4-mode-budget.de.md#rückhalt-der-antwort). Eine längere Antwort und jede Antwort in `off`
-geht so an den nächsten Filter, wie sie eintrifft. Der Filter erhält FLUSH und
+Daten-Bucket genau einmal an libModSecurity an. Jede Brigade geht so an
+den nächsten Filter, wie sie eintrifft. Eine Regel kann den Status noch bestimmen,
+wenn die ganze Antwort in der ersten Brigade ankommt. Siehe
+[Späte Entscheidungen](../../docs/phase4-mode-budget.de.md#späte-entscheidungen). Der Filter erhält FLUSH und
 Apache-Metadaten vor EOS und trennt am ersten EOS. Nur das terminale EOS-Fragment
 wartet auf `msc_process_response_body`; es handelt sich nicht um Regelauswertung
 pro Chunk.
@@ -217,8 +216,7 @@ erzwingt ein konfigurierbares kumuliertes WAF-Inspection-Limit des Connectors.
 libModSecurity besitzt die Inspection-Limits
 über `SecResponseBodyLimit` und `SecResponseBodyLimitAction`. Geprüfte
 Zähler, Lifecycle-/Fehlerbehandlung und die feste Apache-Sicherheitsgrenze für
-die Bucket-Anzahl bleiben aktiv. Der Connector hält nie mehr als 64 KiB einer
-Antwort zurück.
+die Bucket-Anzahl bleiben aktiv.
 
 An der normalen Entscheidungsgrenze sind Apaches `r->sent_bodyct` und
 `eos_sent` kein Commit-Nachweis: Upstream-Module können sie setzen, bevor
@@ -229,17 +227,17 @@ nach progressivem Forwarding versiegelt das Phase-4-Gate, weil ein Body-Präfix
 bereits sichtbar sein kann. P4 wird genau einmal bei EOS abgeschlossen;
 doppelte terminale Ausgabe wird abgewiesen.
 
-Off bewahrt die native Interventionsbehandlung. Bei einer echten
+Bei einer echten
 Regelintervention nach gesundem P4-Abschluss erhält `log_only` im Safe-Modus
 ein bereits weitergereichtes Präfix auch bei Fehlern ausschließlich im
 optionalen Ereignislogging; natives Audit und Cleanup laufen weiter.
-Strict verwendet `abort_connection` nach einem disruptiven Regel-EOS-Ergebnis
+Off und Strict verwenden `abort_connection` nach einem disruptiven Regel-EOS-Ergebnis
 auch bei ausgefallenem Ereignissink, statt emittierte Bytes zu ersetzen.
 Natives Response-Limit-Reject nach Commit versiegelt dagegen die Ausgabe und
 bricht in jedem Modus ab; nativer Status und erste Ursache bleiben erhalten.
 Es ist niemals ein Safe-Regelereignis. Siehe den
 [gemeinsamen Transaktionsvertrag](../../common/docs/transaction-phase-contract.de.md#optionale-späte-safe-regelereignisse).
-Nach dem Ende des Rückhalts kann eine P4-Regel weder Status noch Weiterleitung
+Sobald die Antwort begonnen hat, kann eine P4-Regel weder Status noch Weiterleitung
 bestimmen.
 
 Ein normaler `r->prev`-interner Redirect, einschließlich eines ErrorDocument

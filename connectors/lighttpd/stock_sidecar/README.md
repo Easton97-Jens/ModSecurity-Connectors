@@ -68,7 +68,7 @@ request does the sidecar replay the decoded body upstream with
 
 A chunked upstream response is decoded block by block, appended to P4, and
 framed again as chunks towards the client. The sidecar writes the last chunk
-only after P4 finished without a Strict abort, so a Strict abort, a framing
+only after P4 finished without an abort, so an abort in Off or Strict, a framing
 error, or an upstream EOF before the last chunk leaves the client with a
 visibly incomplete message. HEAD and `304` responses keep the coding header
 without a body.
@@ -108,12 +108,12 @@ operation exactly once at response EOS. For a close-delimited response, only
 clean upstream EOF establishes EOS; timeout and socket errors remain failures.
 The sidecar preserves the absence of `Content-Length`, forwards bounded body
 chunks, and closes the client connection after the exchange. Because all
-received bytes may precede the EOF-triggered P4 decision, Strict cannot retract
+received bytes may precede the EOF-triggered P4 decision, Off and Strict cannot retract
 those bytes. A genuine P4 rule intervention can
 therefore be late: after a committed prefix and healthy P4 completion, Safe
 records `log_only` and continues even if only its optional event logging fails;
 native audit and cleanup remain required. Native Reject and technical failures
-are excluded. Strict shuts down the client connection even when its event sink
+are excluded. Off and Strict shut down the client connection even when the event sink
 fails, rather than attempting a retroactive HTTP deny or redirect. The
 [shared transaction contract](../../../common/docs/transaction-phase-contract.md#optional-late-safe-rule-events)
 defines this narrow exception. The Runtime marks response commitment only after
@@ -125,8 +125,7 @@ worker each. `--max-connections N` sets another limit from 1 to 1024. A further
 simultaneous client receives 503 without creating transaction state, unless a
 slow client can yield its place. Every worker owns one transaction, terminalizes
 it, destroys it, and decrements the active count before process shutdown can
-destroy the shared Runtime. In `safe` and `strict` each connection can hold up to
-64 KiB of a response, which is 8 MiB for 128 connections.
+destroy the shared Runtime.
 
 Only while all workers are busy, the sidecar disconnects the client that is
 furthest behind a rate of 16 bytes per millisecond, once it is behind by at

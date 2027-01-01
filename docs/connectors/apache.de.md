@@ -47,7 +47,7 @@ payload-sichere Event-Primitiven; es besitzt keine Apache-Objekte.
 | --- | --- | --- |
 | P1/P2 | Request-Metadaten mappen und Request-Bodies über den Inputpfad verarbeiten | Request-Body-Verarbeitung bei EOS abschließen |
 | P3 | Response-Header vor der Commit-Grenze mappen | Ursprungs- und sichtbaren Statuskontext erhalten |
-| P4 | Jeden begrenzten Daten-Bucket genau einmal anhängen; in Safe und Strict bis zu 64 KiB zurückhalten | Ein Phase-4-Finish bei EOS; Next-Filter-Forwarding ist die Source-Commit-Grenze. Siehe [Rückhalt der Antwort](../phase4-mode-budget.de.md#rückhalt-der-antwort) |
+| P4 | Jeden begrenzten Daten-Bucket genau einmal anhängen und weiterleiten | Ein Phase-4-Finish bei EOS; Next-Filter-Forwarding ist die Source-Commit-Grenze. Siehe [Späte Entscheidungen](../phase4-mode-budget.de.md#späte-entscheidungen) |
 | Logging | Nur Metadaten enthaltende Events ausgeben und Transaktionszustand freigeben | Event-Payloads enthalten keine Response-Bodies |
 
 ### Request-Body vor dem Phase-2-Urteil
@@ -106,9 +106,9 @@ Das native Modul verarbeitet P1 bis P4 in seinen Host-Hooks und Filtern. P3
 kann handeln, bevor die Response committed ist, wenn ausgewählter Case und
 Hostzustand es erlauben. Die normale P4-Regelauswertung endet bei EOS. Jeder
 Response-Daten-Bucket wird genau einmal angehängt, FLUSH und andere
-Apache-Metadaten vor EOS bleiben erhalten. In Safe und Strict hält der Filter bis
-zu 64 KiB einer Antwort zurück, bis P4 entschieden hat, siehe
-[Rückhalt der Antwort](../phase4-mode-budget.de.md#rückhalt-der-antwort). Eine längere Antwort geht so an den nächsten
+Apache-Metadaten vor EOS bleiben erhalten. Der Filter hält für
+P4 keine Antwort zurück, siehe
+[Späte Entscheidungen](../phase4-mode-budget.de.md#späte-entscheidungen). Eine Antwort geht so an den nächsten
 Filter, wie sie eintrifft; nur ihr terminales EOS-Fragment wartet auf den
 einmaligen Aufruf von
 `msc_process_response_body` und die Late-Action-Auflösung.
@@ -148,18 +148,17 @@ EOS-Release-Guard und Apaches `r->bytes_sent`-Metadaten.
 
 Die normale P4-Regelauswertung erfolgt nicht pro Chunk, sondern endet bei EOS,
 mit der oben beschriebenen Ausnahme für terminale Inspektionsfehler. Ein Deny
-oder Redirect aus P4 ersetzt eine Antwort deshalb nur, solange der Rückhalt
-dauert. Off bewahrt die native
-Interventionsbehandlung ohne zusätzliche Late-Policy. Safe ordnet ein
+oder Redirect aus P4 ersetzt eine Antwort deshalb nur, wenn ihre
+erste Brigade bereits EOS enthält. Safe ordnet ein
 disruptives EOS-Ergebnis als `log_only` zu und erhält die bereits
-weitergereichte Response. Strict verwendet `abort_connection`. Source-Wiring
+weitergereichte Response. Off und Strict verwenden `abort_connection`. Source-Wiring
 für diesen Abort beweist weiterhin keinen client-sichtbaren Abbruch.
 
 | P4-Frage | Erforderliche Beobachtung |
 | --- | --- |
 | Regel beobachtet | Reale Host-Phase-4-Regelbeobachtung mit ausgewählter Regel/Profil |
 | Progressives Präfix | Ein client-sichtbares erstes Byte vor Response-EOS, erhaltenes FLUSH/Metadaten und genau ein Append pro Daten-Bucket |
-| P4-Deny vor Commit | Der Status der Regel für eine Antwort bis 64 KiB in Safe und Strict; keiner nach einem weitergereichten Präfix |
+| P4-Deny vor Commit | Der Status der Regel, wenn die vollständige Antwort in der ersten Brigade liegt; keiner nach einem weitergereichten Präfix |
 | Safe Late Result | Angeforderte Aktion, tatsächliches <code>log_only</code>, unveränderter sichtbarer Status und Late-Flag |
 | Strict Late Result | Tatsächliche Abort-Aktion und Host-/Client-Nachweis des aufgezeichneten Abbruchs |
 

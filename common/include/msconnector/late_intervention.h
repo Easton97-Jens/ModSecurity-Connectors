@@ -4,6 +4,8 @@
 
 #include <stdint.h>
 
+#include "msconnector/options.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -50,6 +52,9 @@ int msconnector_protocol_is_multiplexed(msconnector_protocol_kind protocol);
 void msconnector_late_intervention_policy_init(msconnector_late_intervention_policy *policy);
 void msconnector_late_intervention_context_init(
     msconnector_late_intervention_context *context);
+/* Off and Strict end a response whose headers are already sent. Safe completes
+ * it and only records the intervention. */
+int msconnector_phase4_mode_ends_late_response(enum msconnector_phase4_mode mode);
 const char *msconnector_late_intervention_action_name(msconnector_late_intervention_action action);
 msconnector_late_intervention_action msconnector_late_intervention_resolve(const msconnector_late_intervention_policy *policy, int response_headers_committed, int response_body_started, int strict_mode);
 msconnector_late_intervention_action msconnector_late_intervention_resolve_for_context(

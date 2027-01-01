@@ -137,14 +137,14 @@ Eine Operator-Bereitstellung muss das Modul weiterhin im lokalen
 Plugin-Arbeitsbereich der installierten Traefik-Version bereitstellen. Der
 Probe-Lauf ist kein Einsatz- oder Capability-Promotion-Nachweis.
 
-## Explizite Strict-Richtlinie für späte Antwortentscheidungen
+## Richtlinie für späte Antwortentscheidungen
 
 `phase4Mode` akzeptiert `off` (Standard), `safe` oder `strict`; unbekannte Werte
-verhindern die Konfiguration. Off behält die native Phase-4-Prüfung sowie die
-vor Commit wirksame Intervention und den späten `log_only`-Pfad bei. Safe
-behält die `log_only`-Bestätigung für eine gesunde Regelintervention nach der
-Antwortübergabe bei. Bei einer disruptiven Phase-4-Entscheidung nach
-der Übergabe markiert Strict die Antwort als unvollständig, schließt die
+verhindern die Konfiguration. Off behält die native Phase-4-Prüfung und die
+vor Commit wirksame Intervention bei. Safe bestätigt eine gesunde Regelintervention
+nach der Antwortübergabe als `log_only`. In Off und Strict markiert die Middleware
+bei einer disruptiven Phase-4-Entscheidung nach der Übergabe die Antwort als
+unvollständig, schließt die
 UDS-Transaktion und verlässt den Handler über `http.ErrAbortHandler`. Der
 native `net/http`-Host führt den Transportabbruch aus. Die Abschlussmetadaten
 enthalten `strict_abort_requested`; Common erhält keine erfundene Bestätigung

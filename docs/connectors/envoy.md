@@ -167,7 +167,7 @@ decision.
 The Framework's separate `envoy_h2_acceptance.py` adapter registers eight
 opt-in H2 scenarios outside the 100 standard cases. It joins actual TLS/H2
 frames, native access records, Common decisions and service completion records.
-Strict uses the pinned host's late `ImmediateResponse` reset path; a successful
+Off and Strict use the pinned host's late `ImmediateResponse` reset path; a successful
 gRPC send alone is not wire evidence. The reader requires the exact target
 stream reset, healthy simultaneous peer/follow-up, and target cleanup before
 peer release. See the Framework protocol-acceptance preparation guide for

@@ -11,7 +11,6 @@
 #include "msconnector/headers.h"
 #include "msconnector/late_intervention.h"
 #include "msconnector/limits.h"
-#include "msconnector/phase4_hold.h"
 #include "msconnector/transaction_contract.h"
 #include "connectors/profile_registry.h"
 
@@ -299,9 +298,9 @@ static int sidecar_wait(int fd, short events, const sidecar_deadline *deadline) 
     return result;
 }
 
-static int sidecar_send_all_observed(int fd, const unsigned char *data, size_t size,
-                                     const sidecar_deadline *deadline,
-                                     size_t *bytes_sent) {
+static int sidecar_send_all_flags(int fd, const unsigned char *data, size_t size,
+                                  const sidecar_deadline *deadline,
+                                  size_t *bytes_sent, int flags) {
     size_t offset = 0U;
     if (bytes_sent != NULL) *bytes_sent = 0U;
     while (offset < size) {
@@ -311,7 +310,7 @@ static int sidecar_send_all_observed(int fd, const unsigned char *data, size_t s
         }
         do {
             written = send(fd, data + offset, size - offset,
-                           MSG_NOSIGNAL | MSG_DONTWAIT);
+                           MSG_NOSIGNAL | MSG_DONTWAIT | flags);
         } while (written < 0 && errno == EINTR && sidecar_remaining(deadline) > 0);
         if (written > 0) {
             offset += (size_t)written;
@@ -327,6 +326,12 @@ static int sidecar_send_all_observed(int fd, const unsigned char *data, size_t s
         }
     }
     return 1;
+}
+
+static int sidecar_send_all_observed(int fd, const unsigned char *data, size_t size,
+                                     const sidecar_deadline *deadline,
+                                     size_t *bytes_sent) {
+    return sidecar_send_all_flags(fd, data, size, deadline, bytes_sent, 0);
 }
 
 static int sidecar_send_all(int fd, const unsigned char *data, size_t size,
@@ -1014,7 +1019,7 @@ static msconnector_late_intervention_action sidecar_phase4_action(
 
     msconnector_late_intervention_policy_init(&policy);
     return msconnector_late_intervention_resolve(&policy, response_committed,
-        response_committed, phase4_mode == MSCONNECTOR_PHASE4_MODE_STRICT);
+        response_committed, msconnector_phase4_mode_ends_late_response(phase4_mode));
 }
 
 /* Delivery failure alone is no proof of an abort. The connection owner
@@ -1208,9 +1213,9 @@ typedef struct sidecar_exchange_payload {
     size_t spool_reservation;
     size_t body_read;
     sidecar_chunk_decoder response_decoder;
-    /* Decoded response bytes that wait for Phase 4 before the headers go out. */
-    unsigned char *held;
-    size_t held_size;
+    unsigned char chunk[SIDECAR_IO_CHUNK];
+    /* The chunk that completes a Content-Length body goes out after Phase 4. */
+    size_t last_chunk_size;
 } sidecar_exchange_payload;
 
 typedef struct sidecar_request_endpoints {
@@ -1243,7 +1248,6 @@ typedef struct sidecar_exchange_state {
     int upstream;
     int result;
     int request_is_head;
-    int response_held;
     int response_rejected;
     int response_blocked;
     int client_response_started;
@@ -1644,20 +1648,27 @@ static int sidecar_replay_request_body(const sidecar_exchange_state *state) {
     return 1;
 }
 
-/* Frames one decoded block as a chunk in a single write. `bytes_sent`
- * counts every byte that reached the client, framing included. */
+/* Frames one decoded block as a chunk. MSG_MORE keeps the three parts in one
+ * segment. `bytes_sent` counts every byte that reached the client, framing
+ * included. */
 static int sidecar_chunked_send(int fd, const unsigned char *data, size_t size,
                                 const sidecar_deadline *deadline, size_t *bytes_sent) {
-    unsigned char frame[SIDECAR_IO_CHUNK + 2U * sizeof(size_t) + 4U];
-    int prefix;
+    char head[2U * sizeof(size_t) + sizeof("\r\n")];
+    size_t sent = 0U;
+    int complete;
     *bytes_sent = 0U;
     if (size == 0U || size > SIDECAR_IO_CHUNK) return 0;
-    prefix = snprintf((char *)frame, sizeof(frame), "%zx\r\n", size);
-    if (prefix <= 0 || (size_t)prefix + size + 2U > sizeof(frame)) return 0;
-    memcpy(frame + prefix, data, size);
-    memcpy(frame + (size_t)prefix + size, "\r\n", 2U);
-    return sidecar_send_all_observed(fd, frame, (size_t)prefix + size + 2U, deadline,
-                                     bytes_sent);
+    if (snprintf(head, sizeof(head), "%zx\r\n", size) <= 0) return 0;
+    complete = sidecar_send_all_flags(fd, (const unsigned char *)head, strlen(head),
+                                      deadline, bytes_sent, MSG_MORE);
+    if (!complete) return 0;
+    complete = sidecar_send_all_flags(fd, data, size, deadline, &sent, MSG_MORE);
+    *bytes_sent += sent;
+    if (!complete) return 0;
+    complete = sidecar_send_all_observed(fd, (const unsigned char *)"\r\n", 2U,
+                                         deadline, &sent);
+    *bytes_sent += sent;
+    return complete;
 }
 
 /* Reads upstream bytes until the decoder yields data, reaches the last chunk,
@@ -1740,74 +1751,15 @@ static int sidecar_send_response_chunk(sidecar_exchange_state *state,
     return 1;
 }
 
-static int sidecar_hold_response_bytes(sidecar_exchange_state *state,
-        const unsigned char *data, size_t size) {
-    if (state->payload.held == NULL) {
-        state->payload.held = malloc(MSCONNECTOR_PHASE4_HOLD_BYTES);
-        if (state->payload.held == NULL) return 0;
-    }
-    memcpy(state->payload.held + state->payload.held_size, data, size);
-    state->payload.held_size += size;
-    return 1;
-}
-
-/* Sends what waited for Phase 4: the headers if they are still held, then the
- * held bytes. */
-static int sidecar_release_held_response(sidecar_exchange_state *state) {
-    size_t offset = 0U;
-    if (state->response_held && !sidecar_forward_response(state)) return 0;
-    state->response_held = 0;
-    while (offset < state->payload.held_size) {
-        size_t size = state->payload.held_size - offset;
-        if (size > SIDECAR_IO_CHUNK) size = SIDECAR_IO_CHUNK;
-        if (!sidecar_send_response_chunk(state, state->payload.held + offset, size)) return 0;
-        offset += size;
-    }
-    state->payload.held_size = 0U;
-    return 1;
-}
-
-static int sidecar_deliver_response_chunk(sidecar_exchange_state *state,
-        const unsigned char *data, size_t size) {
-    if (state->response_held) {
-        if (size <= MSCONNECTOR_PHASE4_HOLD_BYTES - state->payload.held_size) {
-            return sidecar_hold_response_bytes(state, data, size);
-        }
-        if (!sidecar_release_held_response(state)) return 0;
-    }
-    /* The end of a Content-Length body completes the message, so it waits for
-     * Phase 4 as the last chunk of a chunked body does. */
-    if (state->payload.response_headers.has_content_length &&
-        size == state->payload.response_headers.content_length - state->payload.body_read) {
-        return sidecar_hold_response_bytes(state, data, size);
-    }
-    return sidecar_send_response_chunk(state, data, size);
-}
-
-static void sidecar_begin_response_hold(sidecar_exchange_state *state) {
-    const sidecar_headers *headers = &state->payload.response_headers;
-    const msconnector_header *type = msconnector_headers_find_first(
-        headers->items, headers->count, "Content-Type");
-    int64_t length = -1;
-    if (headers->no_body) length = 0;
-    else if (headers->has_content_length) {
-        length = headers->content_length > MSCONNECTOR_PHASE4_HOLD_BYTES ?
-            (int64_t)MSCONNECTOR_PHASE4_HOLD_BYTES + 1 : (int64_t)headers->content_length;
-    }
-    state->response_held = msconnector_phase4_hold_applies(
-        msconnector_runtime_phase4_mode(state->dependencies.runtime),
-        type == NULL ? NULL : type->value, type == NULL ? 0U : type->value_size, length);
-}
-
 static int sidecar_read_response_body(sidecar_exchange_state *state) {
-    unsigned char chunk[SIDECAR_IO_CHUNK];
+    unsigned char *chunk = state->payload.chunk;
     const int close_delimited = !state->payload.response_headers.has_content_length;
     if (state->handled) return 0;
     while (close_delimited ||
            state->payload.body_read < state->payload.response_headers.content_length) {
         size_t received;
         int clean_eof;
-        if (!sidecar_receive_response_chunk(state, chunk, sizeof(chunk),
+        if (!sidecar_receive_response_chunk(state, chunk, sizeof(state->payload.chunk),
                                             &received, &clean_eof)) {
             state->failure_origin =
                 state->payload.response_decoder.state == SIDECAR_CHUNK_MALFORMED ?
@@ -1829,8 +1781,15 @@ static int sidecar_read_response_body(sidecar_exchange_state *state) {
             state->response_rejected = 1;
             return 1;
         }
-        if (!sidecar_deliver_response_chunk(state, chunk, received)) return 0;
         state->payload.body_read += received;
+        if (!close_delimited &&
+            state->payload.body_read == state->payload.response_headers.content_length) {
+            /* These bytes complete the message. Phase 4 can decide now, so
+             * they follow its decision without waiting for more data. */
+            state->payload.last_chunk_size = received;
+            return 1;
+        }
+        if (!sidecar_send_response_chunk(state, chunk, received)) return 0;
     }
     return 1;
 }
@@ -2193,8 +2152,32 @@ static int sidecar_finish_strict_response(sidecar_exchange_state *state) {
     return 0;
 }
 
-static int sidecar_exchange_response(sidecar_exchange_state *state) {
+/* Reads the final upstream response headers and runs Phase 3 on them. */
+static int sidecar_receive_response_headers(sidecar_exchange_state *state) {
     msconnector_response response;
+    if (!sidecar_read_final_response_headers(state)) return 0;
+    memset(&response, 0, sizeof(response));
+    response.status = state->payload.response_headers.status_code;
+    response.http_version = state->payload.response_headers.version;
+    response.headers = state->payload.response_headers.items;
+    response.header_count = state->payload.response_headers.count;
+    if (msconnector_runtime_transaction_process_response_headers(state->transaction,
+            &response, &state->decision, &state->error) != 1) return 0;
+    state->response_blocked = msconnector_decision_is_disruptive(&state->decision);
+    if (state->response_blocked) {
+        sidecar_finish_decision(state);
+        return 0;
+    }
+    return 1;
+}
+
+static int sidecar_response_has_body(const sidecar_headers *headers) {
+    return !headers->no_body &&
+        !(headers->has_content_length && headers->content_length == 0U);
+}
+
+static int sidecar_exchange_response(sidecar_exchange_state *state) {
+    int has_body;
     state->deadline.client_monitor = &state->client_monitor;
     state->upstream = sidecar_connect(state->dependencies.options->upstream,
                                       &state->deadline);
@@ -2220,23 +2203,13 @@ static int sidecar_exchange_response(sidecar_exchange_state *state) {
         }
     }
     if (!sidecar_replay_request_body(state)) { state->failure_origin = SIDECAR_FAILURE_UPSTREAM; return 0; }
-    if (!sidecar_read_final_response_headers(state)) return 0;
-    memset(&response, 0, sizeof(response));
-    response.status = state->payload.response_headers.status_code;
-    response.http_version = state->payload.response_headers.version;
-    response.headers = state->payload.response_headers.items;
-    response.header_count = state->payload.response_headers.count;
-    if (msconnector_runtime_transaction_process_response_headers(state->transaction,
-            &response, &state->decision, &state->error) != 1) return 0;
-    state->response_blocked = msconnector_decision_is_disruptive(&state->decision);
-    if (state->response_blocked) {
-        sidecar_finish_decision(state);
-        return 0;
-    }
-    sidecar_begin_response_hold(state);
-    if (!state->response_held && !sidecar_forward_response(state)) return 0;
+    if (!sidecar_receive_response_headers(state)) return 0;
+    /* Without a body Phase 4 decides at once, before the headers go out. */
+    has_body = sidecar_response_has_body(&state->payload.response_headers);
+    if (has_body && !sidecar_forward_response(state)) return 0;
     state->payload.body_read = 0U;
-    if (!state->payload.response_headers.no_body && !sidecar_read_response_body(state)) return 0;
+    state->payload.last_chunk_size = 0U;
+    if (has_body && !sidecar_read_response_body(state)) return 0;
     if (msconnector_runtime_transaction_finish_response_body(state->transaction,
             &state->decision, &state->error) != 1) return 0;
     if (msconnector_decision_is_disruptive(&state->decision)) {
@@ -2250,11 +2223,7 @@ static int sidecar_exchange_response(sidecar_exchange_state *state) {
         if (state->response_rejected && state->client_response_started) {
             return sidecar_finish_strict_response(state);
         }
-        /* C07: OFF does not apply this late engine decision. Preserve the
-         * requested action, but record the unchanged host response. */
-        action = phase4_mode == MSCONNECTOR_PHASE4_MODE_OFF ?
-            MSCONNECTOR_LATE_INTERVENTION_LOG_ONLY :
-            sidecar_phase4_action(state->client_response_started, phase4_mode);
+        action = sidecar_phase4_action(state->client_response_started, phase4_mode);
         if (action == MSCONNECTOR_LATE_INTERVENTION_ABORT_CONNECTION) {
             return sidecar_finish_strict_response(state);
         }
@@ -2269,7 +2238,10 @@ static int sidecar_exchange_response(sidecar_exchange_state *state) {
                 &state->error) != 1) return 0;
         state->commit_state_final = 1;
     }
-    return sidecar_release_held_response(state);
+    if (!has_body) return sidecar_forward_response(state);
+    return state->payload.last_chunk_size == 0U ||
+        sidecar_send_response_chunk(state, state->payload.chunk,
+            state->payload.last_chunk_size);
 }
 
 static void sidecar_exchange_error(sidecar_exchange_state *state) {
@@ -2346,7 +2318,6 @@ static int sidecar_exchange(int client, const sidecar_options *options,
     sidecar_headers_release(&state.payload.request_headers);
     sidecar_headers_release(&state.payload.response_headers);
     sidecar_release_request_spool(&state);
-    free(state.payload.held);
     free(state.payload.response_block);
     free(state.payload.request_block);
     if (!sidecar_shutdown_owned_socket(client, &state.client_stop)) state.result = 0;

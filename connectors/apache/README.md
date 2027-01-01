@@ -190,11 +190,10 @@ full-matrix coverage, or new runtime verification behavior.
 ## Canonical Phase-4 boundary
 
 Apache evaluates Phase-4 rules once, at EOS. The output filter appends each data
-bucket exactly once to libModSecurity. In `safe` and `strict` it saves up to
-64 KiB of a response with `ap_save_brigade` until Phase 4 has decided, so a rule
-can still select the status. See the
-[response hold](../../docs/phase4-mode-budget.md#response-hold). A longer response, and every response in `off`,
-passes to the next filter as it arrives. The filter preserves pre-EOS FLUSH and
+bucket exactly once to libModSecurity. Every brigade passes to
+the next filter as it arrives. A rule can still select the status when the whole
+response arrives in the first brigade. See
+[late decisions](../../docs/phase4-mode-budget.md#late-decisions). The filter preserves pre-EOS FLUSH and
 Apache metadata and splits at the first EOS. Only the terminal EOS fragment
 waits for `msc_process_response_body`; this is not per-chunk rule evaluation.
 
@@ -208,8 +207,7 @@ the directive, including formerly valid values. No Phase-4 mode enforces a
 connector-configurable cumulative WAF inspection limit.
 libModSecurity owns inspection limits through `SecResponseBodyLimit` and
 `SecResponseBodyLimitAction`. Checked counters, lifecycle/error handling and
-the fixed Apache bucket-count safety ceiling remain active. The connector never
-holds more than 64 KiB of a response.
+the fixed Apache bucket-count safety ceiling remain active.
 
 At the normal decision boundary, Apache's `r->sent_bodyct` and `eos_sent` are
 not commit proof: upstream modules can set them before this filter passes its
@@ -220,16 +218,16 @@ forwarding seals the Phase-4 gate because a body prefix might already be
 visible. P4 finishes exactly once on EOS; duplicate terminal output is
 rejected.
 
-Off preserves native intervention handling. For a genuine rule intervention
+For a genuine rule intervention
 after healthy P4 completion, `log_only` in Safe preserves an already-forwarded
 prefix even if only optional event logging fails; native audit and cleanup
-still run. Strict uses `abort_connection` after a disruptive rule EOS result
-even when its event sink fails, rather than attempting to replace emitted
+still run. Off and Strict use `abort_connection` after a disruptive rule EOS result
+even when the event sink fails, rather than attempting to replace emitted
 bytes. Native response-limit Reject after commitment instead seals output and
 aborts in every mode, retaining the native status and first cause; it is never
 a Safe rule-only event. See the
 [shared transaction contract](../../common/docs/transaction-phase-contract.md#optional-late-safe-rule-events).
-After the hold has ended, a P4 rule can no longer select a status or redirect.
+After the response has started, a P4 rule can no longer select a status or redirect.
 
 A normal `r->prev` internal redirect, including a pre-output ErrorDocument,
 fails closed because a transaction that processed the source URI, headers, and

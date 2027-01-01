@@ -62,8 +62,8 @@ Framework catalog and integration guidance is in
 
 The checked-in `capabilities.json` is the source contract for the new baseline.
 It records the native Phase 1-4 paths as `implemented_not_asserted`. That
-includes `phase4_pre_commit_deny`, which covers only local responses up to
-64 KiB with a complete first body chain. No value is promoted to `verified`
+includes `phase4_pre_commit_deny`, which covers only responses whose
+headers are not sent yet when the last data arrives. No value is promoted to `verified`
 until a current canonical result exists under
 `$EVIDENCE_ROOT/nginx/<run-id>/`.
 

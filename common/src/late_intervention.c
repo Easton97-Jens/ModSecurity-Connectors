@@ -124,6 +124,10 @@ void msconnector_late_intervention_context_init(
     context->stream_reset_supported = 0;
 }
 
+int msconnector_phase4_mode_ends_late_response(enum msconnector_phase4_mode mode) {
+    return mode != MSCONNECTOR_PHASE4_MODE_SAFE;
+}
+
 const char *msconnector_late_intervention_action_name(
     msconnector_late_intervention_action action) {
     switch (action) {

@@ -64,10 +64,10 @@ Es validiert die rohen Common-Ereignisse und die vom Host bestätigten Aktionen
 nach erfolgreichen gRPC-Sends. Dies ist echter lokaler Hostnachweis, bleibt
 aber nicht hochgestuft und verändert weder die kanonischen `ext_authz`-
 Fähigkeiten noch den Laufzeitstatus. Eine späte P4-Entscheidung in
-`safe` wird als hostbestätigtes `log_only` aufgezeichnet; `off` bewahrt die
-native Interventionsbehandlung ohne zusätzliche Late-Policy. Der Dienst
-unterstützt `late_action_policy: strict` mit passendem `phase4_mode=strict`.
-Nach dem Response-Commit sendet Strict eine späte `ImmediateResponse`. Der
+`safe` wird als hostbestätigtes `log_only` aufgezeichnet; `off` und
+`strict` beenden den Stream. Der Dienst verlangt eine `late_action_policy`, die
+`phase4_mode` entspricht. Nach dem Response-Commit senden Off und Strict eine späte
+`ImmediateResponse`. Der
 Filter-Manager des angehefteten Envoy setzt nach bereits kodierten Headern
 den betroffenen Downstream-Stream zurück. Der Dienst protokolliert den
 erfolgreichen gRPC-Send als `strict_immediate_response_sent`; erst unabhängige

@@ -482,18 +482,18 @@ wird stattdessen in libModSecurity konfiguriert.
 
 | Phase-4-Modus | Connector-WAF-Body-Budget | Behandlung später Interventionen |
 | --- | --- | --- |
-| `off` (Standard) | Keines | Positive native Ergebnisse werden zurückgegeben; negative Ergebnisse verwenden wie vor PR #377 die NGINX-Fehlerfinalisierung mit `500`. |
-| `safe` | Keines | Bis 64 KiB bestimmt die Regel den Status. Eine längere Antwort hat bereits begonnen, der Treffer ist dann `log_only` und der sichtbare Status bleibt unverändert. |
-| `strict` | Keines | Bis 64 KiB bestimmt die Regel den Status. Eine längere Antwort endet mit `abort_connection` vor ihren letzten Daten. |
+| `off` (Standard) | Keines | Solange die Header nicht gesendet sind, bestimmt die Regel den Status. Danach endet die Response mit `abort_connection` vor ihren letzten Daten. |
+| `safe` | Keines | Solange die Header nicht gesendet sind, bestimmt die Regel den Status. Danach ist der Treffer `log_only`, und die vollständige Response wird gesendet. |
+| `strict` | Keines | Wie `off`. |
 
-Der [Rückhalt](../../docs/phase4-mode-budget.de.md#rückhalt-der-antwort) kopiert die wartenden Daten, damit NGINX seine
-Proxy-Puffer inzwischen wiederverwenden kann. `modsecurity_phase4_streaming_only on`
-schaltet ihn für eine Location ab.
+Ein Abbruch schließt bei HTTP/1 die Verbindung und beendet bei HTTP/2 und HTTP/3
+nur den betroffenen Stream. NGINX hält für Phase 4 keine Response zurück, siehe
+[Späte Entscheidungen](../../docs/phase4-mode-budget.de.md#späte-entscheidungen).
+Die Direktive `modsecurity_phase4_streaming_only` ist entfernt. Sie muss aus
+bestehenden Konfigurationen gelöscht werden.
 
 Jeder Modus schreibt eine Phase-4-Regelentscheidung in `modsecurity_phase4_log`,
-wenn es gesetzt ist. In `off` schneidet der native Fehlerpfad eine bereits
-committete Response weiterhin ab; das Log nennt dann die Regel vor dem Ereignis
-`invalid_engine_response`.
+wenn es gesetzt ist.
 
 `off` deaktiviert weder ModSecurity noch dessen konfigurierte Phase-4-Inspection.
 `SecResponseBodyAccess`, `SecResponseBodyMimeType`, `SecResponseBodyMimeTypesClear`
@@ -726,12 +726,10 @@ dynamische Module an. Ein statischer Build trägt sich stattdessen in
 
 NGINX verwendet einen begrenzten nativen Response-Body-Filter. Seine
 Anwesenheit beweist weder eine tatsächliche Phase-4-Regelauswertung noch einen
-veränderlichen Response-Status zum Zeitpunkt der Intervention. In Safe und
-Strict hält der Connector die Header und bis zu 64 KiB des Bodys einer Response
-des Haupt-Requests zurück, ob lokal oder über Proxy. Endet die Response
-innerhalb dieser Grenze, entscheidet Phase 4 vor jeder Ausgabe; das beschreibt
-`phase4_pre_commit_deny`. Eine längere Response hat ihre Header dann bereits
-freigegeben. `phase4_pre_commit_deny`, `response_body_buffered`,
+veränderlichen Response-Status zum Zeitpunkt der Intervention. Sind die
+Response-Header beim Eintreffen der letzten Daten noch nicht gesendet, entscheidet
+Phase 4 vor jeder Ausgabe; das beschreibt `phase4_pre_commit_deny`. Sonst hat die
+Response bereits begonnen. `phase4_pre_commit_deny`, `response_body_buffered`,
 `phase4`, `phase4_rule_evaluation`,
 `late_intervention`, `late_intervention_log_only`, `late_intervention_abort`
 und `late_intervention_status_metadata` bleiben `implemented_not_asserted`,

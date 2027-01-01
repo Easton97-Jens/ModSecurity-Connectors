@@ -478,9 +478,9 @@ Zusammenführung: Kein Connector-lokaler Merge; Filterargumente initialisieren e
 
 ### Phasen und Laufzeitwirkung
 
-P1–P4-Relevanz: Nur P4. Safe protokolliert gültige Regelinterventionen bei jeder Antwortgröße; native Fehler bleiben Fehler. P1/P2/P3 werden unverändert durchgesetzt.
+P1–P4-Relevanz: Nur P4. safe verwendet den nicht disruptiven späten Pfad; off und strict fordern den unterstützten Host-Abbruchpfad an.
 
-Direktes Strict prüft höchstens 32768 neue Bytes pro Callback und hält den Antwortabschluss bis P4 zurück; Safe erhält die Antwortbytes bei gültigen Regeltreffern.
+Initialisiert common_config.phase4_mode für den Filter.
 
 ### Validierung und Fehler
 
@@ -494,7 +494,7 @@ Quellenbasiertes Beispiel: [examples/haproxy/safe/haproxy-htx.cfg](../../example
 
 ### Sicherheit und Betrieb
 
-Direktes Strict hält einen terminalen Rest von 8192 Bytes bis P4 zurück und fordert bei Deny einen Streamabbruch an; Transport-Resets benötigen einen Hostnachweis. Dies qualifiziert weder SPOP noch HTTP/3, SSE oder gRPC.
+off und strict brechen den betroffenen Stream ab, nachdem die Antwort begonnen hat; bereits ausgelieferte Bytes lassen sich nicht zurückholen.
 
 <a id="request-body-mode"></a>
 ## `request-body-mode`

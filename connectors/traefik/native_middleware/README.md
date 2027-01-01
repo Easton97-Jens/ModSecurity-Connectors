@@ -125,13 +125,13 @@ files or a shared engine socket. An operator deployment must still stage the
 module under the local-plugin workspace used by its installed Traefik release.
 The probe is not deployment or capability-promotion evidence.
 
-## Opt-in Strict late response policy
+## Late response policy
 
 `phase4Mode` accepts `off` (the default), `safe`, or `strict`; unknown values fail
 configuration. Off keeps native Phase-4 inspection and the existing precommit
-intervention and committed-response `log_only` paths. Safe retains the
-committed-response `log_only` acknowledgement for a healthy rule intervention.
-Strict marks the response incomplete, closes the transaction
+intervention. Safe acknowledges a healthy rule intervention after commitment as
+`log_only`. In Off and Strict the middleware
+marks the response incomplete, closes the transaction
 UDS connection and escapes through `http.ErrAbortHandler` when a disruptive
 Phase 4 decision arrives after commitment. The native `net/http` host owns the
 resulting transport abort. The middleware records `strict_abort_requested` in

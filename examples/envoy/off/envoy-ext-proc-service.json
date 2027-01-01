@@ -13,5 +13,5 @@
   "max_concurrent_streams": 64,
   "cleanup_timeout_ms": 1000,
   "shutdown_timeout_ms": 5000,
-  "late_action_policy": "safe"
+  "late_action_policy": "off"
 }

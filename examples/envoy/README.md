@@ -66,8 +66,8 @@ requires a matching host run.
 
 ## Off ext_proc reference
 
-`phase4_mode=off` preserves native intervention and error handling with the
-additional late policy disabled. Both body directions still require STREAMED
+`phase4_mode=off` is the default and requires `late_action_policy: off`. A match
+after the response has started ends the stream as in Strict. Both body directions still require STREAMED
 input. `all` selects a real policy value such as `strict`.
 
 ## No-CRS rules

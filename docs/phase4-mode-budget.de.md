@@ -21,45 +21,32 @@ libModSecurity-Semantik.
 | Späte P4-Behandlung | Connector/Host | `off`, `safe`, `strict` wählen unterstützte Host-Interventionsbehandlung, niemals Bodygröße oder Limitaktion. |
 | Sicherheit | Connector/Host | Geprüfte Arithmetik, gültige Pointer, begrenzte einzelne Frames/Nachrichten, Descriptoren, Dateibereiche, Metadaten, Timeouts und begrenzten Arbeitsspeicher erhalten. |
 
-## Rückhalt der Antwort
+## Späte Entscheidungen
 
-Phase 4 läuft am Ende einer Antwort. Der Status lässt sich aber nur ändern, solange der
-Client noch nichts erhalten hat. Mit `safe` und `strict` hält ein Connector deshalb die
-Header und bis zu 64 KiB des Bodys zurück, bis Phase 4 entschieden hat. Die gemeinsame
-Grenze ist `MSCONNECTOR_PHASE4_HOLD_BYTES` in
-`common/include/msconnector/phase4_hold.h`. Sie begrenzt die Auslieferung, nicht die
-Prüfung: Die Engine erhält weiterhin jedes Byte, und `SecResponseBodyLimit` bleibt die
-einzige Prüfgrenze.
+Phase 4 läuft am Ende einer Antwort. Kein Connector hält dafür eine Antwort zurück. Das
+[gemeinsame Verhalten](connector-behavior-target.de.md#regeln-und-antworten) nennt das
+Ergebnis für jeden Modus.
 
-| Antwort | `off` | `safe` | `strict` |
-| --- | --- | --- | --- |
-| Endet innerhalb von 64 KiB | Native Behandlung | Status oder Weiterleitung der Regel | Status oder Weiterleitung der Regel |
-| Länger als 64 KiB | Native Behandlung | Wird ausgeliefert, der Treffer wird nur protokolliert | Die Verbindung endet vor dem Ende der Antwort |
-| `text/event-stream`, `application/grpc` | Native Behandlung | Wie eine längere Antwort | Wie eine längere Antwort |
-| Engine meldet `Reject` für das Body-Limit | Native Behandlung | Status innerhalb des Rückhalts, sonst endet die Verbindung | Status innerhalb des Rückhalts, sonst endet die Verbindung |
+`off` und `strict` brechen eine Antwort ab, deren Header schon gesendet sind, `safe`
+sendet sie vollständig und protokolliert den Treffer. Ein `Reject` für das Body-Limit und
+ein Fehler der Engine brechen die Antwort in jedem Modus ab.
 
-Ein angekündigter `Content-Length` über 64 KiB gibt die Antwort mit ihren ersten
-Bodydaten frei. In `strict` hält der Connector die letzten Daten einer längeren Antwort
-zurück, bis Phase 4 entschieden hat. So erkennt der Client die Antwort als unvollständig.
-
-Folgen für den Betrieb:
-
-- Eine Antwort bis 64 KiB, die die Anwendung langsam sendet, kommt erst an ihrem Ende und
-  dann vollständig an. Für einen Pfad, der seine Teilausgabe früher braucht, `off`
-  verwenden.
-- Bricht die Anwendung eine zurückgehaltene Antwort ab, erhält der Client einen
-  Fehlerstatus statt eines abgeschnittenen `200`.
-- Jede wartende Antwort braucht bis zu 64 KiB Arbeitsspeicher.
-
-| Connector | Rückhalt |
+| Connector | Abbruch einer Antwort |
 | --- | --- |
-| Apache | ja |
-| NGINX | ja, außer wo `modsecurity_phase4_streaming_only on` gesetzt ist |
-| lighttpd gepatcht | ja |
-| lighttpd Stock-Sidecar | ja; eine Antwort ohne `Content-Length` und ohne Chunk-Framing endet mit der Verbindung, deshalb erkennt ein Client dort einen Abbruch in `strict` nicht |
-| HAProxy, Envoy, Traefik | noch nicht; ein Phase-4-Treffer folgt der späten Behandlung, sobald die Antwort begonnen hat |
+| Apache, NGINX, HAProxy | HTTP/1 schließt die Verbindung, HTTP/2 beendet den Stream |
+| Envoy ext_proc, Traefik nativ | Der Host beendet die Verbindung oder den Stream |
+| lighttpd gepatcht | HTTP/1 schließt die Verbindung; das Profil hat kein HTTP/2 |
+| lighttpd Stock-Sidecar | Schließt die Verbindung |
+| Envoy ext-authz, Traefik forwardAuth | Nicht möglich; ein später Treffer wird nur protokolliert, und `strict` wird beim Start abgelehnt |
+
+Eine Antwort ohne `Content-Length` und ohne Chunk-Framing endet mit der Verbindung. Ein
+Client kann den Abbruch dort bei HTTP/1 nicht erkennen. Hinter HAProxy gilt das auch für
+HTTP/2.
 
 ## Entfernte Konfiguration
+
+Die NGINX-Direktive `modsecurity_phase4_streaming_only` vor dem Update löschen. NGINX
+kennt sie nicht mehr und würde nicht starten.
 
 `request_body_limit`, `body_limit_action`, `modsecurity_request_body_limit`,
 `modsecurity_body_limit_action`, HAProxy `request-body-limit`, Envoy

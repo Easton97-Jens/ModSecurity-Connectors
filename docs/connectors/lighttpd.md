@@ -104,17 +104,16 @@ contract, not a fault-injection runtime claim.
 | P4 question | Current boundary |
 | --- | --- |
 | Response-body hook | Patched identity entity-body source path exists |
-| Response of at most 64 KiB in Safe and Strict | Waits for P4, a rule selects the status; see the [response hold](../phase4-mode-budget.md#response-hold) |
-| Safe policy result after the hold | Preserve visible response and record conservative <code>log_only</code> behavior |
-| Strict result | Additive H1 host abort helper discards unsent queue data and selects native connection completion; bounded native H1 diagnostic observed 21/49 bytes and healthy follow-up; canonical qualification pending |
-| Native response limit Reject | Postcommit abort in Safe and Strict; bounded Candidate4 H1 diagnostic observed 65535/65537 bytes, correlated `body_limit` and host `abort_connection`, and healthy follow-up; canonical qualification pending |
+| Response headers not sent yet | A rule selects the status in every mode; see [late decisions](../phase4-mode-budget.md#late-decisions) |
+| Safe policy result after the headers are sent | Preserve visible response and record conservative <code>log_only</code> behavior |
+| Off and Strict result | Additive H1 host abort helper discards unsent queue data and selects native connection completion; bounded native H1 diagnostic observed 21/49 bytes and healthy follow-up; canonical qualification pending |
+| Native response limit Reject | Postcommit abort in every mode; bounded Candidate4 H1 diagnostic observed 65535/65537 bytes, correlated `body_limit` and host `abort_connection`, and healthy follow-up; canonical qualification pending |
 | Streaming/limits | Requires a real selected host/client artifact for promotion |
 
 gzip/br, HTTP/2, unexamined file/zero-copy output, short-write fault injection,
 and unselected buffering modes are outside the selected contract.
 
-In Strict both routes keep the last data of a longer response back until the EOS
-decision. A match then leaves a response with `Content-Length` or chunk framing
+In Off and Strict the last data of a response follows only after the EOS decision. A match then leaves a response with `Content-Length` or chunk framing
 incomplete. Behind the Stock sidecar a response that ends with the connection
 gives the client no way to recognize the abort. Patched Strict requires
 `response_body_mode=streaming` and a host exporting

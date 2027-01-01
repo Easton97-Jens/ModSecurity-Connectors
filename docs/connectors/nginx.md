@@ -136,17 +136,11 @@ with a result other than <code>1</code> remains fail-closed. Append/from-file
 <code>ProcessPartial</code> handling remains intentionally nonfatal for accepted
 engine chunks.
 
-Set `modsecurity_phase4_streaming_only on;` in `http`, `server` or
-`location` to release approved response headers at P3 without delaying
-them for P4, even for small local responses. This inherited flag defaults
-to `off` for compatibility; an explicit child `off` restores the behavior
-below. The setting does not change request inspection or the P4 mode.
-
-In Safe or Strict mode with the flag off, the connector keeps the headers and up
-to 64 KiB of the body of a main-request response back, local or proxied. If the
-response ends within that limit, P4 decides before any output, and a deny uses
-the native NGINX error response. A longer response is released and streams on.
-The [response hold](../phase4-mode-budget.md#response-hold) describes the rule for all connectors. The selected
+In every mode, P4 selects the status while the response headers are not sent yet. A
+deny then uses the native NGINX error response. Once the headers are sent, Off and
+Strict abort the response, and Safe completes it. The connector does not delay a
+response for P4. [Late decisions](../phase4-mode-budget.md#late-decisions) describes the rule for all connectors.
+The selected
 run's capability manifest records the scope of any canonically validated
 promotion.
 

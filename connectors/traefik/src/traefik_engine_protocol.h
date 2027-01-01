@@ -51,9 +51,9 @@
  * service records a second, host-confirmed event after validating OUTCOME; the
  * raw engine-decision event remains distinct from that record.
  *
- * A post-commit disruptive response-body decision in Off/Safe is acknowledged
+ * A post-commit disruptive response-body decision in Safe is acknowledged
  * as LOG_ONLY with host_flags clear and the actual already-visible HTTP status.
- * In Strict, only an HTTP/1 session may acknowledge CONNECTION_ABORT with
+ * In Off and Strict, only an HTTP/1 session may acknowledge CONNECTION_ABORT with
  * HOST_ACTION_APPLIED after its adapter successfully closed the actual host
  * connection. The service validates operator mode, pending P4 decision, commit,
  * and original visible status; independent client-wire proof remains required.

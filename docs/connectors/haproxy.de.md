@@ -117,8 +117,8 @@ ausgewählte One-Block-P2-Probe zeichnet seinen eigenen beobachteten
 Upstream-Count auf, belegt aber keine allgemeine Forwarding- oder
 Buffering-Eigenschaft. P4 Safe erhält die Ursprungsresponse und zeichnet
 <code>host_action=log_only</code> bei gültigen P4-Regeltreffern jeder Antwortgröße
-auf. Direktes Strict hält einen begrenzten terminalen Rest bis P4 zurück und
-fordert bei Deny einen Streamabbruch an. Der SPOP-Companion bleibt ein eigener
+auf. Off und Strict fordern bei einem solchen Treffer einen Streamabbruch an. Der
+Filter hält für P4 keine Response zurück. Der SPOP-Companion bleibt ein eigener
 Pfad. Für jeden Transport und jedes Profil sind getrennte
 Host-/Client-Nachweise erforderlich.
 
@@ -170,7 +170,7 @@ Der Companion verlangt MRC1 v3 auf beiden Seiten mit exakter Versionsgleichheit
 und ohne v2-Fallback. Der typisierte Reject-Marker wird nur aus einer
 validierten nativen Phase-4-Deny-Entscheidung mit Status 403 und
 `BODY_LIMIT`-Ursache übernommen; widersprüchliche Metadaten bleiben Fail-Closed.
-Typisiertes natives Response-Body-Reject stoppt die Ausgabe auch bei Safe oder Off. Eine gesunde Strict-Regelintervention fordert den nativen
+Typisiertes natives Response-Body-Reject stoppt die Ausgabe auch bei Safe oder Off. In Off und Strict fordert eine gesunde Regelintervention den nativen
 Stream-Abbruch ohne erfundenen Connectorfehler an. Beide sauberen Pfade setzen
 ein erfolgreiches terminales RELEASE/Close voraus; Fehler, Timeout oder
 Verbindungsabbruch bei der Freigabe bleiben technische Fehler. Das Aktionslog
