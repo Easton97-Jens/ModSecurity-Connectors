@@ -29,9 +29,9 @@ jobs:
       - name: Execute pinned Framework test orchestration
         id: framework-ci
         if: ${{ always() }}
-        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/reusable-five-connectors-profile/resolve-profile@fec342d05b760b2848db914082d6c2dcea052da6
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/reusable-five-connectors-profile/resolve-profile@fd8d75acac1e1bd9a38f77d023194cf476a64374
         with:
-          framework-revision: fec342d05b760b2848db914082d6c2dcea052da6
+          framework-revision: fd8d75acac1e1bd9a38f77d023194cf476a64374
           caller-inputs: ${{ toJSON(inputs) }}
   no-crs:
     permissions:
@@ -68,9 +68,9 @@ jobs:
       - name: Execute pinned Framework test orchestration
         id: framework-ci
         if: ${{ always() }}
-        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/reusable-five-connectors-profile/no-crs@fec342d05b760b2848db914082d6c2dcea052da6
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/reusable-five-connectors-profile/no-crs@fd8d75acac1e1bd9a38f77d023194cf476a64374
         with:
-          framework-revision: fec342d05b760b2848db914082d6c2dcea052da6
+          framework-revision: fd8d75acac1e1bd9a38f77d023194cf476a64374
           caller-matrix: ${{ toJSON(matrix) }}
   aggregate:
     permissions:
@@ -94,6 +94,6 @@ jobs:
       - name: Execute pinned Framework test orchestration
         id: framework-ci
         if: ${{ always() }}
-        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/reusable-five-connectors-profile/aggregate@fec342d05b760b2848db914082d6c2dcea052da6
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/reusable-five-connectors-profile/aggregate@fd8d75acac1e1bd9a38f77d023194cf476a64374
         with:
-          framework-revision: fec342d05b760b2848db914082d6c2dcea052da6
+          framework-revision: fd8d75acac1e1bd9a38f77d023194cf476a64374
