@@ -152,7 +152,7 @@ Der Dienst verwendet die konservative Response-Commit-Grenze: Erst das
 erfolgreiche Senden von Response-Header-`CONTINUE` markiert die Response als
 committet. Für eine echte Regelintervention nach gesundem P4-Abschluss gilt:
 
-- `off` bewahrt die native Interventionsbehandlung ohne zusätzliche Late-Policy;
+- `off` ist die Voreinstellung und beendet den Stream wie `strict`;
 - `safe` zeichnet ein echtes Common-Host-Ergebnis `log_only` auf und setzt die
   Response mit ihrem ursprünglichen sichtbaren Status fort. Ausschließlich
   optionales Ereignislogging betreffende Fehler werden ohne Änderung dieses

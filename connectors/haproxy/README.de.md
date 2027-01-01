@@ -304,7 +304,7 @@ Der Companion verlangt MRC1 v3 auf beiden Seiten mit exakter Versionsgleichheit
 und ohne v2-Fallback. Der typisierte Reject-Marker wird nur aus einer
 validierten nativen Phase-4-Deny-Entscheidung mit Status 403 und
 `BODY_LIMIT`-Ursache übernommen; widersprüchliche Metadaten bleiben Fail-Closed.
-Typisiertes natives Response-Body-Reject stoppt die Ausgabe auch bei Safe oder Off. Eine gesunde Strict-Regelintervention fordert den nativen
+Typisiertes natives Response-Body-Reject stoppt die Ausgabe auch bei Safe oder Off. In Off und Strict fordert eine gesunde Regelintervention den nativen
 Stream-Abbruch ohne erfundenen Connectorfehler an. Beide sauberen Pfade setzen
 ein erfolgreiches terminales RELEASE/Close voraus; Fehler, Timeout oder
 Verbindungsabbruch bei der Freigabe bleiben technische Fehler. Das Aktionslog
@@ -352,10 +352,14 @@ Reihenfolge gegenüber dem für den Client sichtbaren 403. Der Filter verwendet
 HAProxys normalen Reply-and-Close-Pfad ohne connector-eigenen Body-Puffer.
 Dies ist kein Nachweis für inkrementelle Request-Weiterleitung oder eine
 allgemeine Host-Puffergarantie. P4 (`1100301`) verwendet geliehene
-Response-DATA und ein Response-EOS. Off bewahrt die native Behandlung ohne zusätzliche Late-Policy. Safe bewahrt Upstream-200/Body und
-zeichnet `host_action=log_only` auf; Strict behält
-`host_action=not_attempted`, weil kein client-sichtbares HAProxy-
-Abbruchprimitiv belegt ist. Der Smoke-Test behauptet weder Umleitung noch
+Response-DATA und ein Response-EOS. Safe bewahrt Upstream-200/Body und
+zeichnet `host_action=log_only` auf. Off und Strict brechen eine bereits begonnene
+Response ab und zeichnen `host_action=abort_connection` auf; dieser Smoke-Test führt
+sie nicht aus. Solange die Header der Response noch nicht gesendet sind, antwortet
+jeder Modus mit Status oder Weiterleitung der Regel. Das ist bei kurzen Responses der
+Normalfall. Einen Statuscode, den HAProxy nicht unterstützt, ersetzt HAProxy durch 500.
+`SecResponseBodyLimitAction Reject` beendet die Response, sobald das Limit erreicht ist,
+und wartet nicht auf ihr Ende. Der Smoke-Test behauptet weder Umleitung noch
 Post-Commit-Abbruch, First-Byte-Nachweis, Client-No-Full-Buffer-Nachweis,
 Common-Runtime-Bridge oder andere Fähigkeitsförderung. Seine Zusammenfassung
 behält bewusst `capability_promotion=not_permitted`; lokaler Hostnachweis darf

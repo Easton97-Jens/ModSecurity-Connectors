@@ -138,7 +138,7 @@ func shutdownResult(serveErr, coordinatorErr, observerErr, observerCloseErr, eng
 
 func parseOptions() (options, error) {
 	var o options
-	flag.StringVar(&o.lateActionPolicy, "late-action-policy", "safe", "post-commit policy: off, safe, or strict; must match native runtime")
+	flag.StringVar(&o.lateActionPolicy, "late-action-policy", "off", "post-commit policy: off, safe, or strict; must match native runtime")
 	flag.StringVar(&o.mode, "mode", "", "connector mode: envoy or traefik")
 	flag.StringVar(&o.listen, "listen", "", "loopback TCP address for Envoy gRPC")
 	flag.StringVar(&o.forwardAuth, "forwardauth-listen", "", "loopback TCP address for Traefik ForwardAuth")

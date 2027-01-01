@@ -38,7 +38,6 @@
 #include "msconnector/event_jsonl.h"
 #include "msconnector/limits.h"
 #include "msconnector/phase.h"
-#include "msconnector/phase4_hold.h"
 #include "msconnector/rule_load_stats.h"
 #include "msconnector/transaction_contract.h"
 #include "msconnector/transaction_state.h"
@@ -332,12 +331,6 @@ typedef struct {
     unsigned no_response_body:1;
     unsigned response_body_encoded:1;
     unsigned replacement_page_pending:1;
-    /* The headers wait for the Phase-4 decision or for the end of the hold.
-     * held_response_body keeps copies of the body bytes that arrive until
-     * then, never a producer-owned buffer. */
-    unsigned response_headers_pending:1;
-    ngx_chain_t *held_response_body;
-    unsigned phase4_precommit_active:1;
     unsigned response_body_seen:1;
     unsigned response_body_truncated:1;
     unsigned response_committed:1;
@@ -541,7 +534,6 @@ struct ngx_http_modsecurity_conf_s {
      * synchronized into common_config for connector-neutral semantics. */
     ngx_http_complex_value_t  *transaction_id;
     ngx_uint_t                 phase4_mode;
-    ngx_flag_t                 phase4_streaming_only;
     /* NGX-specific post-return budget, in milliseconds; zero disables it. */
     ngx_uint_t                 engine_call_budget_ms;
     ngx_open_file_t           *phase4_log_file;
@@ -796,8 +788,6 @@ ngx_int_t ngx_http_modsecurity_body_filter(ngx_http_request_t *r, ngx_chain_t *i
 /* ngx_http_modsecurity_header_filter.c */
 ngx_int_t ngx_http_modsecurity_header_filter_init(void);
 ngx_int_t ngx_http_modsecurity_header_filter(ngx_http_request_t *r);
-ngx_int_t ngx_http_modsecurity_release_response_headers(ngx_http_request_t *r,
-    ngx_http_modsecurity_ctx_t *ctx);
 #if defined(MODSECURITY_SANITY_CHECKS) && (MODSECURITY_SANITY_CHECKS)
 int ngx_http_modsecurity_store_ctx_header(ngx_http_request_t *r, const ngx_str_t *name, const ngx_str_t *value);
 #endif

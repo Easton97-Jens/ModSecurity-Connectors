@@ -27,6 +27,12 @@ const (
 	LateActionStrict LateActionPolicy = "strict"
 )
 
+// EndsResponse reports whether a rule that matches after the response headers
+// were sent ends the HTTP stream. Off and Strict do; Safe only logs.
+func (policy LateActionPolicy) EndsResponse() bool {
+	return policy != LateActionSafe
+}
+
 // LateActionPolicyAdmissionValidator is implemented by a rule-evaluating
 // engine that can prove whether its Common runtime and host adapter support a
 // requested post-commit policy. A connector must not infer that capability

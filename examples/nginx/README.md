@@ -67,10 +67,10 @@ through `SecRuleEngine Off`.
 
 [rules/request-only.conf](rules/request-only.conf) enables request inspection.
 [rules/p1-p4-safe.conf](rules/p1-p4-safe.conf) adds response inspection and
-local illustration rule `9001801`. A response of up to 64 KiB waits for Phase 4,
-so the rule selects its status. A longer response has already started; Safe
-records the match as `log_only` and continues. See the
-[response hold](../../docs/phase4-mode-budget.md#response-hold).
+local illustration rule `9001801`. A match selects the status
+while the response headers are not sent yet. Otherwise Safe records the match as
+`log_only` and sends the complete response. See
+[late decisions](../../docs/phase4-mode-budget.md#late-decisions).
 
 ## Strict profile boundary <a id="strict-profile-boundary"></a>
 

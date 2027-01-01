@@ -58,11 +58,11 @@ and actions in engine rules using [Configuration](../../docs/configuration.md).
 
 ## P1--P4 Safe intent
 
-Safe selects streaming input with `phase4_mode=safe`. A response of up to 64 KiB
-waits for Phase 4, so a rule selects its status. A longer response has already
-started, and its match is only logged. See the
-[response hold](../../docs/phase4-mode-budget.md#response-hold). `off` disables
-the additional late policy while preserving native intervention/error handling. `all` uses the
+Safe selects streaming input with `phase4_mode=safe`. A match selects
+the status while the response headers are not sent yet, and is only logged after
+that. `off` and `strict` cut off a response that has already started. See
+[late decisions](../../docs/phase4-mode-budget.md#late-decisions).
+`all` uses the
 existing `strict` policy. Validate client-visible behavior in a matching host run.
 
 ## No-CRS rules

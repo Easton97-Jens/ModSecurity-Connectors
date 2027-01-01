@@ -22,7 +22,6 @@
 #include "common/runtime/msconnector_runtime.h"
 #include "connectors/lighttpd/src/lighttpd_modsecurity_mapper.h"
 #include "msconnector/late_intervention.h"
-#include "msconnector/phase4_hold.h"
 #include "msconnector/transaction_contract.h"
 #include "connectors/profile_registry.h"
 
@@ -72,8 +71,6 @@ typedef struct {
     int response_body_aborted;
     off_t request_body_next_offset;
     off_t response_body_next_offset;
-    /* Streaming flags taken off the request while Phase 4 holds the response. */
-    unsigned short held_stream_flags;
 #endif
 } handler_ctx;
 
@@ -872,8 +869,6 @@ static plugin_body_hook_result mod_msconnector_finish_response_body(
     msconnector_late_intervention_action action;
     const int headers_committed = r->write_queue.bytes_out > 0;
     const int body_committed = mod_msconnector_response_body_committed(r);
-    const enum msconnector_phase4_mode phase4_mode =
-        msconnector_runtime_phase4_mode(p->runtime);
 
     if (ctx == NULL || ctx->technical_failed || ctx->api_failed) {
         return PLUGIN_BODY_HOOK_ERROR;
@@ -921,17 +916,14 @@ static plugin_body_hook_result mod_msconnector_finish_response_body(
         return mod_msconnector_apply_decision(r, p, ctx, &decision) == HANDLER_ERROR
             ? PLUGIN_BODY_HOOK_ERROR : PLUGIN_BODY_HOOK_ABORT;
     }
-    if (phase4_mode == MSCONNECTOR_PHASE4_MODE_OFF) {
-        return mod_msconnector_apply_decision(r, p, ctx, &decision) == HANDLER_ERROR
-            ? PLUGIN_BODY_HOOK_ERROR : PLUGIN_BODY_HOOK_ABORT;
-    }
 
     msconnector_late_intervention_policy_init(&policy);
     action = msconnector_late_intervention_resolve(
         &policy,
         headers_committed,
         body_committed,
-        phase4_mode == MSCONNECTOR_PHASE4_MODE_STRICT);
+        msconnector_phase4_mode_ends_late_response(
+            msconnector_runtime_phase4_mode(p->runtime)));
 
     if (action == MSCONNECTOR_LATE_INTERVENTION_ABORT_CONNECTION) {
         return mod_msconnector_abort_committed_response(r, p, ctx, &decision);
@@ -968,36 +960,6 @@ static plugin_body_hook_result mod_msconnector_finish_response_body(
         return PLUGIN_BODY_HOOK_ERROR;
     }
     return PLUGIN_BODY_HOOK_CONTINUE;
-}
-
-/* Lighttpd sends a response as soon as it is started and may be streamed.
- * Without these per-request flags it waits for the end of the response, which
- * keeps the headers and the first bytes back until Phase 4 has decided. */
-static void mod_msconnector_hold_response(
-        request_st * const r,
-        const plugin_data * const p,
-        handler_ctx * const ctx) {
-    const unsigned short flags = r->conf.stream_response_body &
-        (FDEVENT_STREAM_RESPONSE | FDEVENT_STREAM_RESPONSE_BUFMIN);
-    const buffer * const type = http_header_response_get(r,
-        HTTP_HEADER_CONTENT_TYPE, CONST_STR_LEN("Content-Type"));
-
-    if (flags == 0 || r->write_queue.bytes_out > 0 ||
-        !msconnector_phase4_hold_applies(
-            msconnector_runtime_phase4_mode(p->runtime),
-            type == NULL ? NULL : type->ptr,
-            type == NULL ? 0U : buffer_clen(type),
-            (int64_t)r->resp_body_scratchpad)) {
-        return;
-    }
-    ctx->held_stream_flags = flags;
-    r->conf.stream_response_body &= (unsigned short)~flags;
-}
-
-static void mod_msconnector_release_response(
-        request_st * const r, handler_ctx * const ctx) {
-    r->conf.stream_response_body |= ctx->held_stream_flags;
-    ctx->held_stream_flags = 0;
 }
 
 static plugin_body_hook_result mod_msconnector_handle_response_body(
@@ -1038,7 +1000,6 @@ static plugin_body_hook_result mod_msconnector_handle_response_body(
         if (response_start_result != HANDLER_GO_ON) {
             return PLUGIN_BODY_HOOK_ABORT;
         }
-        mod_msconnector_hold_response(r, p, ctx);
     }
     if (stream_offset != ctx->response_body_next_offset ||
         stream_offset < 0 ||
@@ -1080,9 +1041,6 @@ static plugin_body_hook_result mod_msconnector_handle_response_body(
     if (eos || msconnector_runtime_transaction_response_body_rejected(
             ctx->transaction)) {
         return mod_msconnector_finish_response_body(r, p, ctx);
-    }
-    if (ctx->response_body_next_offset > (off_t)MSCONNECTOR_PHASE4_HOLD_BYTES) {
-        mod_msconnector_release_response(r, ctx);
     }
     return PLUGIN_BODY_HOOK_CONTINUE;
 }

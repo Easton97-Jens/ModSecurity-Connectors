@@ -44,7 +44,7 @@ metadata, and payload-safe event primitives; it does not own Apache objects.
 | --- | --- | --- |
 | P1/P2 | Map request metadata and process request bodies through the input path | Finalize request-body processing at EOS |
 | P3 | Map response headers before the committed response boundary | Preserve original and visible status context |
-| P4 | Append each bounded data bucket once; keep up to 64 KiB back in Safe and Strict | One Phase-4 finish at EOS; next-filter forwarding is the source commitment boundary. See the [response hold](../phase4-mode-budget.md#response-hold) |
+| P4 | Append each bounded data bucket once and forward it | One Phase-4 finish at EOS; next-filter forwarding is the source commitment boundary. See [late decisions](../phase4-mode-budget.md#late-decisions) |
 | Logging | Emit metadata-only events and release transaction state | Event payloads do not contain response bodies |
 
 ### Request body before the Phase 2 verdict
@@ -99,9 +99,9 @@ same as the Apache connector enable/disable directive.
 The native module processes P1 through P4 on its host hooks and filters. P3 can
 act before the response is committed when the selected case and host state
 permit it. Normal P4 rule evaluation finishes at EOS. Every response-data bucket
-is appended once, and pre-EOS FLUSH and other Apache metadata are preserved. In
-Safe and Strict the filter keeps up to 64 KiB of a response back until P4 has
-decided, see the [response hold](../phase4-mode-budget.md#response-hold). A longer response passes to the next
+is appended once, and pre-EOS FLUSH and other Apache metadata are preserved. The
+filter does not hold a response back for P4, see
+[late decisions](../phase4-mode-budget.md#late-decisions). A response passes to the next
 filter as it arrives; only its terminal EOS fragment waits for the single
 <code>msc_process_response_body</code> call and late-action resolution.
 
@@ -138,17 +138,16 @@ own EOS-release guard and Apache <code>r-&gt;bytes_sent</code> metadata.
 
 Normal P4 rule evaluation is not per chunk: it finishes at EOS, with the
 terminal inspection-failure exception above. A deny or redirect from P4
-therefore replaces a response only while the hold lasts. Off preserves native intervention handling without the additional
-late policy. Safe resolves a disruptive EOS result as
-<code>log_only</code> and preserves the already-forwarded response. Strict
-uses <code>abort_connection</code>. Source wiring for that abort remains no
+therefore replaces a response only if its first brigade already contains EOS. Safe resolves a disruptive EOS result as
+<code>log_only</code> and preserves the already-forwarded response. Off and Strict
+use <code>abort_connection</code>. Source wiring for that abort remains no
 proof of a client-visible abort.
 
 | P4 question | Required observation |
 | --- | --- |
 | Rule observed | Real host phase-4 rule observation with the selected rule/profile |
 | Progressive prefix | A client-visible first byte before response EOS, preserved FLUSH/metadata, and one append per data bucket |
-| Pre-commit P4 deny | The status of the rule for a response of at most 64 KiB in Safe and Strict; none after a prefix is passed |
+| Pre-commit P4 deny | The status of the rule if the complete response is in the first brigade; none after a prefix is passed |
 | Safe late result | Requested action, actual <code>log_only</code>, unchanged visible status, and late flag |
 | Strict late result | Actual abort action and host/client evidence of the recorded abort |
 

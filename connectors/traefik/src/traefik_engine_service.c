@@ -12,6 +12,7 @@
 #include "common/runtime/msconnector_runtime.h"
 #include "common/runtime/runtime_helpers.h"
 #include "connectors/profile_registry.h"
+#include "msconnector/late_intervention.h"
 #include "common/runtime/stale_socket.h"
 
 #include <errno.h>
@@ -1220,7 +1221,7 @@ static int traefik_engine_parse_outcome(const traefik_engine_frame *frame,
 }
 
 /* A late outcome must belong to this session's still-pending P4 decision.
- * Only Strict on an explicitly decoded HTTP/1 request can acknowledge an
+ * Only Off and Strict on an explicitly decoded HTTP/1 request can acknowledge an
  * executed connection abort. The peer sends no transaction/rule/run override. */
 static int traefik_engine_valid_late_outcome(
     const traefik_engine_session *session, enum msconnector_phase4_mode mode,
@@ -1235,10 +1236,10 @@ static int traefik_engine_valid_late_outcome(
         return 0;
     }
     if (action == MSCONNECTOR_DECISION_KIND_CONNECTION_ABORT) {
-        return mode == MSCONNECTOR_PHASE4_MODE_STRICT && session->request_is_http1 &&
+        return msconnector_phase4_mode_ends_late_response(mode) && session->request_is_http1 &&
             flags == TRAEFIK_ENGINE_PROTOCOL_OUTCOME_HOST_ACTION_APPLIED;
     }
-    return (mode == MSCONNECTOR_PHASE4_MODE_OFF || mode == MSCONNECTOR_PHASE4_MODE_SAFE) &&
+    return mode == MSCONNECTOR_PHASE4_MODE_SAFE &&
         action == MSCONNECTOR_DECISION_KIND_LOG_ONLY && flags == 0U;
 }
 

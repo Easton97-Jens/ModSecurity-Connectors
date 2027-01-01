@@ -18,7 +18,7 @@ Das Ziel gilt für diese Profile:
 Envoy erfüllt das Ziel mit `envoy-ext-proc` und Traefik mit `traefik-native-uds`.
 `envoy-ext-authz` und `traefik-forwardauth` sind eingeschränkte Varianten. Sie
 blockieren in Phase 1 bis 3, können eine späte Antwort aber nicht abbrechen. Deshalb
-haben sie keinen Modus `strict`, setzen einen späten Treffer in `off` nicht durch und
+haben sie keinen Modus `strict`, protokollieren einen späten Treffer in `off` nur und
 ändern den Status einer Antwort in Phase 4 nicht. Wo alle Connectoren sich gleich
 verhalten müssen, die vollen Varianten verwenden.
 
@@ -34,23 +34,30 @@ verhalten müssen, die vollen Varianten verwenden.
 | Phase 1 oder 2 sperrt | Status der Regel | Status der Regel | Status der Regel | Nein |
 | Phase 1 leitet um | Status und Ziel der Regel | Status und Ziel der Regel | Status und Ziel der Regel | Nein |
 | Phase 3 sperrt oder leitet um | Status und Ziel der Regel | Status und Ziel der Regel | Status und Ziel der Regel | Ja |
-| Phase 4 sperrt, Antwort bis 64 KiB | Status der Regel | Status der Regel | Status der Regel | Ja |
-| Phase 4 sperrt, längere Antwort | Verbindung endet vorzeitig, für den Client erkennbar | Vollständige Antwort, Treffer wird protokolliert | Verbindung endet vorzeitig, für den Client erkennbar | Ja |
-| Die Anwendung bricht eine Antwort bis 64 KiB ab | `5xx` | `5xx` | `5xx` | Ja |
+| Phase 4 sperrt oder leitet um, Antwort-Header noch nicht gesendet | Status und Ziel der Regel | Status und Ziel der Regel | Status und Ziel der Regel | Ja |
+| Phase 4 sperrt oder leitet um, Antwort-Header schon gesendet | Antwort wird abgebrochen | Vollständige Antwort, Treffer wird protokolliert | Antwort wird abgebrochen | Ja |
+| `SecResponseBodyLimitAction Reject` oder ein Fehler der Engine, Antwort-Header schon gesendet | Antwort wird abgebrochen | Antwort wird abgebrochen | Antwort wird abgebrochen | Ja |
 
-Die Grenze von 64 KiB schließt eine Antwort mit genau 65.536 Byte ein. Sie gilt für
-Antworten mit `Content-Length` und für Antworten in Chunks. Ein Request-Body ohne
-Längenangabe wird wie einer mit `Content-Length` behandelt. `HEAD` liefert den
-Status der Anwendung.
+Kein Connector hält eine Antwort zurück, bis Phase 4 entschieden hat. Phase 4 läuft am
+Ende der Antwort, deshalb sind die Header der meisten Antworten dann schon gesendet. Ob
+eine kurze Antwort noch den Status der Regel bekommt, hängt vom Host ab: Manche Hosts
+geben eine kurze Antwort in einem Stück weiter, andere senden ihre Header sofort.
 
-Hat ein Host von einer längeren Antwort noch nichts gesendet, dürfen `off` und `strict`
-auch mit dem Status der Regel antworten.
+„Abgebrochen“ heißt: HTTP/1 schließt die Verbindung, HTTP/2 und HTTP/3 beenden nur den
+betroffenen Stream. Andere Streams der Verbindung laufen weiter. Wurden die letzten
+Daten einer Antwort mit `Content-Length` schon ausgeliefert, bevor ihr Ende gemeldet
+wurde, hat der Client die vollständige Antwort und nur das Log zeigt den Treffer.
 
-`off` schaltet die Prüfung nicht ab. Der Modus mildert die Entscheidung der Engine
-nur nicht ab, deshalb beendet ein später Treffer die Antwort wie in `strict`. Das
-entspricht den
-[Phase-4-Ergebnissen](https://github.com/Easton97-Jens/ModSecurity-conector/blob/e35695d/docs/phase4-response-result.de.md),
-die `master` für Apache, NGINX, HAProxy und lighttpd bereits dokumentiert.
+Ein Request-Body ohne Längenangabe wird wie einer mit `Content-Length` behandelt.
+`HEAD` liefert den Status der Anwendung.
+
+`off` ist die Voreinstellung. Der Modus schaltet die Prüfung nicht ab, und ein später
+Treffer beendet die Antwort wie in `strict`. Das Verhalten folgt
+[ModSecurity-nginx](https://github.com/owasp-modsecurity/ModSecurity-nginx), erweitert um
+die Entscheidung in Phase 4 aus dessen Pull Requests
+[464](https://github.com/owasp-modsecurity/ModSecurity-nginx/pull/464),
+[465](https://github.com/owasp-modsecurity/ModSecurity-nginx/pull/465) und
+[466](https://github.com/owasp-modsecurity/ModSecurity-nginx/pull/466).
 
 ## Phase-4-Log
 

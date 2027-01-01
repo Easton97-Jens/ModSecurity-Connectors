@@ -89,10 +89,9 @@ func NewCommonRuntimeEngine(configPath string) (*CommonRuntimeEngine, error) {
 	}, nil
 }
 
-// ValidateLateActionPolicy rejects a service policy that would otherwise
-// silently disagree with the already parsed Common runtime. Strict requires a
-// strict Common mode; conversely, a strict Common mode must not be relabelled
-// as safe or off by the service adapter.
+// ValidateLateActionPolicy rejects a service policy that differs from the mode
+// of the already parsed Common runtime. Safe completes a committed response and
+// the other modes end it, so the two settings must never contradict each other.
 func (engine *CommonRuntimeEngine) ValidateLateActionPolicy(policy LateActionPolicy) error {
 	if engine == nil {
 		return fmt.Errorf("Common runtime engine is nil")
@@ -103,16 +102,13 @@ func (engine *CommonRuntimeEngine) ValidateLateActionPolicy(policy LateActionPol
 		return fmt.Errorf("Common runtime engine is closed")
 	}
 	switch policy {
-	case LateActionStrict:
-		if engine.phase4Mode != commonRuntimePhase4ModeStrict {
-			return fmt.Errorf("late_action_policy=strict requires phase4_mode=strict, got phase4_mode=%s", commonRuntimePhase4ModeName(engine.phase4Mode))
-		}
-	case LateActionOff, LateActionSafe:
-		if engine.phase4Mode == commonRuntimePhase4ModeStrict {
-			return fmt.Errorf("phase4_mode=strict requires late_action_policy=strict")
-		}
+	case LateActionOff, LateActionSafe, LateActionStrict:
 	default:
 		return fmt.Errorf("unknown late_action_policy=%q", policy)
+	}
+	mode := commonRuntimePhase4ModeName(engine.phase4Mode)
+	if mode != string(policy) {
+		return fmt.Errorf("late_action_policy=%s requires phase4_mode=%s, got phase4_mode=%s", policy, policy, mode)
 	}
 	return nil
 }

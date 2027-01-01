@@ -32,7 +32,7 @@ Kompatibilitätseinträge sind ausdrücklich als solche markiert und gehören ni
 | [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.maxHeaderCount`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-maxheadercount) | Host / Connector | YAML-Limitfeld | nein | 128 | http.middlewares.<name>.plugin.modsecurityNative | Das YAML-Feld `http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.maxHeaderCount` konfiguriert die Middleware-Anbindung. Sie bindet die ausgewählte Middleware an den Request- und Response-Verarbeitungsweg. |
 | [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.maxRequestChunkBytes`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-maxrequestchunkbytes) | Host / Connector | YAML-Limitfeld | nein | 32768 | http.middlewares.<name>.plugin.modsecurityNative | Das YAML-Feld `http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.maxRequestChunkBytes` konfiguriert die Middleware-Anbindung. Sie bindet die ausgewählte Middleware an den Request- und Response-Verarbeitungsweg. |
 | [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.maxResponseChunkBytes`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-maxresponsechunkbytes) | Host / Connector | YAML-Limitfeld | nein | 32768 | http.middlewares.<name>.plugin.modsecurityNative | Das YAML-Feld `http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.maxResponseChunkBytes` konfiguriert die Middleware-Anbindung. Sie bindet die ausgewählte Middleware an den Request- und Response-Verarbeitungsweg. |
-| [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.phase4Mode`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-phase4mode) | Host / Connector | Enum für die späte Antwortrichtlinie der nativen Middleware | nein | safe | http.middlewares.<name>.plugin.modsecurityNative | Wählt Safe mit Log-only-Bestätigung oder Strict mit nativem Handler-Abbruch bei einer disruptiven Phase-4-Entscheidung nach dem Antwort-Commit. |
+| [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.phase4Mode`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-phase4mode) | Host / Connector | Enum für die späte Antwortrichtlinie der nativen Middleware | nein | safe | http.middlewares.<name>.plugin.modsecurityNative | Wählt Safe mit Log-only-Bestätigung oder den nativen Handler-Abbruch in Off und Strict bei einer disruptiven Phase-4-Entscheidung nach dem Antwort-Commit. |
 | [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.requestBodyIdleTimeoutMillis`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-requestbodyidletimeoutmillis) | Host / Connector | Ganzzahliges Request-Body-Idle-Timeout-Limit | nein | 1000 | http.middlewares.<name>.plugin.modsecurityNative | Begrenzt die Inaktivität zwischen Request-Body-Lesevorgängen unabhängig vom Engine-Timeout und schließt die eigene Quelle bei Ablauf. |
 | [`http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.transactionIDHeader`](#http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-transactionidheader) | Host / Connector | YAML-Steuerfeld | nein | X-Request-Id | http.middlewares.<name>.plugin.modsecurityNative | Das YAML-Feld `http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.transactionIDHeader` konfiguriert die Middleware-Anbindung. Sie bindet die ausgewählte Middleware an den Request- und Response-Verarbeitungsweg. |
 | [`http.routers`](#http-routers) | Host / Connector | YAML-Konfigurationsfeld | nein | Der Connector definiert für `http.routers` keinen unabhängigen Standardwert; das ausgewählte Template legt den gezeigten Wert ausdrücklich fest. | Der im ausgewählten Beispiel gezeigte YAML-Objektpfad. | Das YAML-Feld `http.routers` konfiguriert die Request-Routing-Entscheidung. Sie ordnet eingehende Requests einer Route, Middleware oder einem Upstream zu. |
@@ -1600,7 +1600,7 @@ description: Caps each streamed response-body chunk offered to the native middle
 
 ### Kurzbeschreibung
 
-Wählt Safe mit Log-only-Bestätigung oder Strict mit nativem Handler-Abbruch bei einer disruptiven Phase-4-Entscheidung nach dem Antwort-Commit.
+Wählt Safe mit Log-only-Bestätigung oder den nativen Handler-Abbruch in Off und Strict bei einer disruptiven Phase-4-Entscheidung nach dem Antwort-Commit.
 
 ### Syntax
 
@@ -1634,7 +1634,7 @@ Zusammenführung: Die Traefik-/Plugin-Konfiguration wird einmalig durch das Plug
 
 P1–P4-Relevanz: P4-Intervention nach dem Antwort-Commit; Entscheidungen vor dem Commit behalten ihre normale HTTP-Statuszuordnung.
 
-Wählt Safe mit Log-only-Bestätigung oder Strict mit nativem Handler-Abbruch bei einer disruptiven Phase-4-Entscheidung nach dem Antwort-Commit.
+Wählt Safe mit Log-only-Bestätigung oder den nativen Handler-Abbruch in Off und Strict bei einer disruptiven Phase-4-Entscheidung nach dem Antwort-Commit.
 
 ### Validierung und Fehler
 
@@ -1648,7 +1648,7 @@ Quellenbasiertes Beispiel: [examples/traefik/safe/traefik-dynamic.yaml](../../ex
 
 ### Sicherheit und Betrieb
 
-Strict fordert den Host-Abbruchpfad an; unabhängige native Protokoll- und Freigabenachweise müssen dessen Wirkung belegen.
+Off und Strict fordern den Host-Abbruchpfad an; unabhängige native Protokoll- und Freigabenachweise müssen dessen Wirkung belegen.
 
 <a id="http-middlewares-modsecurity-native-streaming-plugin-modsecuritynative-requestbodyidletimeoutmillis"></a>
 ## `http.middlewares.modsecurity-native-streaming.plugin.modsecurityNative.requestBodyIdleTimeoutMillis`

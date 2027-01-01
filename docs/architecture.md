@@ -110,7 +110,7 @@ and run evidence prove a client-visible action. A documentation label such as
 <code>strict</code> is not proof of an abort or HTTP error. Apache forwards
 data and FLUSH buckets at its next-filter boundary before the final P4 decision.
 After that commitment boundary, an ordinary disruptive P4 result uses Safe
-<code>log_only</code> or Strict <code>abort_connection</code>; it cannot rewrite
+<code>log_only</code>, or <code>abort_connection</code> in Off and Strict; it cannot rewrite
 the forwarded prefix. Native engine body-limit Reject is a terminal inspection
 failure and aborts an already-committed response in every connector mode.
 The adapter has no separate body-size default or inspection cap: engine

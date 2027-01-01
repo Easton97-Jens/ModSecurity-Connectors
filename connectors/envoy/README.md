@@ -58,10 +58,10 @@ P3 redirect, and P4 safe post-commit log-only behavior. It validates the raw
 Common events and the host-confirmed actions after successful gRPC sends. This
 is real local host evidence, but it remains non-promoted and does not change
 the canonical `ext_authz` capabilities or runtime status. A late P4 decision
-in `safe` is recorded as host-confirmed `log_only`; `off` preserves native
-intervention handling without applying the additional late policy. The service
-supports `late_action_policy: strict` with matching `phase4_mode=strict`.
-After response commitment, Strict sends a late `ImmediateResponse`. The
+in `safe` is recorded as host-confirmed `log_only`; `off` and
+`strict` end the stream. The service
+requires a `late_action_policy` that equals `phase4_mode`.
+After response commitment, Off and Strict send a late `ImmediateResponse`. The
 pinned Envoy filter-manager path resets the affected downstream stream after
 headers have been encoded. The service records the successful gRPC send as
 `strict_immediate_response_sent`; only independent client frame observations

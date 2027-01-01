@@ -16,13 +16,12 @@ correlation handle or TTL registry. Event JSONL contains bounded metadata and
 counters only; request and response body payloads are never emitted.
 
 For P4, the sidecar reads one bounded response chunk at a time and appends it
-once to Common/libModSecurity. In `safe` and `strict` it keeps up to 64 KiB of a
-response back until Phase 4 has decided, see the
-[response hold](../../docs/phase4-mode-budget.md#response-hold). A longer response is forwarded chunk by chunk, and
-only response EOS invokes the final P4 decision. Safe then records `log_only`
-and continues. Strict keeps the last data back until the decision and closes the
-client connection on a match, so a response with `Content-Length` or chunk
-framing arrives incomplete. A response that ends with the connection gives the
+once to Common/libModSecurity. It then forwards the chunk, and
+only response EOS invokes the final P4 decision, see
+[late decisions](../../docs/phase4-mode-budget.md#late-decisions). Safe
+records `log_only` and continues. Off and Strict close the client connection on a
+match before the last data, so a response with `Content-Length` or chunk framing
+arrives incomplete. A response that ends with the connection gives the
 client no way to recognize that abort.
 Stock host qualification additionally requires a real backend run in the
 intended service context.
@@ -213,12 +212,12 @@ occur later, so their retries cannot re-submit the entity range. This is
 incremental body ingestion with end-of-stream Phase-4 evaluation; it is not a
 claim that rules run per chunk.
 
-The selected patched scope covers HTTP/1.1 identity entity output. In Safe and
-Strict the module keeps up to 64 KiB of a response in the host's write queue
-until Phase 4 has decided, see the [response hold](../../docs/phase4-mode-budget.md#response-hold). Safe records later
-rule interventions as `log_only`. Off preserves native handling.
+The selected patched scope covers HTTP/1.1 identity entity output. A rule
+selects the status while the response headers are not sent yet, see
+[late decisions](../../docs/phase4-mode-budget.md#late-decisions). Later, Safe
+records the intervention as `log_only`, while Off and Strict abort.
 A native response-body-limit Reject after commit uses the H1 abort helper in
-both Safe and Strict; it is never downgraded to a late rule log-only event.
+every mode; it is never downgraded to a late rule log-only event.
 Technical/API/audit failures retain their failure paths. The
 [shared transaction contract](../../common/docs/transaction-phase-contract.md#optional-late-safe-rule-events)
 defines the optional Safe event logging exception.

@@ -144,18 +144,11 @@ ModSecurity-Regelsatz konfiguriert. Finales
 <code>ProcessPartial</code>-Verhalten bleibt für akzeptierte Engine-Chunks
 absichtlich nicht fatal.
 
-Mit `modsecurity_phase4_streaming_only on;` in `http`, `server` oder
-`location` gehen freigegebene Antwort-Header nach P3 weiter, ohne auf P4 zu
-warten. Das gilt auch für kleine lokale Antworten. Die geerbte Einstellung
-ist standardmäßig `off`; ein ausdrückliches `off` im Kind stellt das
-bisherige Verhalten wieder her. Anfrageprüfung und P4-Modus bleiben gleich.
-
-Im Safe- oder Strict-Modus hält der Connector bei deaktivierter Einstellung die
-Header und bis zu 64 KiB des Bodys einer Antwort der Hauptanfrage zurück, ob
-lokal oder über Proxy. Endet die Antwort innerhalb dieser Grenze, entscheidet P4
-vor jeder Ausgabe. Bei Deny sendet NGINX seine native Fehlerantwort. Eine längere
-Antwort wird freigegeben und weiter gestreamt. Der
-[Rückhalt der Antwort](../phase4-mode-budget.de.md#rückhalt-der-antwort) beschreibt die Regel für alle Connectoren. Das
+In jedem Modus bestimmt P4 den Status, solange die Antwort-Header noch nicht gesendet
+sind. Bei Deny sendet NGINX dann seine native Fehlerantwort. Sind die Header
+gesendet, brechen Off und Strict die Antwort ab, und Safe sendet sie vollständig.
+Der Connector verzögert keine Antwort für P4.
+[Späte Entscheidungen](../phase4-mode-budget.de.md#späte-entscheidungen) beschreibt die Regel für alle Connectoren. Das
 Laufmanifest hält den Umfang einer kanonischen Freigabe fest.
 
 Bei einem neuen Body-Lesevorgang der Hauptanfrage erreichen dekodierte

@@ -15,7 +15,8 @@ HTTP/1.1 ab.
 | `strict` | [haproxy-htx.cfg](strict/haproxy-htx.cfg) | [Bundle](spoe-spop/strict/) |
 | `all` | [haproxy-htx.cfg](all/haproxy-htx.cfg) | [Bundle](spoe-spop/all/) |
 
-`off` bewahrt die native Interventionsbehandlung. `all` zeigt die vollständige
+`off` ist die Voreinstellung und bricht eine bereits begonnene Antwort wie
+`strict` ab. `all` zeigt die vollständige
 Konfiguration und wählt den zulässigen Wert `phase4-mode strict`.
 
 ## Anzupassende Werte
@@ -77,9 +78,9 @@ Fehler. Die SPOE-Request-Route behält ihre Host-Buffering- und Frame-Limits.
 
 ## Strict-Profilgrenze <a id="strict-profilgrenze"></a>
 
-Direktes `phase4-mode strict` hält einen terminalen Antwortrest von 8192 Bytes
-außerhalb HTX und den Antwortabschluss bis P4 zurück. Deny bricht den betroffenen
-Stream ab: HTTP/1.1 muss die Verbindung schließen, HTTP/2 diesen Stream resetten
+Der Filter leitet Antwortdaten weiter, wie sie eintreffen, und entscheidet P4 am
+Ende der Antwort. In `off` und `strict` bricht ein Deny eine bereits begonnene
+Antwort ab: HTTP/1.1 muss die Verbindung schließen, HTTP/2 diesen Stream resetten
 und unabhängige Streams erhalten. Bereits ausgelieferte Bytes sind nicht
 rückholbar. Native Reset-Codes können Clients zu Wiederholungen veranlassen;
 ein Abbruch garantiert keine einmalige Verarbeitung in der Anwendung.

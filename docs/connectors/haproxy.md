@@ -108,8 +108,8 @@ route. P1/P3 may issue an eligible pre-commit local reply. P2's selected
 one-block probe records its own observed upstream count but does not establish
 a general forwarding or buffering property. P4 Safe preserves the original
 response and records <code>host_action=log_only</code> for valid P4 rule hits at
-every response size. Direct Strict retains a bounded terminal tail until P4
-and requests a stream abort on deny. The SPOP companion is a separate path.
+every response size. Off and Strict request a stream abort for such a hit.
+The filter does not hold a response back for P4. The SPOP companion is a separate path.
 Host/client verification remains necessary for each transport and profile.
 
 | P4 question | Required observation |
@@ -157,7 +157,7 @@ The companion requires MRC1 v3 on both peers, with exact version matching and
 no v2 fallback. The typed Reject marker is accepted only from a validated
 native Phase-4 deny decision with status 403 and a `BODY_LIMIT` cause;
 contradictory metadata remains fail-closed. Typed native response-body Reject
-stops output even in Safe or Off. A healthy Strict rule intervention requests the native stream abort
+stops output even in Safe or Off. In Off and Strict a healthy rule intervention requests the native stream abort
 without inventing a connector error. Both clean paths require successful
 terminal RELEASE/close; release failure, timeout or disconnect remains a
 technical failure. The action log records the requested native action, while

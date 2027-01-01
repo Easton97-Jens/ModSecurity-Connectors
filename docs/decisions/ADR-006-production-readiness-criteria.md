@@ -188,8 +188,7 @@ Residual risks remain outside the connector: defects in libModSecurity or in
 the CRS, false positives of the rules, and backend responses that are already
 compressed and therefore not inspected. For Apache and lighttpd the QUIC front
 is a further component that parses requests before the host does. Loading
-rules from a URL stays switched off. A held response needs up to 64 KiB of
-memory per connection. The memory gate of R4 and the host limits bound this.
+rules from a URL stays switched off.
 
 ## Test and evidence impact
 

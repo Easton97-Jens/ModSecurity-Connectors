@@ -111,7 +111,7 @@ belegen. Ein Dokumentationslabel wie <code>strict</code> ist kein Nachweis für
 einen Abbruch oder HTTP-Fehler. Apache leitet Daten- und
 FLUSH-Buckets an seiner Next-Filter-Grenze vor der abschließenden
 P4-Entscheidung weiter. Nach dieser Commit-Grenze verwendet ein gewöhnliches
-disruptives P4-Ergebnis Safe <code>log_only</code> oder Strict
+disruptives P4-Ergebnis in Safe <code>log_only</code> und in Off und Strict
 <code>abort_connection</code>; es kann das weitergereichte Präfix nicht
 umschreiben. Ein natives Body-Limit-Reject der Engine ist ein terminaler
 Inspektionsfehler und bricht eine bereits committete Response in jedem

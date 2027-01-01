@@ -143,7 +143,7 @@ The service uses the conservative response-commit boundary: only a successful
 response-header `CONTINUE` send marks a response as committed. For a genuine
 rule intervention after healthy P4 completion:
 
-- `off` preserves native intervention handling without the additional late policy;
+- `off` is the default and ends the stream like `strict`;
 - `safe` records a real Common host outcome `log_only` and continues with the
   original visible response status. Failure confined to optional event logging
   is diagnosed without changing that result;

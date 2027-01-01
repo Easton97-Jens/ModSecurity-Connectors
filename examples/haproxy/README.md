@@ -14,7 +14,8 @@ require the patched HAProxy filter parser. These references cover HTTP/1.1.
 | `strict` | [haproxy-htx.cfg](strict/haproxy-htx.cfg) | [bundle](spoe-spop/strict/) |
 | `all` | [haproxy-htx.cfg](all/haproxy-htx.cfg) | [bundle](spoe-spop/all/) |
 
-`off` preserves native intervention handling. `all` exposes the complete
+`off` is the default and cuts off a response that has already started, like
+`strict`. `all` exposes the complete
 configuration and selects the accepted `phase4-mode strict` value.
 
 ## Values to adapt
@@ -74,9 +75,9 @@ The SPOE request route retains its host buffering and frame limits.
 
 ## Strict profile boundary <a id="strict-profile-boundary"></a>
 
-Direct `phase4-mode strict` keeps an 8192-byte terminal response tail outside
-HTX and withholds response completion until P4. A deny aborts the affected
-stream: HTTP/1.1 must close the connection; HTTP/2 must reset that stream and
+The filter forwards response data as it arrives and decides P4 at the end of the
+response. In `off` and `strict`, a deny after the response has started aborts it.
+HTTP/1.1 must close the connection; HTTP/2 must reset that stream and
 preserve independent streams. Already delivered bytes cannot be recalled.
 Native reset codes may cause clients to retry, so do not equate an abort with
 exactly-once application processing. Validate the selected transport/profile;

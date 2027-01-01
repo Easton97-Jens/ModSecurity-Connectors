@@ -114,7 +114,7 @@ const ReservationSnapshotVersion uint8 = 2
 
 func (l Limits) withDefaults() Limits {
 	if l.LateActionPolicy == "" {
-		l.LateActionPolicy = processor.LateActionSafe
+		l.LateActionPolicy = processor.LateActionOff
 	}
 	if l.Capacity <= 0 {
 		l.Capacity = 128
@@ -552,10 +552,10 @@ type Response struct {
 	session string
 }
 
-// StrictLateAction reports the admitted service policy for this retained
-// transaction. Transport adapters still have to perform and observe the abort.
-func (r *Response) StrictLateAction() bool {
-	return r != nil && r.c != nil && r.c.limits.LateActionPolicy == processor.LateActionStrict
+// EndsLateResponse reports whether the admitted service policy ends a committed
+// response of this retained transaction. Transport adapters still have to perform and observe the abort.
+func (r *Response) EndsLateResponse() bool {
+	return r != nil && r.c != nil && r.c.limits.LateActionPolicy.EndsResponse()
 }
 
 // RecordLateAbortRequested is transport intent, never a fabricated Common
@@ -567,7 +567,7 @@ func (r *Response) RecordLateAbortRequested(ctx context.Context, transport strin
 	if (transport != "strict_immediate_response_sent" && transport != "strict_stream_abort_requested") || visibleStatus < 200 || visibleStatus > 599 {
 		return ErrNotAllowed
 	}
-	if !r.StrictLateAction() {
+	if !r.EndsLateResponse() {
 		return ErrNotAllowed
 	}
 	r.e.mu.Lock()

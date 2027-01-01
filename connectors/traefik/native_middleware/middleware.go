@@ -60,7 +60,7 @@ var (
 	ErrRequestRejected = errors.New("modsecurity native middleware: request rejected")
 
 	// ErrResponseRejected is returned from Write/ReadFrom when a prospective
-	// decision is made. In Strict mode the committed-response error reaches
+	// decision is made. In Off and Strict mode the committed-response error reaches
 	// the native handler abort path; transport observation establishes its effect.
 	ErrResponseRejected = errors.New("modsecurity native middleware: response rejected")
 )
@@ -88,8 +88,8 @@ type Config struct {
 	MaxResponseChunkBytes        int    `json:"maxResponseChunkBytes,omitempty"`
 	TransactionIDHeader          string `json:"transactionIDHeader,omitempty"`
 	EngineMode                   string `json:"engineMode,omitempty"`
-	// Phase4Mode defaults to off, preserving native intervention behavior.
-	// Safe enforces before commitment; Strict also aborts a committed stream.
+	// Every mode enforces before commitment. Off, the default, and Strict also
+	// abort a committed stream; Safe completes it and only logs.
 	Phase4Mode       string `json:"phase4Mode,omitempty"`
 	EngineSocketPath string `json:"engineSocketPath,omitempty"`
 }
@@ -274,9 +274,15 @@ type Metadata struct {
 	ServerPort    int
 }
 
+// endsLateResponse reports whether a rule that matches after the headers were
+// sent ends the response. Only Safe completes it.
+func (config Config) endsLateResponse() bool {
+	return config.Phase4Mode != "safe"
+}
+
 // Action is a prospective engine result. Only a decision discovered before
 // response commitment can change the HTTP response. A late disruptive result
-// is log-only in Off/Safe; Strict separately confirms an executed host abort.
+// is log-only in Safe; Off and Strict separately confirm an executed host abort.
 type Action string
 
 const (
@@ -874,8 +880,7 @@ func (state *streamState) processRequestBody(contextValue context.Context, chunk
 }
 
 // processResponseBody invokes the engine before a bounded slice is forwarded.
-// Off preserves native pre-commit enforcement and late log-only behavior.
-// Safe also leaves a late rule intervention log-only; Strict requests an abort.
+// Safe leaves a late rule intervention log-only; Off and Strict request an abort.
 // Only the host transport observer can establish an actual abort.
 func (state *streamState) processResponseBody(contextValue context.Context, chunk []byte, end, beforeCommit bool) (Decision, error) {
 	state.mu.Lock()
@@ -896,7 +901,7 @@ func (state *streamState) processResponseBody(contextValue context.Context, chun
 		return allowDecision(), err
 	}
 	if decision.disruptive() && !beforeCommit {
-		if state.config.Phase4Mode == "strict" {
+		if state.config.endsLateResponse() {
 			// This requests the existing net/http abort path. The transport
 			// observer must independently prove a reset; no host outcome is
 			// acknowledged before the host has executed that path.
@@ -1566,7 +1571,7 @@ func (writer *responseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 func (writer *responseWriter) confirmStrictH1Abort() {
 	state := writer.state
 	state.mu.Lock()
-	eligible := state.config.Phase4Mode == "strict" &&
+	eligible := state.config.endsLateResponse() &&
 		state.lateAction == "strict_abort_requested" && state.responseCommitted &&
 		state.responseIncomplete && !writer.hijacked &&
 		(state.metadata.HTTPVersion == "HTTP/1.1" || state.metadata.HTTPVersion == "HTTP/1.0")

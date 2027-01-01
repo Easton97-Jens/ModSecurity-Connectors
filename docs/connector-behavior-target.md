@@ -18,7 +18,7 @@ The target applies to these profiles:
 Envoy meets the target with `envoy-ext-proc` and Traefik with `traefik-native-uds`.
 `envoy-ext-authz` and `traefik-forwardauth` are limited variants. They block in
 phases 1 to 3, but cannot abort a late response. Therefore they have no `strict`
-mode, cannot enforce a late match in `off`, and do not change the status of a
+mode, only log a late match in `off`, and do not change the status of a
 response in Phase 4. Use the full variants where all connectors must behave the
 same.
 
@@ -34,22 +34,30 @@ same.
 | Phase 1 or 2 denies | Status of the rule | Status of the rule | Status of the rule | No |
 | Phase 1 redirects | Status and target of the rule | Status and target of the rule | Status and target of the rule | No |
 | Phase 3 denies or redirects | Status and target of the rule | Status and target of the rule | Status and target of the rule | Yes |
-| Phase 4 denies, response up to 64 KiB | Status of the rule | Status of the rule | Status of the rule | Yes |
-| Phase 4 denies, longer response | Connection ends early, and the client can tell | Complete response, match is logged | Connection ends early, and the client can tell | Yes |
-| The application aborts a response up to 64 KiB | `5xx` | `5xx` | `5xx` | Yes |
+| Phase 4 denies or redirects, response headers not sent yet | Status and target of the rule | Status and target of the rule | Status and target of the rule | Yes |
+| Phase 4 denies or redirects, response headers already sent | Response is cut off | Complete response, match is logged | Response is cut off | Yes |
+| `SecResponseBodyLimitAction Reject` or an engine error, response headers already sent | Response is cut off | Response is cut off | Response is cut off | Yes |
 
-The limit of 64 KiB includes a response of exactly 65,536 bytes. It applies to
-responses with `Content-Length` and to chunked responses. A request body that
-is sent without a length is handled like one with `Content-Length`. `HEAD`
-returns the status of the application.
+No connector holds a response back until Phase 4 has decided. Phase 4 runs at the end
+of the response, so the headers of most responses are already sent by then. Whether a
+short response still gets the status of the rule depends on the host: some hosts pass
+a short response on in one piece, others send its headers at once.
 
-If a host has not sent any part of a longer response yet, `off` and `strict` may also
-answer with the status of the rule.
+"Cut off" means that HTTP/1 closes the connection, while HTTP/2 and HTTP/3 end only the
+affected stream. Other streams of the connection continue. If the last data of a
+response with `Content-Length` was already delivered before its end was reported, the
+client has the complete response, and only the log shows the match.
 
-`off` does not switch inspection off. It adds no softer handling to the decision of
-the engine, so a late match ends the response as in `strict`. This matches the
-[Phase 4 results](https://github.com/Easton97-Jens/ModSecurity-conector/blob/e35695d/docs/phase4-response-result.md)
-that `master` already documents for Apache, NGINX, HAProxy, and lighttpd.
+A request body that is sent without a length is handled like one with
+`Content-Length`. `HEAD` returns the status of the application.
+
+`off` is the default. It does not switch inspection off, and a late match ends the
+response as in `strict`. The behavior follows
+[ModSecurity-nginx](https://github.com/owasp-modsecurity/ModSecurity-nginx), extended by
+the Phase 4 decision of its pull requests
+[464](https://github.com/owasp-modsecurity/ModSecurity-nginx/pull/464),
+[465](https://github.com/owasp-modsecurity/ModSecurity-nginx/pull/465), and
+[466](https://github.com/owasp-modsecurity/ModSecurity-nginx/pull/466).
 
 ## Phase 4 log
 

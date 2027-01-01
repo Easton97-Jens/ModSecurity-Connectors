@@ -1750,14 +1750,11 @@ func (state *streamState) recordHostActionAfterSuccessfulResponse(ctx context.Co
 }
 
 func (state *streamState) resolveLateAction() {
-	switch state.config.LateActionPolicy {
-	case LateActionOff:
-		state.summary.LateAction = LateActionNone
-	case LateActionSafe:
-		state.summary.LateAction = LateActionLogged
-	case LateActionStrict:
+	if state.config.LateActionPolicy.EndsResponse() {
 		state.summary.LateAction = LateActionStrictRequested
+		return
 	}
+	state.summary.LateAction = LateActionLogged
 }
 
 type processingPhase uint8

@@ -167,13 +167,13 @@
       "merge_behavior": "Common scalar values use child-over-parent merge; rule sets are merged through msc_rules_merge. Transaction-id expression/static-id are mutually exclusive.",
       "validation": "msc_config_phase4_mode returns an Apache configuration error for its documented invalid input; validate the installed configuration with apachectl -t.",
       "phase_relevance": "P4 only. Apache commits at the next-filter boundary before it forwards a current non-terminal brigade; this setting controls the canonical pre- and post-commit decision mapping.",
-      "security_relevance": "Already forwarded response bytes cannot be rewritten. Safe records a post-commit disruptive decision as log_only; strict requests the configured host abort action rather than synthesizing a later 403.",
-      "runtime_effect": "Apache appends each normalized response bucket exactly once. In safe and strict it keeps the response headers and up to 64 KiB of the body back until EOS, so a P4 rule can still replace a response that fits with the status it selects. A longer response, an event stream and gRPC are forwarded without waiting for EOS. In strict the brigade that completes the declared Content-Length also waits for P4. It finishes P4 exactly once at actual EOS. With policy off the connector keeps its native intervention path. After the next-filter commitment boundary, safe records log_only and strict requests abort_connection instead of a late status rewrite.",
+      "security_relevance": "Already forwarded response bytes cannot be rewritten. Safe records a post-commit disruptive decision as log_only; off and strict request the host abort action rather than synthesizing a later 403.",
+      "runtime_effect": "Apache appends each normalized response bucket exactly once. It forwards every brigade and finishes P4 exactly once at actual EOS. Before the next-filter commitment boundary, a P4 rule selects the status in every mode. After it, safe records log_only, while off and strict request abort_connection instead of a late status rewrite.",
       "example_file": "examples/apache/safe/httpd.conf",
       "example_value": "",
       "compatibility_only": false,
       "deprecated": false,
-      "description": "Apache appends each normalized response bucket exactly once. In safe and strict it keeps the response headers and up to 64 KiB of the body back until EOS, so a P4 rule can still replace a response that fits with the status it selects. A longer response, an event stream and gRPC are forwarded without waiting for EOS. In strict the brigade that completes the declared Content-Length also waits for P4. It finishes P4 exactly once at actual EOS. With policy off the connector keeps its native intervention path. After the next-filter commitment boundary, safe records log_only and strict requests abort_connection instead of a late status rewrite."
+      "description": "Apache appends each normalized response bucket exactly once. It forwards every brigade and finishes P4 exactly once at actual EOS. Before the next-filter commitment boundary, a P4 rule selects the status in every mode. After it, safe records log_only, while off and strict request abort_connection instead of a late status rewrite."
     },
     {
       "connector": "apache",
@@ -2027,12 +2027,12 @@
       "validation": "Config.Validate rejects empty, non-positive, invalid enum, invalid host:port, and inconsistent gRPC/body limits.",
       "phase_relevance": "Limits and late policy affect P1\u2013P4 processor behavior.",
       "security_relevance": "Bound all header, body, gRPC, and timeout values; keep service listen address private.",
-      "runtime_effect": "Selects late decision handling; off preserves native handling, safe records log_only, and strict sends a late ImmediateResponse through the selected ext_proc host. A successful send is recorded separately from the independently observed downstream reset.",
+      "runtime_effect": "Selects late decision handling and must equal phase4_mode; safe records log_only, while off and strict send a late ImmediateResponse through the selected ext_proc host. A successful send is recorded separately from the independently observed downstream reset.",
       "example_file": "examples/envoy/safe/envoy-ext-proc-service.json",
       "example_value": "\"safe\"",
       "compatibility_only": false,
       "deprecated": false,
-      "description": "Selects late decision handling; off preserves native handling, safe records log_only, and strict sends a late ImmediateResponse through the selected ext_proc host. A successful send is recorded separately from the independently observed downstream reset."
+      "description": "Selects late decision handling and must equal phase4_mode; safe records log_only, while off and strict send a late ImmediateResponse through the selected ext_proc host. A successful send is recorded separately from the independently observed downstream reset."
     },
     {
       "connector": "envoy",
@@ -5795,9 +5795,9 @@
       "inheritance": "No connector-local inheritance callback is registered; each filter declaration owns one filter configuration.",
       "merge_behavior": "No connector-local merge; filter arguments initialise a per-filter common configuration.",
       "validation": "Unknown mode fails parsing. The selected host uses haproxy -c -f <config>.",
-      "phase_relevance": "P4 only. Safe logs valid rule interventions at every response size; native errors remain failures. P1/P2/P3 enforcement is unchanged.",
-      "security_relevance": "Direct Strict retains an 8192-byte terminal tail until P4 and requests a stream abort on deny; transport resets require host verification. This does not qualify SPOP, HTTP/3, SSE, or gRPC.",
-      "runtime_effect": "Direct Strict inspects at most 32768 new bytes per callback and withholds response completion until P4; Safe preserves valid-rule response bytes.",
+      "phase_relevance": "P4 only. safe uses the non-disruptive late path; off and strict request the supported host abort path.",
+      "security_relevance": "off and strict abort the affected stream after the response has started; already delivered bytes cannot be recalled.",
+      "runtime_effect": "Initialises common_config.phase4_mode for the filter.",
       "example_file": "examples/haproxy/safe/haproxy-htx.cfg",
       "example_value": "",
       "compatibility_only": false,
@@ -7913,13 +7913,13 @@
       "merge_behavior": "ngx_conf_merge_* combines scalar/pointer configuration, while msc_rules_merge combines parent and child rules.",
       "validation": "ngx_conf_set_phase4_mode accepts only off|safe|strict during nginx -t; minimal and unknown values are rejected.",
       "phase_relevance": "P4 only. Response bytes continue to be offered to ModSecurity subject to engine configuration; independent technical safeguards remain. The mode controls intervention handling, not MIME inspection scope.",
-      "security_relevance": "off is the compatibility default, safe avoids a fabricated late status rewrite, and strict may terminate an already-started response through the native abort path.",
-      "runtime_effect": "off preserves NGINX's native intervention handling without disabling ModSecurity response-body inspection. safe applies an intervention while the response is still changeable and records a late disruptive decision without inventing a new status. strict uses the native abort_connection path after commit. Response MIME selection belongs to ModSecurity through SecResponseBodyMimeType.",
+      "security_relevance": "off is the default. off and strict terminate an already-started response through the native abort path, and safe delivers it completely.",
+      "runtime_effect": "Every mode applies an intervention while the response headers are not sent. After that, safe only records the decision, while off and strict use the native abort_connection path. off does not disable ModSecurity response-body inspection. Response MIME selection belongs to ModSecurity through SecResponseBodyMimeType.",
       "example_file": "examples/nginx/safe/nginx.conf",
       "example_value": "",
       "compatibility_only": false,
       "deprecated": false,
-      "description": "off preserves NGINX's native intervention handling without disabling ModSecurity response-body inspection. safe applies an intervention while the response is still changeable and records a late disruptive decision without inventing a new status. strict uses the native abort_connection path after commit. Response MIME selection belongs to ModSecurity through SecResponseBodyMimeType."
+      "description": "Every mode applies an intervention while the response headers are not sent. After that, safe only records the decision, while off and strict use the native abort_connection path. off does not disable ModSecurity response-body inspection. Response MIME selection belongs to ModSecurity through SecResponseBodyMimeType."
     },
     {
       "connector": "nginx",
@@ -8784,13 +8784,13 @@
       "merge_behavior": "Traefik/plugin configuration is normalized once by the plugin.",
       "validation": "normalizedConfig rejects invalid values; Traefik parses the containing dynamic configuration.",
       "phase_relevance": "P4 committed-response intervention; pre-commit decisions retain their normal HTTP status mapping.",
-      "security_relevance": "Strict requests the host abort path; independent native protocol and cleanup evidence must establish its effect.",
-      "runtime_effect": "Selects Safe log-only acknowledgement or Strict native handler abort after a committed disruptive Phase 4 decision.",
+      "security_relevance": "Off and Strict request the host abort path; independent native protocol and cleanup evidence must establish its effect.",
+      "runtime_effect": "Selects Safe log-only acknowledgement, or the native handler abort in Off and Strict, after a committed disruptive Phase 4 decision.",
       "example_file": "examples/traefik/safe/traefik-dynamic.yaml",
       "example_value": "safe",
       "compatibility_only": false,
       "deprecated": false,
-      "description": "Selects Safe log-only acknowledgement or Strict native handler abort after a committed disruptive Phase 4 decision."
+      "description": "Selects Safe log-only acknowledgement, or the native handler abort in Off and Strict, after a committed disruptive Phase 4 decision."
     },
     {
       "connector": "traefik",

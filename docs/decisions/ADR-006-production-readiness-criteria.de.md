@@ -200,9 +200,7 @@ Restrisiken bleiben außerhalb des Connectors: Fehler in libModSecurity oder im
 CRS, Fehlalarme der Regeln und Backend-Antworten, die schon komprimiert sind und
 deshalb nicht geprüft werden. Für Apache und lighttpd ist der QUIC-Vorsatz eine
 weitere Komponente, die Anfragen vor dem Host verarbeitet. Das Laden von Regeln
-über eine URL bleibt abgeschaltet. Eine zurückgehaltene Antwort braucht bis zu
-64 KiB Speicher je Verbindung. Die Speicher-Schwelle aus R4 und die Host-Limits
-begrenzen das.
+über eine URL bleibt abgeschaltet.
 
 ## Test and evidence impact
 

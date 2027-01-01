@@ -16,7 +16,7 @@ Kompatibilitätseinträge sind ausdrücklich als solche markiert und gehören ni
 | [`LoadModule`](#loadmodule) | Host | hosteigenes Konfigurationsfeld | nein | Kein Connector-Standardwert; dieses Hostfeld ist im Beispiel explizit gesetzt. | Der im eingecheckten Beispiel gezeigte Kontext; für alle hostspezifischen Kontexte ist die festgelegte Hostdokumentation maßgeblich. | Hosteigenes Feld im eingecheckten Beispiel; keine Connector-Direktive. |
 | [`modsecurity`](#modsecurity) | Host / Connector | Boolescher Wert | nein | off | Apache RSRC_CONF \| ACCESS_CONF (Server-/VHost- und Verzeichnis-Kontexte gemäß den Apache-Kontextregeln) | Schaltet die Erstellung von Connector-Transaktionen frei; dies ist nicht SecRuleEngine. |
 | [`modsecurity_phase4_log`](#modsecurity-phase4-log) | Host / Connector | Pfad | nein | none | Apache RSRC_CONF \| ACCESS_CONF (Server-/VHost- und Verzeichnis-Kontexte gemäß den Apache-Kontextregeln) | Setzt einen Connector-Ereignispfad; aktuelle Apache- und NGINX-Pfade verwenden ihn auch für frühere Regel-/Interventionsmetadaten, nicht nur für P4. |
-| [`modsecurity_phase4_mode`](#modsecurity-phase4-mode) | Host / Connector | Aufzählung | nein | off | Apache RSRC_CONF \| ACCESS_CONF (Server-/VHost- und Verzeichnis-Kontexte gemäß den Apache-Kontextregeln) | Apache hängt jeden normalisierten Response-Bucket genau einmal an. In safe und strict hält es die Response-Header und bis zu 64 KiB des Bodys bis EOS zurück, sodass eine P4-Regel eine passende Antwort noch durch den von ihr gewählten Status ersetzen kann. Eine längere Antwort, ein Event-Stream und gRPC werden ohne Warten auf EOS weitergeleitet. In strict wartet zusätzlich die Brigade auf P4, die die angekündigte Content-Length vervollständigt. Es beendet P4 genau einmal am tatsächlichen EOS. Mit Policy off bewahrt der Connector seinen nativen Interventionspfad. Nach der Commit-Grenze des nächsten Filters zeichnet safe log_only auf und strict fordert abort_connection statt einer späten Statusumschreibung an. |
+| [`modsecurity_phase4_mode`](#modsecurity-phase4-mode) | Host / Connector | Aufzählung | nein | off | Apache RSRC_CONF \| ACCESS_CONF (Server-/VHost- und Verzeichnis-Kontexte gemäß den Apache-Kontextregeln) | Apache hängt jeden normalisierten Response-Bucket genau einmal an. Es leitet jede Brigade weiter und beendet P4 genau einmal am tatsächlichen EOS. Vor der Commit-Grenze des nächsten Filters bestimmt eine P4-Regel in jedem Modus den Status. Danach zeichnet safe log_only auf, während off und strict abort_connection statt einer späten Statusumschreibung anfordern. |
 | [`modsecurity_rules`](#modsecurity-rules) | Host / Connector | Zeichenkette | nein | kein Wert; optional | Apache RSRC_CONF \| ACCESS_CONF (Server-/VHost- und Verzeichnis-Kontexte gemäß den Apache-Kontextregeln) | Lädt während des Konfigurationsladens Inline-Inhalt über libmodsecurity. |
 | [`modsecurity_rules_file`](#modsecurity-rules-file) | Host / Connector | Pfad | nein | kein Wert; optional | Apache RSRC_CONF \| ACCESS_CONF (Server-/VHost- und Verzeichnis-Kontexte gemäß den Apache-Kontextregeln) | Lädt während des Konfigurationsladens eine lokale Regeldatei über libmodsecurity. |
 | [`modsecurity_rules_remote`](#modsecurity-rules-remote) | Host / Connector | registrierte, aber stets abgewiesene Direktive | nein | kein verwendbarer Wert | Apache RSRC_CONF \| ACCESS_CONF (Server-/VHost- und Verzeichnis-Kontexte gemäß den Apache-Kontextregeln) | Policy A weist Remote-Rule-Konfiguration ab, bevor ein Regellader- oder Netzwerkvorgang stattfindet. |
@@ -355,7 +355,7 @@ JSONL-Metadaten als sensible Betriebsdaten behandeln und sichere Eigentümerscha
 
 ### Kurzbeschreibung
 
-Apache hängt jeden normalisierten Response-Bucket genau einmal an. In safe und strict hält es die Response-Header und bis zu 64 KiB des Bodys bis EOS zurück, sodass eine P4-Regel eine passende Antwort noch durch den von ihr gewählten Status ersetzen kann. Eine längere Antwort, ein Event-Stream und gRPC werden ohne Warten auf EOS weitergeleitet. In strict wartet zusätzlich die Brigade auf P4, die die angekündigte Content-Length vervollständigt. Es beendet P4 genau einmal am tatsächlichen EOS. Mit Policy off bewahrt der Connector seinen nativen Interventionspfad. Nach der Commit-Grenze des nächsten Filters zeichnet safe log_only auf und strict fordert abort_connection statt einer späten Statusumschreibung an.
+Apache hängt jeden normalisierten Response-Bucket genau einmal an. Es leitet jede Brigade weiter und beendet P4 genau einmal am tatsächlichen EOS. Vor der Commit-Grenze des nächsten Filters bestimmt eine P4-Regel in jedem Modus den Status. Danach zeichnet safe log_only auf, während off und strict abort_connection statt einer späten Statusumschreibung anfordern.
 
 ### Syntax
 
@@ -389,7 +389,7 @@ Zusammenführung: Common-Skalarwerte verwenden einen Kind-vor-Eltern-Merge; Rege
 
 P1–P4-Relevanz: Nur P4. Apache committet an der Grenze zum nächsten Filter, bevor es eine aktuelle nichtterminale Brigade weiterleitet; diese Einstellung steuert die kanonische Decision-Zuordnung vor und nach Commit.
 
-Apache hängt jeden normalisierten Response-Bucket genau einmal an. In safe und strict hält es die Response-Header und bis zu 64 KiB des Bodys bis EOS zurück, sodass eine P4-Regel eine passende Antwort noch durch den von ihr gewählten Status ersetzen kann. Eine längere Antwort, ein Event-Stream und gRPC werden ohne Warten auf EOS weitergeleitet. In strict wartet zusätzlich die Brigade auf P4, die die angekündigte Content-Length vervollständigt. Es beendet P4 genau einmal am tatsächlichen EOS. Mit Policy off bewahrt der Connector seinen nativen Interventionspfad. Nach der Commit-Grenze des nächsten Filters zeichnet safe log_only auf und strict fordert abort_connection statt einer späten Statusumschreibung an.
+Apache hängt jeden normalisierten Response-Bucket genau einmal an. Es leitet jede Brigade weiter und beendet P4 genau einmal am tatsächlichen EOS. Vor der Commit-Grenze des nächsten Filters bestimmt eine P4-Regel in jedem Modus den Status. Danach zeichnet safe log_only auf, während off und strict abort_connection statt einer späten Statusumschreibung anfordern.
 
 ### Validierung und Fehler
 
@@ -403,7 +403,7 @@ Quellenbasiertes Beispiel: [examples/apache/safe/httpd.conf](../../examples/apac
 
 ### Sicherheit und Betrieb
 
-Bereits weitergeleitete Response-Bytes können nicht umgeschrieben werden. Safe zeichnet eine disruptive Entscheidung nach Commit als log_only auf; strict fordert die konfigurierte Host-Abort-Action an, statt eine spätere 403 zu synthetisieren.
+Bereits weitergeleitete Response-Bytes können nicht umgeschrieben werden. Safe zeichnet eine disruptive Entscheidung nach Commit als log_only auf; off und strict fordern die Host-Abort-Action an, statt eine spätere 403 zu synthetisieren.
 
 <a id="modsecurity-rules"></a>
 ## `modsecurity_rules`

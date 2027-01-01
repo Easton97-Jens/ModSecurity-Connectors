@@ -248,7 +248,7 @@ func (s *udsSession) dispatch(ctx context.Context, op byte, p []byte) (wireResul
 	}
 	s.applyResponseDecision(op, d)
 	if s.responseCommitted && (op == opResponseChunk || op == opResponseEOS) && d.Action != processor.ActionAllow {
-		if s.response.StrictLateAction() {
+		if s.response.EndsLateResponse() {
 			return wireResult{flags: resultFlagPostCommitStrictAbort}, false
 		}
 		return wireResult{flags: resultFlagPostCommitLogOnly}, false
@@ -400,7 +400,7 @@ func (s *udsSession) validOutcomeShape(p []byte) bool {
 		return s.p3Action != processor.ActionAllow && s.p3Action == processor.ActionRedirect
 	default:
 		if p[0] == 4 {
-			return s.p4Disruptive && s.response.StrictLateAction()
+			return s.p4Disruptive && s.response.EndsLateResponse()
 		}
 		return p[0] != 3 || s.p4Disruptive
 	}
@@ -409,7 +409,7 @@ func (s *udsSession) validOutcomeShape(p []byte) bool {
 func (s *udsSession) outcomeStateAllows(action byte) bool {
 	if s.responseCommitted {
 		if action == 4 {
-			return s.p4Disruptive && s.response.StrictLateAction()
+			return s.p4Disruptive && s.response.EndsLateResponse()
 		}
 		return s.responseEOS && action != 1 && action != 2
 	}
@@ -483,7 +483,7 @@ func (s *udsSession) recordOutcome(ctx context.Context, p []byte) error {
 	case 3:
 		action = processor.AppliedActionLogOnly
 	case 4:
-		if !s.response.StrictLateAction() {
+		if !s.response.EndsLateResponse() {
 			return errMSC2
 		}
 		return s.response.RecordLateAbortRequested(ctx, "strict_stream_abort_requested", status)

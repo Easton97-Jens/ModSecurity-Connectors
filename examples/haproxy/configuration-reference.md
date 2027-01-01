@@ -478,9 +478,9 @@ Merge: No connector-local merge; filter arguments initialise a per-filter common
 
 ### Phases and runtime effect
 
-P4 only. Safe logs valid rule interventions at every response size; native errors remain failures. P1/P2/P3 enforcement is unchanged.
+P4 only. safe uses the non-disruptive late path; off and strict request the supported host abort path.
 
-Direct Strict inspects at most 32768 new bytes per callback and withholds response completion until P4; Safe preserves valid-rule response bytes.
+Initialises common_config.phase4_mode for the filter.
 
 ### Validation and errors
 
@@ -494,7 +494,7 @@ Source-backed example: [examples/haproxy/safe/haproxy-htx.cfg](../../examples/ha
 
 ### Safety and operations
 
-Direct Strict retains an 8192-byte terminal tail until P4 and requests a stream abort on deny; transport resets require host verification. This does not qualify SPOP, HTTP/3, SSE, or gRPC.
+off and strict abort the affected stream after the response has started; already delivered bytes cannot be recalled.
 
 <a id="request-body-mode"></a>
 ## `request-body-mode`

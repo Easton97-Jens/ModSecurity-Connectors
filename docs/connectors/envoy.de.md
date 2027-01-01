@@ -180,7 +180,7 @@ konfigurierten Modus oder eine Serviceentscheidung etabliert.
 Der separate Framework-Adapter `envoy_h2_acceptance.py` registriert acht
 Opt-in-H2-Szenarien außerhalb der 100 Standardfälle. Er verknüpft tatsächliche
 TLS/H2-Frames, native Access-Records, Common-Entscheidungen und Service-
-Completion-Records. Strict nutzt den späten `ImmediateResponse`-Resetpfad
+Completion-Records. Off und Strict nutzen den späten `ImmediateResponse`-Resetpfad
 des angehefteten Hosts; ein erfolgreicher gRPC-Send allein ist kein
 Wire-Nachweis. Der Leser verlangt den Reset des exakten Target-Streams,
 gesunden gleichzeitigen Peer/Folgezugriff und Target-Cleanup vor Peer-Freigabe.

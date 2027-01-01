@@ -60,12 +60,11 @@ Aktionen mit [Konfiguration](../../docs/configuration.de.md) in Engine-Regeln fe
 
 ## P1--P4-Safe-Absicht
 
-Safe wählt Streaming-Eingaben mit `phase4_mode=safe`. Eine Antwort bis 64 KiB
-wartet auf Phase 4, eine Regel bestimmt also ihren Status. Eine längere Antwort
-hat bereits begonnen, ihr Treffer wird nur protokolliert. Siehe
-[Rückhalt der Antwort](../../docs/phase4-mode-budget.de.md#rückhalt-der-antwort).
-`off` deaktiviert die zusätzliche Late-Policy und bewahrt native
-Interventions-/Fehlerbehandlung.
+Safe wählt Streaming-Eingaben mit `phase4_mode=safe`. Solange die
+Antwort-Header noch nicht gesendet sind, bestimmt ein Treffer den Status, danach
+wird er nur protokolliert. `off` und `strict` brechen eine bereits begonnene
+Antwort ab. Siehe
+[Späte Entscheidungen](../../docs/phase4-mode-budget.de.md#späte-entscheidungen).
 `all` verwendet die bestehende Policy `strict`. Clientbeobachtbares Verhalten
 in einem passenden Hostlauf validieren.
 
@@ -147,7 +146,7 @@ Patched HTTP/1.1 verlangt `response_body_mode=streaming` für
 `http_chunk_msconnector_abort_response()` exportieren.
 
 Stock akzeptiert `phase4_mode=strict` und kann die Clientverbindung schließen.
-Der Sidecar hält die letzten Daten bis zur Entscheidung zurück. Ein Treffer lässt
+Die letzten Daten sendet der Sidecar erst nach der Entscheidung. Ein Treffer lässt
 eine Antwort mit `Content-Length` oder Chunk-Framing deshalb unvollständig. Für
 einen Strict-Nachweis Regel, Hostaktion, übertragene Bytezahl und Clientabschluss
 korrelieren.
