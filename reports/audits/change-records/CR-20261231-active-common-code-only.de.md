@@ -27,15 +27,16 @@
 - Einzelne entfernte Funktionen, darunter das Stream-Reset-Modell für späte Eingriffe, das Laden entfernter Regeln im Rule Loader und mehrere Zugriffe auf Request und Response. NGINX lädt entfernte Regeln selbst über libModSecurity, seine Direktive funktioniert also weiter.
 - Etwa 20 kleine Funktionen bleiben, obwohl nur Tests sie aufrufen. Die Tests beobachten damit den Zustand von Code, den die Connectors verwenden.
 - Die Build-Listen von HAProxy, NGINX, Apache, Envoy, lighttpd und Traefik nennen die entfernten Dateien nicht mehr.
+- `scripts/generate_connector_guides.py` ist weg. Es erzeugte Seiten, die nicht mehr im Repository liegen, und das gepinnte Framework testet es nicht mehr.
 
 ## Geänderte Dateien
 
-`common/include/msconnector/`, `common/src/`, `common/runtime/`, `common/tests/`; die Build-Dateien aller sechs Connectors; der HAProxy-Overlay-Patch und das Binding; `docs/architecture.md`, `docs/generated/common-sdk.md`, ihre deutschen Fassungen und dieses Record-Paar.
+`common/include/msconnector/`, `common/src/`, `common/runtime/`, `common/tests/`; die Build-Dateien aller sechs Connectors; der HAProxy-Overlay-Patch und das Binding; `scripts/generate_connector_guides.py`; `docs/architecture.md`, `docs/generated/common-sdk.md`, ihre deutschen Fassungen und dieses Record-Paar.
 
 ## Ausgeführte Befehle
 
 - `check-common-helpers.sh`, einmal normal und einmal mit AddressSanitizer: bestanden.
-- Alle 125 `check-*`-Ziele mit dem Framework aus ModSecurity-Connector-Tests PR 17, verglichen mit `main` und dessen gepinntem Framework: kein neuer Fehler durch den geänderten Code. `check-python-version-contract` schlägt fehl, bis das Submodul-Update dieses Framework pinnt. `check-connector-guides` gibt es dort nicht mehr. Drei Befunde zu Record und Archiv aus diesem Lauf sind behoben.
+- Alle 125 `check-*`-Ziele mit dem Framework aus ModSecurity-Connector-Tests PR 17, verglichen mit `main` und dessen gepinntem Framework: kein neuer Fehler durch den geänderten Code. `check-python-version-contract` schlug damals fehl, weil das Submodul-Update fehlte. `check-connector-guides` gibt es dort nicht mehr. Drei Befunde zu Record und Archiv aus diesem Lauf sind behoben.
 - Builds der Komponenten für Apache, NGINX, HAProxy, Envoy, Traefik und lighttpd: bestanden.
 
 ## Security-Auswirkung
@@ -60,4 +61,4 @@ Läufe hinter einem echten Proxy bleiben den Workflows überlassen.
 
 ## Finaler Diff- und Review-Status
 
-Die Vertragsprüfungen des Frameworks verlangen die entfernten Dateien, bis ModSecurity-Connector-Tests PR 17 Teil des gepinnten Frameworks ist. Diese Änderung muss deshalb auf das Submodul-Update folgen.
+Das seit Connectors-PR 15 gepinnte Framework verlangt die entfernten Dateien nicht mehr. Diese Änderung folgt deshalb auf dieses Submodul-Update.

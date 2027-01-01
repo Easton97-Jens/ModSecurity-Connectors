@@ -27,15 +27,16 @@
 - Removed single functions, among them the stream-reset model for late interventions, remote rule loading in the rule loader, and several request and response accessors. NGINX loads remote rules through libModSecurity itself, so its directive still works.
 - About 20 small functions stay although only tests call them. The tests use them to observe the state of code that the connectors do use.
 - The build lists of HAProxy, NGINX, Apache, Envoy, lighttpd, and Traefik no longer name the removed files.
+- `scripts/generate_connector_guides.py` is gone. It generated pages that are no longer in the repository, and the pinned Framework no longer tests it.
 
 ## Changed files
 
-`common/include/msconnector/`, `common/src/`, `common/runtime/`, `common/tests/`; the build files of all six connectors; the HAProxy overlay patch and binding; `docs/architecture.md`, `docs/generated/common-sdk.md`, their German companions, and this record pair.
+`common/include/msconnector/`, `common/src/`, `common/runtime/`, `common/tests/`; the build files of all six connectors; the HAProxy overlay patch and binding; `scripts/generate_connector_guides.py`; `docs/architecture.md`, `docs/generated/common-sdk.md`, their German companions, and this record pair.
 
 ## Commands executed
 
 - `check-common-helpers.sh`, once plain and once with AddressSanitizer: passed.
-- All 125 `check-*` targets with the Framework of ModSecurity-Connector-Tests PR 17, compared with `main` and its pinned Framework: no new failure from the changed code. `check-python-version-contract` fails until the submodule update pins that Framework. `check-connector-guides` no longer exists there. Three record and archive findings of that run are fixed.
+- All 125 `check-*` targets with the Framework of ModSecurity-Connector-Tests PR 17, compared with `main` and its pinned Framework: no new failure from the changed code. `check-python-version-contract` failed at that time because the submodule update was missing. `check-connector-guides` no longer exists there. Three record and archive findings of that run are fixed.
 - Builds of the Apache, NGINX, HAProxy, Envoy, Traefik, and lighttpd components: passed.
 
 ## Security impact
@@ -60,4 +61,4 @@ Runs behind a real proxy are left to the workflows.
 
 ## Final diff and review status
 
-The Framework contract checks still require the removed files until ModSecurity-Connector-Tests PR 17 is part of the pinned Framework. This change must therefore follow the submodule update.
+The Framework pinned since Connectors PR 15 no longer requires the removed files. This change therefore follows that submodule update.
