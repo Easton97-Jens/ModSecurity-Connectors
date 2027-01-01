@@ -272,7 +272,7 @@ static ngx_int_t
 ngx_http_modsecurity_request_terminal_status(ngx_http_request_t *r,
     ngx_int_t status)
 {
-    if (r->header_sent) {
+    if (ngx_http_modsecurity_response_started(r)) {
         r->connection->error = 1;
         return NGX_ERROR;
     }
@@ -307,6 +307,7 @@ ngx_http_modsecurity_request_result(ngx_http_request_t *r,
     }
     if (ngx_http_modsecurity_request_has_rule_decision(ctx) &&
         result == ctx->last_intervention_status) {
+        ctx->ended_status = result;
         return result;
     }
 
@@ -324,6 +325,9 @@ ngx_http_modsecurity_request_result(ngx_http_request_t *r,
     }
     ctx->request_error_status = ngx_http_modsecurity_request_terminal_status(
         r, ctx->request_error_status);
+    if (ctx->request_error_status > 0) {
+        ctx->ended_status = ctx->request_error_status;
+    }
     ngx_http_modsecurity_request_error_log_event(r, mcf, ctx, phase, cause);
     return ctx->request_error_status;
 }
@@ -465,9 +469,16 @@ ngx_http_modsecurity_process_connection(ngx_http_request_t *r,
 static const char *
 ngx_http_modsecurity_request_http_version(ngx_http_request_t *r)
 {
-    const char *http_version;
+    char *http_version;
+    ngx_uint_t version = r->http_version;
 
-    switch (r->http_version) {
+    /* ngx_http_post_action() sets HTTP/0.9 so that no response is sent. The
+     * protocol of the client is still in http_protocol, and that is empty
+     * only for a request that was HTTP/0.9 itself. */
+    if (r->post_action && r->http_protocol.len > 0U) {
+        version = 0U;
+    }
+    switch (version) {
     case NGX_HTTP_VERSION_9:
         return "0.9";
     case NGX_HTTP_VERSION_10:
@@ -489,7 +500,10 @@ ngx_http_modsecurity_request_http_version(ngx_http_request_t *r)
         }
         if (http_version != NULL && strlen(http_version) > 5U &&
             strncmp("HTTP/", http_version, 5U) == 0) {
-            return http_version + 5;
+            /* http_protocol keeps the spaces NGINX allows after the version. */
+            http_version += 5;
+            http_version[strspn(http_version, "0123456789.")] = '\0';
+            return http_version;
         }
         return "1.0";
     }
@@ -1321,9 +1335,10 @@ ngx_http_modsecurity_process_request_body(ngx_http_request_t *r,
         ctx->request_body_read_failed = 1;
     }
     if (!ctx->body_requested && r->request_body != NULL &&
-        r->request_body->rest != 0) {
+        r->request_body->rest > 0) {
         /* Another owner has an unfinished body; the retained buffers do not
-         * necessarily contain all its bytes. Do not inspect a false EOS. */
+         * necessarily contain all its bytes. Do not inspect a false EOS.
+         * NGINX leaves -1 for a request without a body. */
         return NGX_HTTP_BAD_REQUEST;
     }
     if (ctx->body_requested == 0) {
@@ -1382,6 +1397,114 @@ ngx_http_modsecurity_access_result(ngx_http_request_t *r, ngx_int_t rc)
     return NGX_DONE;
 }
 
+/* Drop a request body that nobody has read, without a "100 Continue". The
+ * connection is closed after a lingering close has read what the client still
+ * sends, and HTTP/2 skips its DATA frames. */
+static void
+ngx_http_modsecurity_drop_unread_body(ngx_http_request_t *r,
+    ngx_http_modsecurity_ctx_t *ctx)
+{
+#if (NGX_HTTP_V2)
+    if (r->stream) {
+        r->stream->skip_data = 1;
+    }
+#endif
+    ctx->body_requested = 1;
+    r->expect_tested = 1;
+    r->keepalive = 0;
+    r->headers_in.content_length = NULL;
+    r->headers_in.content_length_n = -1;
+    r->headers_in.chunked = 0;
+    r->lingering_close = 1;
+}
+
+/*
+ * NGINX runs the phases again for a request that this module has ended:
+ * through an error_page for the status or through a post_action. A content
+ * handler there would send the rejected request on, so this runs in every
+ * location the request gets to, with ModSecurity on or off
+ * (GHSA-9mwg-4g8r-7jrf, ModSecurity-nginx 1.0.6).
+ *
+ * A named location and a post_action keep the method, URI, headers and body.
+ * The request is ended again with the same status, unless the location or an
+ * enclosing one sets "modsecurity off" itself. A "return" in the named
+ * location still answers, because it runs before the access phase.
+ *
+ * An error_page to a URI serves a custom error page with the method GET, but
+ * NGINX keeps the body. Drop it, whether it was read or not.
+ *
+ * NGX_DECLINED goes on; any other result ends the request.
+ */
+static ngx_int_t
+ngx_http_modsecurity_served_again(ngx_http_request_t *r)
+{
+    const ngx_http_modsecurity_conf_t *mcf;
+    ngx_http_modsecurity_ctx_t *ctx;
+    ngx_uint_t unread;
+
+    if (!r->internal) {
+        return NGX_DECLINED;
+    }
+    ctx = ngx_http_modsecurity_get_ended_ctx(r);
+    if (ctx == NULL) {
+        return NGX_DECLINED;
+    }
+    mcf = ngx_http_get_module_loc_conf(r, ngx_http_modsecurity_module);
+    unread = !ctx->body_requested && r->request_body == NULL &&
+        !r->discard_body &&
+        (r->headers_in.content_length_n > 0 || r->headers_in.chunked);
+
+    if (ctx->ended_named || r->post_action) {
+        if (mcf != NULL && mcf->enable == 0 && mcf->enable_in_location == 1) {
+            return NGX_DECLINED;
+        }
+        if (unread) {
+            ngx_http_modsecurity_drop_unread_body(r, ctx);
+        }
+        /* Answer with the built-in page: with recursive_error_pages an
+         * error_page would bring the request here again. */
+        r->error_page = 1;
+        return ctx->ended_status;
+    }
+
+    if (unread) {
+        ngx_http_modsecurity_drop_unread_body(r, ctx);
+    } else if (r->request_body != NULL && !r->reading_body &&
+               (r->request_body->bufs != NULL ||
+                r->request_body->temp_file != NULL)) {
+        r->request_body->bufs = NULL;
+        r->request_body->temp_file = NULL;
+        r->headers_in.content_length = NULL;
+        r->headers_in.content_length_n = 0;
+        r->headers_in.chunked = 0;
+    }
+    ngx_http_modsecurity_flush_body_variables(r);
+    return NGX_DECLINED;
+}
+
+/* A named location starts with its rewrite phase, and its "rewrite", "if" or
+ * try_files can take the request into another location. Mark an ended request
+ * here, so that it is ended again wherever it gets to. */
+ngx_int_t
+ngx_http_modsecurity_rewrite_handler(ngx_http_request_t *r)
+{
+    const ngx_http_core_loc_conf_t *clcf;
+    ngx_http_modsecurity_ctx_t *ctx;
+
+    if (r != r->main || !r->internal) {
+        return NGX_DECLINED;
+    }
+    clcf = ngx_http_get_module_loc_conf(r, ngx_http_core_module);
+    if (!clcf->named) {
+        return NGX_DECLINED;
+    }
+    ctx = ngx_http_modsecurity_get_ended_ctx(r);
+    if (ctx != NULL) {
+        ctx->ended_named = 1;
+    }
+    return NGX_DECLINED;
+}
+
 ngx_int_t
 ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
 {
@@ -1391,6 +1514,10 @@ ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
 
     if (r != r->main) {
         return NGX_DECLINED;
+    }
+    rc = ngx_http_modsecurity_served_again(r);
+    if (rc != NGX_DECLINED) {
+        return ngx_http_modsecurity_access_result(r, rc);
     }
     mcf = ngx_http_get_module_loc_conf(r, ngx_http_modsecurity_module);
     if (ngx_http_modsecurity_prepare_location(r, mcf) != NGX_OK) {
@@ -1443,6 +1570,11 @@ ngx_http_modsecurity_precontent_handler(ngx_http_request_t *r)
 
     if (r != r->main) {
         return NGX_DECLINED;
+    }
+    /* The access phase may have ended before its handler ran. */
+    rc = ngx_http_modsecurity_served_again(r);
+    if (rc != NGX_DECLINED) {
+        return rc;
     }
     clcf = ngx_http_get_module_loc_conf(r, ngx_http_core_module);
     if (clcf->satisfy != NGX_HTTP_SATISFY_ANY) {

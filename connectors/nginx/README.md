@@ -64,6 +64,15 @@ again. A generic internal redirect or `error_page` flag grants no exemption.
 The original native audit transaction retains its block status even when the
 configured page changes the client response status.
 
+A request that the connector has ended is not served again by another location.
+In a named `error_page` location and in a `post_action` it is ended again with
+the same status, also when that location inherits `modsecurity off` from the
+server or sends the request on with `rewrite`, `if` or `try_files`. Only
+`modsecurity off` in the location itself, or in an enclosing location, serves
+it. A `return` in the named location still answers. An `error_page` with a URI
+serves its page, but without the request body. This is the behavior of
+ModSecurity-nginx 1.0.6.
+
 After response commit, a late Phase-4 rule intervention in `safe` continues the
 response with the visible status unchanged. Failure of its optional event
 serialization, event-only metadata allocation, write or short write is diagnosed
