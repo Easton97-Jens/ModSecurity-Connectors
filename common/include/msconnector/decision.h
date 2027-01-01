@@ -46,8 +46,6 @@ const char *msconnector_decision_kind_name(msconnector_decision_kind kind);
 int msconnector_decision_is_disruptive(const msconnector_decision *decision);
 int msconnector_decision_is_deny(const msconnector_decision *decision);
 int msconnector_decision_is_redirect(const msconnector_decision *decision);
-int msconnector_decision_is_drop(const msconnector_decision *decision);
-int msconnector_decision_is_connection_abort(const msconnector_decision *decision);
 int msconnector_decision_is_allow(const msconnector_decision *decision);
 int msconnector_decision_http_status(const msconnector_decision *decision);
 int msconnector_decision_is_body_limit(const msconnector_decision *decision);
@@ -57,10 +55,7 @@ void msconnector_decision_set_deny(msconnector_decision *decision, int http_stat
 void msconnector_decision_set_body_limit(msconnector_decision *decision, int native_status, const char *reason);
 void msconnector_decision_set_response_body_limit(msconnector_decision *decision, const char *reason);
 void msconnector_decision_set_redirect(msconnector_decision *decision, int http_status, const char *url, const char *rule_id, const char *reason);
-void msconnector_decision_set_drop(msconnector_decision *decision, const char *rule_id, const char *reason);
-void msconnector_decision_set_connection_abort(msconnector_decision *decision, const char *rule_id, const char *reason);
 void msconnector_decision_set_error(msconnector_decision *decision, int http_status, const char *reason);
-void msconnector_decision_set_unsupported(msconnector_decision *decision, const char *reason);
 int msconnector_decision_from_intervention(msconnector_decision *out, const msconnector_intervention *intervention, enum msconnector_phase phase, const char *rule_id, const char *reason);
 int msconnector_decision_to_event(const msconnector_decision *decision, msconnector_event *event, const char *connector, const char *transaction_id);
 
