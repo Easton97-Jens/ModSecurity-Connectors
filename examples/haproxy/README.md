@@ -25,6 +25,26 @@ installation. The references use `127.0.0.1:8080`, `127.0.0.1:8081`, and
 limit actions belong in engine rules. Syntax, defaults, and route-specific
 settings are in the generated [configuration reference](configuration-reference.md).
 
+For native `safe`, `strict`, and `all`, create the configured
+`request-spool-dir` before startup. Use an absolute directory on a Linux
+filesystem supporting `O_TMPFILE`, owned and writable by the HAProxy worker,
+with mode `0700`. For example, adapt the account and path before running:
+
+~~~sh
+install -d -o haproxy -g haproxy -m 0700 /var/lib/haproxy/modsecurity-spool
+~~~
+
+The host pins the directory and uses anonymous `0600` replay files. Buffered
+requests keep headers and body from the upstream until P2 allows them; a full
+HTX channel is drained to the file, rather than treated as a body-size error.
+`request-spool-limit` defaults to 67108864 bytes per request and accepts
+1..1073741824 bytes. Exhausting this separate storage budget returns 413;
+real IO failures remain errors. Configure native engine limits independently.
+Budget active uploads, file descriptors, and filesystem quotas; there is no
+aggregate reservation and synchronous disk IO can stall a worker. For a
+chroot or a changed worker identity, verify actual file creation under that
+identity. Streamed and SPOP routes do not gain this direct request gate.
+
 ## Profiles
 
 ### DetectionOnly profile
@@ -48,14 +68,19 @@ engine evaluation through `SecRuleEngine Off`.
 | P3 | Response headers to engine | HTX companion claims opaque MRC1 handle over private UDS |
 | P4 | Response chunks and EOS to engine | HTX companion sends bounded chunks and exactly one EOS |
 
-Safe records a late P4 decision as log-only after response output has started.
+Safe records every valid P4 rule intervention as log-only, including small,
+empty, and header-only responses. Native errors and body limits remain failures.
 The SPOE request route retains its host buffering and frame limits.
 
 ## Strict profile boundary <a id="strict-profile-boundary"></a>
 
-The parser accepts `phase4-mode strict`. The current host path records a
-post-commit abort request as `not_attempted` when it cannot perform the abort
-safely. Validate client-visible behavior on the selected host/profile.
+Direct `phase4-mode strict` keeps an 8192-byte terminal response tail outside
+HTX and withholds response completion until P4. A deny aborts the affected
+stream: HTTP/1.1 must close the connection; HTTP/2 must reset that stream and
+preserve independent streams. Already delivered bytes cannot be recalled.
+Native reset codes may cause clients to retry, so do not equate an abort with
+exactly-once application processing. Validate the selected transport/profile;
+these controls do not qualify HTTP/3, SSE, gRPC, or the SPOP response companion.
 
 ## SPOE/SPOP response-companion solution
 
@@ -108,3 +133,8 @@ Select the actual installed configuration path. Runtime enforcement requires
 profile-specific traffic evidence. See the
 [HAProxy connector guide](../../connectors/haproxy/README.md) and
 [examples index](../README.md).
+
+`haproxy -c` checks syntax but does not execute the filter's lifecycle startup
+callback. Spool-directory permissions and anonymous-file support are checked
+when the patched process actually starts. Verify startup and worker file access
+in the intended service/chroot context before routing traffic.

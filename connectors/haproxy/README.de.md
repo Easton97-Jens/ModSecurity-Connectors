@@ -1,6 +1,6 @@
 # HAProxy-Connector
 
-Request- und Response-Body-Inspection-Limits und Aktionen gehören ausschließlich libModSecurity: `SecRequestBodyLimit`, `SecRequestBodyNoFilesLimit`, `SecRequestBodyLimitAction`, `SecResponseBodyLimit` und `SecResponseBodyLimitAction` werden in den Engine-Regeln konfiguriert. Der Connector besitzt keine Body-Größenoption, keinen Default oder Fallback, keine kumulative Ablehnung und keine Kürzung des Inspection-Präfixes. Geprüfte Zähler, Pointer-/Dateiprüfungen und begrenzte Arbeitsbuffer oder Transportframes bleiben technische Sicherheitskontrollen.
+Request- und Response-Body-Inspection-Limits und Aktionen gehören libModSecurity: `SecRequestBodyLimit`, `SecRequestBodyNoFilesLimit`, `SecRequestBodyLimitAction`, `SecResponseBodyLimit` und `SecResponseBodyLimitAction` werden in den Engine-Regeln konfiguriert. Die direkte gepufferte HTX-Route begrenzt zusätzlich den Replay-Dateispeicher mit `request-spool-limit`; dieses technische Hostbudget ist von der Engine-Inspection getrennt und liefert bei Erschöpfung 413. Es kürzt die Inspection nicht auf ein Präfix. Einrichtung, Worker-Rechte, Nebenläufigkeits-/Speichergrenzen und synchrone IO erläutern die [nativen Beispiele](../../examples/haproxy/README.de.md).
 
 **Sprache:** [English](README.md) | Deutsch
 

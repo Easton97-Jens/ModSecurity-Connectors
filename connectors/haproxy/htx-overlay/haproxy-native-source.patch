@@ -1,0 +1,1278 @@
+diff --git a/include/haproxy/atomic.h b/include/haproxy/atomic.h
+--- a/include/haproxy/atomic.h
++++ b/include/haproxy/atomic.h
+@@ -294 +294 @@
+-		typeof(*(val)) __old_max = *__val;			\
++		typeof(*(val)) __old_max = HA_ATOMIC_LOAD(__val);			\
+@@ -299 +299 @@
+-		*__val;							\
++		HA_ATOMIC_LOAD(__val);							\
+@@ -305 +305 @@
+-		typeof(*(val)) __old_min = *__val;			\
++		typeof(*(val)) __old_min = HA_ATOMIC_LOAD(__val);			\
+@@ -310 +310 @@
+-		*__val;							\
++		HA_ATOMIC_LOAD(__val);							\
+diff --git a/include/haproxy/compiler.h b/include/haproxy/compiler.h
+--- a/include/haproxy/compiler.h
++++ b/include/haproxy/compiler.h
+@@ -353 +353 @@
+-#define container_of(ptr, type, name) ((type *)(((void *)(ptr)) - ((long)&((type *)0)->name)))
++#define container_of(ptr, type, name) ((type *)(((char *)(ptr)) - offsetof(type, name)))
+@@ -362 +362 @@
+-		__p ? (type *)(__p - ((long)&((type *)0)->name)) : (type *)0; \
++		__p ? (type *)((char *)__p - offsetof(type, name)) : (type *)0; \
+diff --git a/include/haproxy/fd.h b/include/haproxy/fd.h
+--- a/include/haproxy/fd.h
++++ b/include/haproxy/fd.h
+@@ -164 +164 @@
+-	return (unsigned)fdtab[fd].state & FD_EV_ACTIVE_R;
++	return (unsigned)HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_ACTIVE_R;
+@@ -172 +172 @@
+-	return (unsigned)fdtab[fd].state & FD_EV_READY_R;
++	return (unsigned)HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_READY_R;
+@@ -180 +180 @@
+-	return (unsigned)fdtab[fd].state & FD_EV_ACTIVE_W;
++	return (unsigned)HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_ACTIVE_W;
+@@ -188 +188 @@
+-	return (unsigned)fdtab[fd].state & FD_EV_READY_W;
++	return (unsigned)HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_READY_W;
+@@ -196 +196 @@
+-	return (unsigned)fdtab[fd].state & FD_EV_ACTIVE_RW;
++	return (unsigned)HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_ACTIVE_RW;
+@@ -202 +202 @@
+-	if (!(fdtab[fd].state & FD_EV_ACTIVE_R) ||
++	if (!(HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_ACTIVE_R) ||
+@@ -210 +210 @@
+-	if (!(fdtab[fd].state & FD_EV_ACTIVE_W) ||
++	if (!(HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_ACTIVE_W) ||
+@@ -220 +220 @@
+-	old = fdtab[fd].state;
++	old = HA_ATOMIC_LOAD(&fdtab[fd].state);
+@@ -232 +232 @@
+-	if (!(fdtab[fd].state & FD_EV_READY_R) ||
++	if (!(HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_READY_R) ||
+@@ -241 +241 @@
+-	if ((fdtab[fd].state & FD_EV_READY_R) ||
++	if ((HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_READY_R) ||
+@@ -252 +252 @@
+-	if ((fdtab[fd].state & (FD_EV_ACTIVE_R|FD_EV_READY_R)) == 0)
++	if ((HA_ATOMIC_LOAD(&fdtab[fd].state) & (FD_EV_ACTIVE_R|FD_EV_READY_R)) == 0)
+@@ -262 +262 @@
+-	if ((fdtab[fd].state & (FD_EV_ACTIVE_W|FD_EV_READY_W)) == 0)
++	if ((HA_ATOMIC_LOAD(&fdtab[fd].state) & (FD_EV_ACTIVE_W|FD_EV_READY_W)) == 0)
+@@ -278 +278 @@
+-	if (!(fdtab[fd].state & FD_EV_READY_W) ||
++	if (!(HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_READY_W) ||
+@@ -287 +287 @@
+-	if ((fdtab[fd].state & FD_EV_READY_W) ||
++	if ((HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_READY_W) ||
+@@ -295 +295 @@
+-	if ((fdtab[fd].state & FD_EV_ACTIVE_R) ||
++	if ((HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_ACTIVE_R) ||
+@@ -306 +306 @@
+-	if ((fdtab[fd].state & FD_EV_ACTIVE_R) ||
++	if ((HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_ACTIVE_R) ||
+@@ -316 +316 @@
+-	if ((fdtab[fd].state & FD_EV_ACTIVE_W) ||
++	if ((HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_ACTIVE_W) ||
+@@ -528,2 +528,2 @@
+-	BUG_ON(fdtab[fd].owner != NULL);
+-	BUG_ON(fdtab[fd].state != 0);
++	BUG_ON(HA_ATOMIC_LOAD(&fdtab[fd].owner) != NULL);
++	BUG_ON(HA_ATOMIC_LOAD(&fdtab[fd].state) != 0);
+@@ -539 +539 @@
+-	fdtab[fd].owner = owner;
++	HA_ATOMIC_STORE(&fdtab[fd].owner, owner);
+@@ -541 +541 @@
+-	fdtab[fd].state = newstate;
++	HA_ATOMIC_STORE(&fdtab[fd].state, newstate);
+diff --git a/include/haproxy/freq_ctr.h b/include/haproxy/freq_ctr.h
+--- a/include/haproxy/freq_ctr.h
++++ b/include/haproxy/freq_ctr.h
+@@ -312 +312 @@
+-	old_sum = *sum;
++	old_sum = HA_ATOMIC_LOAD(sum);
+@@ -330 +330 @@
+-	old_sum = *sum;
++	old_sum = HA_ATOMIC_LOAD(sum);
+@@ -364 +364 @@
+-	old_sum = *sum;
++	old_sum = HA_ATOMIC_LOAD(sum);
+@@ -380 +380 @@
+-	old_sum = *sum;
++	old_sum = HA_ATOMIC_LOAD(sum);
+@@ -390 +390 @@
+-	old_sum = *sum;
++	old_sum = HA_ATOMIC_LOAD(sum);
+@@ -400 +400 @@
+-	old_sum = *sum;
++	old_sum = HA_ATOMIC_LOAD(sum);
+diff --git a/include/haproxy/global.h b/include/haproxy/global.h
+--- a/include/haproxy/global.h
++++ b/include/haproxy/global.h
+@@ -25,0 +26 @@
++#include <haproxy/atomic.h>
+@@ -41,0 +43 @@
++extern unsigned int busy_polling_disabled;
+@@ -79,0 +82,8 @@
++/* Keep configuration immutable after worker publication. Only the
++ * runtime disable latch changes when a worker drains or the master runs. */
++static inline int ha_busy_polling_active(void)
++{
++	return (global.tune.options & GTUNE_BUSY_POLLING) &&
++	       !HA_ATOMIC_LOAD(&busy_polling_disabled);
++}
++
+diff --git a/include/haproxy/htx.h b/include/haproxy/htx.h
+--- a/include/haproxy/htx.h
++++ b/include/haproxy/htx.h
+@@ -664,0 +665,3 @@
++	/* The shared empty-message sentinel is immutable. */
++	if (htx == &htx_empty)
++		return;
+diff --git a/include/haproxy/initcall.h b/include/haproxy/initcall.h
+--- a/include/haproxy/initcall.h
++++ b/include/haproxy/initcall.h
+@@ -148,0 +149,14 @@
++
++/* Preserve the actual callback prototype at each declared arity. The generic
++ * section dispatcher invokes only this exact three-pointer thunk type. */
++#define __DECLARE_INITCALL_TYPED(stg, linenum, function, args, a1, a2, a3) \
++	static void __initfct_##linenum(void *unused1, void *unused2, void *unused3) \
++	{ \
++		(void)unused1; (void)unused2; (void)unused3; \
++		function args; \
++	} \
++	__DECLARE_INITCALL(stg, linenum, __initfct_##linenum, a1, a2, a3)
++
++#define _DECLARE_INITCALL_TYPED(...) \
++	__DECLARE_INITCALL_TYPED(__VA_ARGS__)
++
+@@ -153 +167 @@
+-	_DECLARE_INITCALL(stage, __LINE__, function, 0, 0, 0)
++	_DECLARE_INITCALL_TYPED(stage, __LINE__, function, (), 0, 0, 0)
+@@ -159 +173 @@
+-	_DECLARE_INITCALL(stage, __LINE__, function, arg1, 0, 0)
++	_DECLARE_INITCALL_TYPED(stage, __LINE__, function, (arg1), arg1, 0, 0)
+@@ -165 +179 @@
+-	_DECLARE_INITCALL(stage, __LINE__, function, arg1, arg2, 0)
++	_DECLARE_INITCALL_TYPED(stage, __LINE__, function, (arg1, arg2), arg1, arg2, 0)
+@@ -171 +185 @@
+-	_DECLARE_INITCALL(stage, __LINE__, function, arg1, arg2, arg3)
++	_DECLARE_INITCALL_TYPED(stage, __LINE__, function, (arg1, arg2, arg3), arg1, arg2, arg3)
+@@ -178 +192 @@
+-	for ((p) = &(__start_i_##stg); (p) < &(__stop_i_##stg); (p)++)
++	for ((p) = __start_i_##stg; (p) < __stop_i_##stg; (p)++)
+@@ -195,2 +209,2 @@
+-	extern __attribute__((__weak__)) const struct initcall *__start_i_##stg HA_SECTION_START("i_" # stg); \
+-	extern __attribute__((__weak__)) const struct initcall *__stop_i_##stg  HA_SECTION_STOP("i_" # stg)
++	extern __attribute__((__weak__)) const struct initcall *__start_i_##stg[] HA_SECTION_START("i_" # stg); \
++	extern __attribute__((__weak__)) const struct initcall *__stop_i_##stg[]  HA_SECTION_STOP("i_" # stg)
+diff --git a/include/haproxy/list.h b/include/haproxy/list.h
+--- a/include/haproxy/list.h
++++ b/include/haproxy/list.h
+@@ -100 +100,2 @@
+-#define LIST_ELEM(lh, pt, el) ((pt)(((const char *)(lh)) - ((size_t)&((pt)NULL)->el)))
++#define LIST_ELEM(lh, pt, el) ((pt)((size_t)(lh) - offsetof(__typeof__(*(pt)NULL), el)))
++#define LIST_LINK(item, member) ((struct list *)((size_t)(item) + offsetof(__typeof__(*(item)), member)))
+@@ -154,2 +155,2 @@
+-	     &item->member != (list_head);                                \
+-	     item = LIST_ELEM(item->member.n, typeof(item), member))
++	     LIST_LINK(item, member) != (list_head);                                \
++	     item = LIST_ELEM(LIST_LINK(item, member)->n, typeof(item), member))
+@@ -164,2 +165,2 @@
+-	for ( ; &item->member != (list_head); \
+-	     item = LIST_ELEM(item->member.n, typeof(item), member))
++	for ( ; LIST_LINK(item, member) != (list_head); \
++	     item = LIST_ELEM(LIST_LINK(item, member)->n, typeof(item), member))
+@@ -177,3 +178,3 @@
+-	     back = LIST_ELEM(item->member.n, typeof(item), member);     \
+-	     &item->member != (list_head);                                \
+-	     item = back, back = LIST_ELEM(back->member.n, typeof(back), member))
++	     back = LIST_ELEM(LIST_LINK(item, member)->n, typeof(item), member);     \
++	     LIST_LINK(item, member) != (list_head);                                \
++	     item = back, back = LIST_ELEM(LIST_LINK(back, member)->n, typeof(back), member))
+@@ -189,3 +190,3 @@
+-	for (back = LIST_ELEM(item->member.n, typeof(item), member);     \
+-	     &item->member != (list_head);                                \
+-	     item = back, back = LIST_ELEM(back->member.n, typeof(back), member))
++	for (back = LIST_ELEM(LIST_LINK(item, member)->n, typeof(item), member);     \
++	     LIST_LINK(item, member) != (list_head);                                \
++	     item = back, back = LIST_ELEM(LIST_LINK(back, member)->n, typeof(back), member))
+@@ -202,2 +203,2 @@
+-	     &item->member != (list_head);                               \
+-	     item = LIST_ELEM(item->member.p, typeof(item), member))
++	     LIST_LINK(item, member) != (list_head);                               \
++	     item = LIST_ELEM(LIST_LINK(item, member)->p, typeof(item), member))
+@@ -212,2 +213,2 @@
+-	for ( ; &item->member != (list_head); \
+-	     item = LIST_ELEM(item->member.p, typeof(item), member))
++	for ( ; LIST_LINK(item, member) != (list_head); \
++	     item = LIST_ELEM(LIST_LINK(item, member)->p, typeof(item), member))
+@@ -225,3 +226,3 @@
+-	     back = LIST_ELEM(item->member.p, typeof(item), member);     \
+-	     &item->member != (list_head);                               \
+-	     item = back, back = LIST_ELEM(back->member.p, typeof(back), member))
++	     back = LIST_ELEM(LIST_LINK(item, member)->p, typeof(item), member);     \
++	     LIST_LINK(item, member) != (list_head);                               \
++	     item = back, back = LIST_ELEM(LIST_LINK(back, member)->p, typeof(back), member))
+@@ -236,3 +237,3 @@
+-	for (back = LIST_ELEM(item->member.p, typeof(item), member);     \
+-	     &item->member != (list_head);                               \
+-	     item = back, back = LIST_ELEM(back->member.p, typeof(back), member))
++	for (back = LIST_ELEM(LIST_LINK(item, member)->p, typeof(item), member);     \
++	     LIST_LINK(item, member) != (list_head);                               \
++	     item = back, back = LIST_ELEM(LIST_LINK(back, member)->p, typeof(back), member))
+diff --git a/include/haproxy/signal.h b/include/haproxy/signal.h
+--- a/include/haproxy/signal.h
++++ b/include/haproxy/signal.h
+@@ -19,0 +20 @@
++#include <haproxy/atomic.h>
+@@ -41 +42 @@
+-	if (unlikely(signal_queue_len > 0))
++	if (unlikely(HA_ATOMIC_LOAD(&signal_queue_len) > 0))
+diff --git a/include/import/ebtree.h b/include/import/ebtree.h
+--- a/include/import/ebtree.h
++++ b/include/import/ebtree.h
+@@ -372 +372 @@
+-#define container_of(ptr, type, name) ((type *)(((void *)(ptr)) - ((long)&((type *)0)->name)))
++#define container_of(ptr, type, name) ((type *)(((char *)(ptr)) - offsetof(type, name)))
+@@ -381 +381 @@
+-		__p ? (type *)(__p - ((long)&((type *)0)->name)) : (type *)0; \
++		__p ? (type *)((char *)__p - offsetof(type, name)) : (type *)0; \
+diff --git a/include/import/mt_list.h b/include/import/mt_list.h
+--- a/include/import/mt_list.h
++++ b/include/import/mt_list.h
+@@ -90 +90 @@
+-#define MT_LIST_ELEM(a, t, m) ((t)(size_t)(((size_t)(a)) - ((size_t)&((t)NULL)->m)))
++#define MT_LIST_ELEM(a, t, m) ((t)(size_t)(((size_t)(a)) - offsetof(__typeof__(*(t)NULL), m)))
+@@ -99 +99 @@
+-#define MT_LIST_NEXT(a, t, m) (MT_LIST_ELEM((a)->next, t, m))
++#define MT_LIST_NEXT(a, t, m) (MT_LIST_ELEM(__atomic_load_n(&(a)->next, __ATOMIC_ACQUIRE), t, m))
+@@ -108 +108 @@
+-#define MT_LIST_PREV(a, t, m) (MT_LIST_ELEM((a)->prev, t, m))
++#define MT_LIST_PREV(a, t, m) (MT_LIST_ELEM(__atomic_load_n(&(a)->prev, __ATOMIC_ACQUIRE), t, m))
+@@ -267,2 +267,2 @@
+-	__atomic_store_n(&el->next, el, __ATOMIC_RELAXED);
+-	__atomic_store_n(&el->prev, el, __ATOMIC_RELAXED);
++	__atomic_store_n(&el->next, el, __ATOMIC_RELEASE);
++	__atomic_store_n(&el->prev, el, __ATOMIC_RELEASE);
+@@ -278 +278 @@
+-	return el->next == el;
++	return __atomic_load_n(&el->next, __ATOMIC_ACQUIRE) == el;
+@@ -288 +288 @@
+-	return el->next != el;
++	return __atomic_load_n(&el->next, __ATOMIC_ACQUIRE) != el;
+@@ -313 +313 @@
+-		n = __atomic_exchange_n(&lh->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		n = __atomic_exchange_n(&lh->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -317 +317 @@
+-		p = __atomic_exchange_n(&n->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		p = __atomic_exchange_n(&n->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -319,6 +319,6 @@
+-			lh->next = n;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-			continue;
+-		}
+-
+-		n2 = __atomic_exchange_n(&el->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++			__atomic_store_n(&lh->next, n, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++			continue;
++		}
++
++		n2 = __atomic_exchange_n(&el->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -328,5 +328,5 @@
+-				el->next = n2;
+-			n->prev = p;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-			lh->next = n;
++				__atomic_store_n(&el->next, n2, __ATOMIC_RELEASE);
++			__atomic_store_n(&n->prev, p, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++
++			__atomic_store_n(&lh->next, n, __ATOMIC_RELEASE);
+@@ -340 +340 @@
+-		p2 = __atomic_exchange_n(&el->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		p2 = __atomic_exchange_n(&el->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -344,6 +344,6 @@
+-				el->prev = p2;
+-			n->prev = p;
+-			el->next = el;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-			lh->next = n;
++				__atomic_store_n(&el->prev, p2, __ATOMIC_RELEASE);
++			__atomic_store_n(&n->prev, p, __ATOMIC_RELEASE);
++			__atomic_store_n(&el->next, el, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++
++			__atomic_store_n(&lh->next, n, __ATOMIC_RELEASE);
+@@ -357,8 +357,8 @@
+-		el->next = n;
+-		el->prev = p;
+-		__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-		n->prev = el;
+-		__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-		p->next = el;
++		__atomic_store_n(&el->next, n, __ATOMIC_RELEASE);
++		__atomic_store_n(&el->prev, p, __ATOMIC_RELEASE);
++		__atomic_thread_fence(__ATOMIC_RELEASE);
++
++		__atomic_store_n(&n->prev, el, __ATOMIC_RELEASE);
++		__atomic_thread_fence(__ATOMIC_RELEASE);
++
++		__atomic_store_n(&p->next, el, __ATOMIC_RELEASE);
+@@ -395 +395 @@
+-		p = __atomic_exchange_n(&lh->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		p = __atomic_exchange_n(&lh->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -399 +399 @@
+-		n = __atomic_exchange_n(&p->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		n = __atomic_exchange_n(&p->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -401,6 +401,6 @@
+-			lh->prev = p;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-			continue;
+-		}
+-
+-		p2 = __atomic_exchange_n(&el->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++			__atomic_store_n(&lh->prev, p, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++			continue;
++		}
++
++		p2 = __atomic_exchange_n(&el->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -410,5 +410,5 @@
+-				el->prev = p2;
+-			p->next = n;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-			lh->prev = p;
++				__atomic_store_n(&el->prev, p2, __ATOMIC_RELEASE);
++			__atomic_store_n(&p->next, n, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++
++			__atomic_store_n(&lh->prev, p, __ATOMIC_RELEASE);
+@@ -422 +422 @@
+-		n2 = __atomic_exchange_n(&el->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		n2 = __atomic_exchange_n(&el->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -426,6 +426,6 @@
+-				el->next = n2;
+-			p->next = n;
+-			el->prev = el;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-			lh->prev = p;
++				__atomic_store_n(&el->next, n2, __ATOMIC_RELEASE);
++			__atomic_store_n(&p->next, n, __ATOMIC_RELEASE);
++			__atomic_store_n(&el->prev, el, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++
++			__atomic_store_n(&lh->prev, p, __ATOMIC_RELEASE);
+@@ -439,8 +439,8 @@
+-		el->next = n;
+-		el->prev = p;
+-		__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-		p->next = el;
+-		__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-		n->prev = el;
++		__atomic_store_n(&el->next, n, __ATOMIC_RELEASE);
++		__atomic_store_n(&el->prev, p, __ATOMIC_RELEASE);
++		__atomic_thread_fence(__ATOMIC_RELEASE);
++
++		__atomic_store_n(&p->next, el, __ATOMIC_RELEASE);
++		__atomic_thread_fence(__ATOMIC_RELEASE);
++
++		__atomic_store_n(&n->prev, el, __ATOMIC_RELEASE);
+@@ -470 +470 @@
+-		p = __atomic_exchange_n(&lh->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		p = __atomic_exchange_n(&lh->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -474 +474 @@
+-			lh->prev = p;
++			__atomic_store_n(&lh->prev, p, __ATOMIC_RELEASE);
+@@ -480 +480 @@
+-		n = __atomic_exchange_n(&lh->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		n = __atomic_exchange_n(&lh->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -482 +482 @@
+-			lh->prev = p;
++			__atomic_store_n(&lh->prev, p, __ATOMIC_RELEASE);
+@@ -487,2 +487,2 @@
+-			lh->next = n;
+-			lh->prev = p;
++			__atomic_store_n(&lh->next, n, __ATOMIC_RELEASE);
++			__atomic_store_n(&lh->prev, p, __ATOMIC_RELEASE);
+@@ -494,8 +494,8 @@
+-		__atomic_store_n(&lh->next, lh, __ATOMIC_RELAXED);
+-		__atomic_store_n(&lh->prev, lh, __ATOMIC_RELAXED);
+-		__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-		n->prev = p;
+-		__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-		p->next = NULL;
++		__atomic_store_n(&lh->next, lh, __ATOMIC_RELEASE);
++		__atomic_store_n(&lh->prev, lh, __ATOMIC_RELEASE);
++		__atomic_thread_fence(__ATOMIC_RELEASE);
++
++		__atomic_store_n(&n->prev, p, __ATOMIC_RELEASE);
++		__atomic_thread_fence(__ATOMIC_RELEASE);
++
++		__atomic_store_n(&p->next, NULL, __ATOMIC_RELEASE);
+@@ -522 +522 @@
+-		n = __atomic_exchange_n(&lh->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		n = __atomic_exchange_n(&lh->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -526 +526 @@
+-		p = __atomic_exchange_n(&n->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		p = __atomic_exchange_n(&n->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -528,13 +528,13 @@
+-			lh->next = n;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-			continue;
+-		}
+-
+-		el->next = n;
+-		el->prev = p;
+-		__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-		n->prev = el;
+-		__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-		p->next = el;
++			__atomic_store_n(&lh->next, n, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++			continue;
++		}
++
++		__atomic_store_n(&el->next, n, __ATOMIC_RELEASE);
++		__atomic_store_n(&el->prev, p, __ATOMIC_RELEASE);
++		__atomic_thread_fence(__ATOMIC_RELEASE);
++
++		__atomic_store_n(&n->prev, el, __ATOMIC_RELEASE);
++		__atomic_thread_fence(__ATOMIC_RELEASE);
++
++		__atomic_store_n(&p->next, el, __ATOMIC_RELEASE);
+@@ -560 +560 @@
+-		p = __atomic_exchange_n(&lh->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		p = __atomic_exchange_n(&lh->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -564 +564 @@
+-		n = __atomic_exchange_n(&p->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		n = __atomic_exchange_n(&p->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -566,13 +566,13 @@
+-			lh->prev = p;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-			continue;
+-		}
+-
+-		el->next = n;
+-		el->prev = p;
+-		__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-		p->next = el;
+-		__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-		n->prev = el;
++			__atomic_store_n(&lh->prev, p, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++			continue;
++		}
++
++		__atomic_store_n(&el->next, n, __ATOMIC_RELEASE);
++		__atomic_store_n(&el->prev, p, __ATOMIC_RELEASE);
++		__atomic_thread_fence(__ATOMIC_RELEASE);
++
++		__atomic_store_n(&p->next, el, __ATOMIC_RELEASE);
++		__atomic_thread_fence(__ATOMIC_RELEASE);
++
++		__atomic_store_n(&n->prev, el, __ATOMIC_RELEASE);
+@@ -603 +603 @@
+-		n = __atomic_exchange_n(&el->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		n = __atomic_exchange_n(&el->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -607 +607 @@
+-		p = __atomic_exchange_n(&el->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		p = __atomic_exchange_n(&el->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -609 +609 @@
+-			el->next = n;
++			__atomic_store_n(&el->next, n, __ATOMIC_RELEASE);
+@@ -615 +615 @@
+-		        p2 = __atomic_exchange_n(&p->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		        p2 = __atomic_exchange_n(&p->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -617,2 +617,2 @@
+-		                el->prev = p;
+-				el->next = n;
++		                __atomic_store_n(&el->prev, p, __ATOMIC_RELEASE);
++				__atomic_store_n(&el->next, n, __ATOMIC_RELEASE);
+@@ -625 +625 @@
+-		        n2 = __atomic_exchange_n(&n->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		        n2 = __atomic_exchange_n(&n->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -628,3 +628,3 @@
+-					p->next = p2;
+-				el->prev = p;
+-				el->next = n;
++					__atomic_store_n(&p->next, p2, __ATOMIC_RELEASE);
++				__atomic_store_n(&el->prev, p, __ATOMIC_RELEASE);
++				__atomic_store_n(&el->next, n, __ATOMIC_RELEASE);
+@@ -636,2 +636,2 @@
+-		n->prev = p;
+-		p->next = n;
++		__atomic_store_n(&n->prev, p, __ATOMIC_RELEASE);
++		__atomic_store_n(&p->next, n, __ATOMIC_RELEASE);
+@@ -648,2 +648,2 @@
+-			__atomic_store_n(&el->prev, el, __ATOMIC_RELAXED);
+-			__atomic_store_n(&el->next, el, __ATOMIC_RELAXED);
++			__atomic_store_n(&el->prev, el, __ATOMIC_RELEASE);
++			__atomic_store_n(&el->next, el, __ATOMIC_RELEASE);
+@@ -671 +671 @@
+-		n = __atomic_exchange_n(&lh->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		n = __atomic_exchange_n(&lh->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -677 +677 @@
+-			lh->next = lh;
++			__atomic_store_n(&lh->next, lh, __ATOMIC_RELEASE);
+@@ -683 +683 @@
+-		p = __atomic_exchange_n(&n->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		p = __atomic_exchange_n(&n->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -685,6 +685,6 @@
+-			lh->next = n;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-			continue;
+-		}
+-
+-		n2 = __atomic_exchange_n(&n->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++			__atomic_store_n(&lh->next, n, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++			continue;
++		}
++
++		n2 = __atomic_exchange_n(&n->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -692,9 +692,9 @@
+-			n->prev = p;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-			lh->next = n;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-			continue;
+-		}
+-
+-		p2 = __atomic_exchange_n(&n2->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++			__atomic_store_n(&n->prev, p, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++
++			__atomic_store_n(&lh->next, n, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++			continue;
++		}
++
++		p2 = __atomic_exchange_n(&n2->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -702,11 +702,11 @@
+-			n->next = n2;
+-			n->prev = p;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-
+-			lh->next = n;
+-			__atomic_thread_fence(__ATOMIC_RELEASE);
+-			continue;
+-		}
+-
+-		lh->next = n2;
+-		n2->prev = lh;
++			__atomic_store_n(&n->next, n2, __ATOMIC_RELEASE);
++			__atomic_store_n(&n->prev, p, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++
++			__atomic_store_n(&lh->next, n, __ATOMIC_RELEASE);
++			__atomic_thread_fence(__ATOMIC_RELEASE);
++			continue;
++		}
++
++		__atomic_store_n(&lh->next, n2, __ATOMIC_RELEASE);
++		__atomic_store_n(&n2->prev, lh, __ATOMIC_RELEASE);
+@@ -729 +729,2 @@
+-		ret->prev = ret->next = ret;
++		__atomic_store_n(&ret->next, ret, __ATOMIC_RELEASE);
++		__atomic_store_n(&ret->prev, ret, __ATOMIC_RELEASE);
+@@ -762 +763 @@
+-		el.next = __atomic_exchange_n(&lh->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		el.next = __atomic_exchange_n(&lh->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -766 +767 @@
+-		el.prev = __atomic_exchange_n(&el.next->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		el.prev = __atomic_exchange_n(&el.next->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -768 +769 @@
+-			lh->next = el.next;
++			__atomic_store_n(&lh->next, el.next, __ATOMIC_RELEASE);
+@@ -804 +805 @@
+-		el.prev = __atomic_exchange_n(&lh->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		el.prev = __atomic_exchange_n(&lh->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -808 +809 @@
+-		el.next = __atomic_exchange_n(&el.prev->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		el.next = __atomic_exchange_n(&el.prev->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -810 +811 @@
+-			lh->prev = el.prev;
++			__atomic_store_n(&lh->prev, el.prev, __ATOMIC_RELEASE);
+@@ -828 +829 @@
+-	el.prev = __atomic_exchange_n(&lh->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++	el.prev = __atomic_exchange_n(&lh->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -832 +833 @@
+-	el.next = __atomic_exchange_n(&el.prev->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++	el.next = __atomic_exchange_n(&el.prev->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -834 +835 @@
+-		lh->prev = el.prev;
++		__atomic_store_n(&lh->prev, el.prev, __ATOMIC_RELEASE);
+@@ -852 +853 @@
+-		ret.next = __atomic_exchange_n(&el->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		ret.next = __atomic_exchange_n(&el->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -856 +857 @@
+-		ret.prev = __atomic_exchange_n(&el->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		ret.prev = __atomic_exchange_n(&el->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -858 +859 @@
+-			el->next = ret.next;
++			__atomic_store_n(&el->next, ret.next, __ATOMIC_RELEASE);
+@@ -873 +874,2 @@
+-	*el = back;
++	__atomic_store_n(&el->next, back.next, __ATOMIC_RELEASE);
++	__atomic_store_n(&el->prev, back.prev, __ATOMIC_RELEASE);
+@@ -884,2 +886,2 @@
+-	el->next = el;
+-	el->prev = el;
++	__atomic_store_n(&el->next, el, __ATOMIC_RELEASE);
++	__atomic_store_n(&el->prev, el, __ATOMIC_RELEASE);
+@@ -923 +925 @@
+-		ret.next = __atomic_exchange_n(&el->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		ret.next = __atomic_exchange_n(&el->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -927 +929 @@
+-		ret.prev = __atomic_exchange_n(&el->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		ret.prev = __atomic_exchange_n(&el->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -929 +931 @@
+-			el->next = ret.next;
++			__atomic_store_n(&el->next, ret.next, __ATOMIC_RELEASE);
+@@ -935 +937 @@
+-			p2 = __atomic_exchange_n(&ret.prev->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++			p2 = __atomic_exchange_n(&ret.prev->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -937 +939,2 @@
+-				*el = ret;
++				__atomic_store_n(&el->next, ret.next, __ATOMIC_RELEASE);
++				__atomic_store_n(&el->prev, ret.prev, __ATOMIC_RELEASE);
+@@ -944 +947 @@
+-			n2 = __atomic_exchange_n(&ret.next->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++			n2 = __atomic_exchange_n(&ret.next->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -947,2 +950,3 @@
+-					ret.prev->next = p2;
+-				*el = ret;
++					__atomic_store_n(&ret.prev->next, p2, __ATOMIC_RELEASE);
++				__atomic_store_n(&el->next, ret.next, __ATOMIC_RELEASE);
++				__atomic_store_n(&el->prev, ret.prev, __ATOMIC_RELEASE);
+@@ -972,2 +976,2 @@
+-	ends.next->prev = ends.prev;
+-	ends.prev->next = ends.next;
++	__atomic_store_n(&ends.next->prev, ends.prev, __ATOMIC_RELEASE);
++	__atomic_store_n(&ends.prev->next, ends.next, __ATOMIC_RELEASE);
+@@ -990 +994,2 @@
+-	*el = ends;
++	__atomic_store_n(&el->next, ends.next, __ATOMIC_RELEASE);
++	__atomic_store_n(&el->prev, ends.prev, __ATOMIC_RELEASE);
+@@ -994 +999 @@
+-		ends.next->prev = el;
++		__atomic_store_n(&ends.next->prev, el, __ATOMIC_RELEASE);
+@@ -996 +1001 @@
+-		ends.prev->next = el;
++		__atomic_store_n(&ends.prev->next, el, __ATOMIC_RELEASE);
+@@ -1014 +1019 @@
+-	el->next = back;
++	__atomic_store_n(&el->next, back, __ATOMIC_RELEASE);
+@@ -1018 +1023 @@
+-		back->prev = el;
++		__atomic_store_n(&back->prev, el, __ATOMIC_RELEASE);
+@@ -1030 +1035 @@
+-	el->prev = back;
++	__atomic_store_n(&el->prev, back, __ATOMIC_RELEASE);
+@@ -1033 +1038 @@
+-	back->next = el;
++	__atomic_store_n(&back->next, el, __ATOMIC_RELEASE);
+@@ -1048 +1053 @@
+-		n = __atomic_exchange_n(&el->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		n = __atomic_exchange_n(&el->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -1053 +1058 @@
+-			n2 = __atomic_exchange_n(&n->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++			n2 = __atomic_exchange_n(&n->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -1055 +1060 @@
+-				el->next = n;
++				__atomic_store_n(&el->next, n, __ATOMIC_RELEASE);
+@@ -1077 +1082 @@
+-		p = __atomic_exchange_n(&el->prev, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		p = __atomic_exchange_n(&el->prev, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -1081 +1086 @@
+-		p2 = __atomic_exchange_n(&p->next, MT_LIST_BUSY, __ATOMIC_RELAXED);
++		p2 = __atomic_exchange_n(&p->next, MT_LIST_BUSY, __ATOMIC_ACQ_REL);
+@@ -1083 +1088 @@
+-			el->prev = p;
++			__atomic_store_n(&el->prev, p, __ATOMIC_RELEASE);
+@@ -1206 +1211 @@
+-				item->lm.next = (void*)MT_LIST_BUSY;		\
++				__atomic_store_n(&item->lm.next, (void*)MT_LIST_BUSY, __ATOMIC_RELEASE);		\
+@@ -1251 +1256 @@
+-				item->lm.next = (void*)MT_LIST_BUSY;		\
++				__atomic_store_n(&item->lm.next, (void*)MT_LIST_BUSY, __ATOMIC_RELEASE);		\
+diff --git a/src/backend.c b/src/backend.c
+--- a/src/backend.c
++++ b/src/backend.c
+@@ -1354 +1354 @@
+-	    ha_used_fds < global.tune.pool_low_count) {
++	    HA_ATOMIC_LOAD(&ha_used_fds) < global.tune.pool_low_count) {
+@@ -1861 +1861 @@
+-	if (ha_used_fds > global.tune.pool_high_count && srv) {
++	if (HA_ATOMIC_LOAD(&ha_used_fds) > global.tune.pool_high_count && srv) {
+diff --git a/src/connection.c b/src/connection.c
+--- a/src/connection.c
++++ b/src/connection.c
+@@ -3085 +3085 @@
+-static int deallocate_mux_cleanup(void)
++static void deallocate_mux_cleanup(void)
+@@ -3088 +3087,0 @@
+-	return 1;
+diff --git a/src/ev_epoll.c b/src/ev_epoll.c
+--- a/src/ev_epoll.c
++++ b/src/ev_epoll.c
+@@ -47 +47 @@
+-	if (unlikely(fdtab[fd].state & FD_CLONED)) {
++	if (unlikely(HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_CLONED)) {
+@@ -86 +86 @@
+-	en = fdtab[fd].state;
++	en = HA_ATOMIC_LOAD(&fdtab[fd].state);
+@@ -91 +91 @@
+-	if (fdtab[fd].state & FD_ET_POSSIBLE) {
++	if (HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_ET_POSSIBLE) {
+@@ -164 +164 @@
+-	ev.data.u64 = ((u64)fdtab[fd].generation << 32) + fd;
++	ev.data.u64 = ((u64)HA_ATOMIC_LOAD(&fdtab[fd].generation) << 32) + fd;
+@@ -209 +209 @@
+-	for (old_fd = fd = update_list[tgid - 1].first; fd != -1; fd = fdtab[fd].update.next) {
++	for (old_fd = fd = HA_ATOMIC_LOAD(&update_list[tgid - 1].first); fd != -1; fd = HA_ATOMIC_LOAD(&fdtab[fd].update.next)) {
+@@ -225 +225 @@
+-		if (!(fdtab[fd].update_mask & ti->ltid_bit)) {
++		if (!(_HA_ATOMIC_LOAD(&fdtab[fd].update_mask) & ti->ltid_bit)) {
+@@ -248 +248 @@
+-		int timeout = (global.tune.options & GTUNE_BUSY_POLLING) ? 0 : wait_time;
++		int timeout = ha_busy_polling_active() ? 0 : wait_time;
+@@ -251 +251 @@
+-		clock_update_local_date(wait_time, (global.tune.options & GTUNE_BUSY_POLLING) ? 1 : status);
++		clock_update_local_date(wait_time, ha_busy_polling_active() ? 1 : status);
+diff --git a/src/ev_evports.c b/src/ev_evports.c
+--- a/src/ev_evports.c
++++ b/src/ev_evports.c
+@@ -61 +61 @@
+-		port_associate(evports_fd[tid], PORT_SOURCE_FD, fd, events, (void *)(uintptr_t)fdtab[fd].generation);
++		port_associate(evports_fd[tid], PORT_SOURCE_FD, fd, events, (void *)(uintptr_t)HA_ATOMIC_LOAD(&fdtab[fd].generation));
+@@ -194 +194 @@
+-		int timeout = (global.tune.options & GTUNE_BUSY_POLLING) ? 0 : wait_time;
++		int timeout = ha_busy_polling_active() ? 0 : wait_time;
+@@ -236 +236 @@
+-		clock_update_local_date(wait_time, (global.tune.options & GTUNE_BUSY_POLLING) ? 1 : nevlist);
++		clock_update_local_date(wait_time, ha_busy_polling_active() ? 1 : nevlist);
+@@ -260 +260 @@
+-		if (generation == fdtab[fd].generation && fd_tgid(fd) != tgid) {
++		if (generation == HA_ATOMIC_LOAD(&fdtab[fd].generation) && fd_tgid(fd) != tgid) {
+diff --git a/src/ev_kqueue.c b/src/ev_kqueue.c
+--- a/src/ev_kqueue.c
++++ b/src/ev_kqueue.c
+@@ -63 +63 @@
+-				EV_SET(&kev[changes++], fd, EVFILT_READ, EV_ADD, 0, 0, (void *)(uintptr_t)fdtab[fd].generation);
++				EV_SET(&kev[changes++], fd, EVFILT_READ, EV_ADD, 0, 0, (void *)(uintptr_t)HA_ATOMIC_LOAD(&fdtab[fd].generation));
+@@ -68 +68 @@
+-			EV_SET(&kev[changes++], fd, EVFILT_READ, EV_DELETE, 0, 0, (void *)(uintptr_t)fdtab[fd].generation);
++			EV_SET(&kev[changes++], fd, EVFILT_READ, EV_DELETE, 0, 0, (void *)(uintptr_t)HA_ATOMIC_LOAD(&fdtab[fd].generation));
+@@ -74 +74 @@
+-				EV_SET(&kev[changes++], fd, EVFILT_WRITE, EV_ADD, 0, 0, (void *)(uintptr_t)fdtab[fd].generation);
++				EV_SET(&kev[changes++], fd, EVFILT_WRITE, EV_ADD, 0, 0, (void *)(uintptr_t)HA_ATOMIC_LOAD(&fdtab[fd].generation));
+@@ -79 +79 @@
+-			EV_SET(&kev[changes++], fd, EVFILT_WRITE, EV_DELETE, 0, 0, (void *)(uintptr_t)fdtab[fd].generation);
++			EV_SET(&kev[changes++], fd, EVFILT_WRITE, EV_DELETE, 0, 0, (void *)(uintptr_t)HA_ATOMIC_LOAD(&fdtab[fd].generation));
+@@ -183 +183 @@
+-		int timeout = (global.tune.options & GTUNE_BUSY_POLLING) ? 0 : wait_time;
++		int timeout = ha_busy_polling_active() ? 0 : wait_time;
+@@ -194 +194 @@
+-		clock_update_local_date(wait_time, (global.tune.options & GTUNE_BUSY_POLLING) ? 1 : status);
++		clock_update_local_date(wait_time, ha_busy_polling_active() ? 1 : status);
+@@ -218 +218 @@
+-		if (generation == fdtab[fd].generation && fd_tgid(fd) != tgid) {
++		if (generation == HA_ATOMIC_LOAD(&fdtab[fd].generation) && fd_tgid(fd) != tgid) {
+@@ -225,2 +225,2 @@
+-			EV_SET(&tmpkev[0], fd,  EVFILT_READ, EV_DELETE, 0, 0, (void *)(uintptr_t)fdtab[fd].generation);
+-			EV_SET(&tmpkev[1], fd,  EVFILT_WRITE, EV_DELETE, 0, 0, (void *)(uintptr_t)fdtab[fd].generation);
++			EV_SET(&tmpkev[0], fd,  EVFILT_READ, EV_DELETE, 0, 0, (void *)(uintptr_t)HA_ATOMIC_LOAD(&fdtab[fd].generation));
++			EV_SET(&tmpkev[1], fd,  EVFILT_WRITE, EV_DELETE, 0, 0, (void *)(uintptr_t)HA_ATOMIC_LOAD(&fdtab[fd].generation));
+diff --git a/src/ev_poll.c b/src/ev_poll.c
+--- a/src/ev_poll.c
++++ b/src/ev_poll.c
+@@ -54 +54 @@
+-	en = fdtab[fd].state;
++	en = HA_ATOMIC_LOAD(&fdtab[fd].state);
+@@ -130 +130 @@
+-	for (old_fd = fd = update_list[tgid - 1].first; fd != -1; fd = fdtab[fd].update.next) {
++	for (old_fd = fd = HA_ATOMIC_LOAD(&update_list[tgid - 1].first); fd != -1; fd = HA_ATOMIC_LOAD(&fdtab[fd].update.next)) {
+@@ -139 +139 @@
+-		if (fdtab[fd].update_mask & ti->ltid_bit) {
++		if (_HA_ATOMIC_LOAD(&fdtab[fd].update_mask) & ti->ltid_bit) {
+diff --git a/src/fd.c b/src/fd.c
+--- a/src/fd.c
++++ b/src/fd.c
+@@ -117,0 +118,2 @@
++static unsigned char poller_wr_pipe_initialized[MAX_THREADS];
++static int poller_rd_pipe_by_thread[MAX_THREADS];
+@@ -137 +139 @@
+-	if (!_HA_ATOMIC_CAS(&fdtab[fd].update.next, &next, -2))
++	if (!HA_ATOMIC_CAS(&fdtab[fd].update.next, &next, -2))
+@@ -144 +146 @@
+-	last = list->last;
++	last = HA_ATOMIC_LOAD(&list->last);
+@@ -147 +149 @@
+-	fdtab[fd].update.prev = -2;
++	HA_ATOMIC_STORE(&fdtab[fd].update.prev, -2);
+@@ -153 +155 @@
+-		if (unlikely(!_HA_ATOMIC_CAS(&list->last, &old, new)))
++		if (unlikely(!HA_ATOMIC_CAS(&list->last, &old, new)))
+@@ -157 +159 @@
+-		list->first = fd;
++		HA_ATOMIC_STORE(&list->first, fd);
+@@ -163 +165 @@
+-		if (unlikely(!_HA_ATOMIC_CAS(&fdtab[last].update.next, &old, new)))
++		if (unlikely(!HA_ATOMIC_CAS(&fdtab[last].update.next, &old, new)))
+@@ -167 +169 @@
+-		list->last = fd;
++		HA_ATOMIC_STORE(&list->last, fd);
+@@ -173,2 +175,2 @@
+-	fdtab[fd].update.prev = last;
+-	fdtab[fd].update.next = -1;
++	HA_ATOMIC_STORE(&fdtab[fd].update.prev, last);
++	HA_ATOMIC_STORE(&fdtab[fd].update.next, -1);
+@@ -198 +200,2 @@
+-	cur_list.ent = *(volatile typeof(fdtab->update)*)&fdtab[fd].update;
++	cur_list.ent.next = HA_ATOMIC_LOAD(&fdtab[fd].update.next);
++	cur_list.ent.prev = HA_ATOMIC_LOAD(&fdtab[fd].update.prev);
+@@ -208 +211 @@
+-		 unlikely(!_HA_ATOMIC_CAS(((uint64_t *)&fdtab[fd].update), (uint64_t *)&cur_list.u64, next_list.u64))
++		 unlikely(!HA_ATOMIC_CAS(((uint64_t *)&fdtab[fd].update), (uint64_t *)&cur_list.u64, next_list.u64))
+@@ -210 +213 @@
+-		 unlikely(!_HA_ATOMIC_DWCAS(((long *)&fdtab[fd].update), (uint32_t *)&cur_list.u32, (const uint32_t *)&next_list.u32))
++		 unlikely(!HA_ATOMIC_DWCAS(((long *)&fdtab[fd].update), (uint32_t *)&cur_list.u32, (const uint32_t *)&next_list.u32))
+@@ -223 +226 @@
+-	if (unlikely(!_HA_ATOMIC_CAS(&fdtab[fd].update.next, &next, -2)))
++	if (unlikely(!HA_ATOMIC_CAS(&fdtab[fd].update.next, &next, -2)))
+@@ -229 +232 @@
+-	if (unlikely(!_HA_ATOMIC_CAS(&fdtab[fd].update.prev, &prev, -2)))
++	if (unlikely(!HA_ATOMIC_CAS(&fdtab[fd].update.prev, &prev, -2)))
+@@ -239 +242 @@
+-		if (unlikely(!_HA_ATOMIC_CAS(&fdtab[prev].update.next, &old, new))) {
++		if (unlikely(!HA_ATOMIC_CAS(&fdtab[prev].update.next, &old, new))) {
+@@ -244 +247 @@
+-				fdtab[fd].update.prev = prev;
++				HA_ATOMIC_STORE(&fdtab[fd].update.prev, prev);
+@@ -246 +249 @@
+-				fdtab[fd].update.next = next;
++				HA_ATOMIC_STORE(&fdtab[fd].update.next, next);
+@@ -256 +259 @@
+-		if (unlikely(!_HA_ATOMIC_CAS(&fdtab[next].update.prev, &old, new))) {
++		if (unlikely(!HA_ATOMIC_CAS(&fdtab[next].update.prev, &old, new))) {
+@@ -262 +265 @@
+-					fdtab[prev].update.next = fd;
++					HA_ATOMIC_STORE(&fdtab[prev].update.next, fd);
+@@ -265 +268 @@
+-				fdtab[fd].update.prev = prev;
++				HA_ATOMIC_STORE(&fdtab[fd].update.prev, prev);
+@@ -267 +270 @@
+-				fdtab[fd].update.next = next;
++				HA_ATOMIC_STORE(&fdtab[fd].update.next, next);
+@@ -274,2 +277,2 @@
+-	if (list->first == fd)
+-		list->first = next;
++	if (HA_ATOMIC_LOAD(&list->first) == fd)
++		HA_ATOMIC_STORE(&list->first, next);
+@@ -277,2 +280,2 @@
+-	last = list->last;
+-	while (unlikely(last == fd && (!_HA_ATOMIC_CAS(&list->last, &last, prev))))
++	last = HA_ATOMIC_LOAD(&list->last);
++	while (unlikely(last == fd && (!HA_ATOMIC_CAS(&list->last, &last, prev))))
+@@ -285 +288 @@
+-		fdtab[prev].update.next = next;
++		HA_ATOMIC_STORE(&fdtab[prev].update.next, next);
+@@ -288 +291 @@
+-		fdtab[next].update.prev = prev;
++		HA_ATOMIC_STORE(&fdtab[next].update.prev, prev);
+@@ -291 +294 @@
+-	fdtab[fd].update.next = -(next + 4);
++	HA_ATOMIC_STORE(&fdtab[fd].update.next, -(next + 4));
+@@ -309,2 +312,2 @@
+-	fd_disown = fdtab[fd].state & FD_DISOWN;
+-	if (fdtab[fd].state & FD_LINGER_RISK) {
++	fd_disown = HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_DISOWN;
++	if (HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_LINGER_RISK) {
+@@ -347 +350 @@
+-	fdtab[fd].state = 0;
++	HA_ATOMIC_STORE(&fdtab[fd].state, 0);
+@@ -353 +356 @@
+-	fdtab[fd].owner = NULL;
++	HA_ATOMIC_STORE(&fdtab[fd].owner, NULL);
+@@ -359 +362 @@
+-		fdtab[fd].generation++;
++		_HA_ATOMIC_INC(&fdtab[fd].generation);
+@@ -532 +535 @@
+-	if (fdtab[fd].owner != expected_owner)
++	if (HA_ATOMIC_LOAD(&fdtab[fd].owner) != expected_owner)
+@@ -739 +742 @@
+-	if ((fdtab[fd].state & FD_EV_ACTIVE_W) && (evts & FD_EV_SHUT_W))
++	if ((HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_EV_ACTIVE_W) && (evts & FD_EV_SHUT_W))
+@@ -763 +766 @@
+-	old = fdtab[fd].state;
++	old = HA_ATOMIC_LOAD(&fdtab[fd].state);
+@@ -772 +775 @@
+-			fdtab[fd].state = new;
++			HA_ATOMIC_STORE(&fdtab[fd].state, new);
+@@ -883 +886 @@
+-		if (!fdtab[fd].owner)
++		if (!HA_ATOMIC_LOAD(&fdtab[fd].owner))
+@@ -969 +972 @@
+-		if (unlikely(!(fdtab[fd].state & FD_INITIALIZED))) {
++		if (unlikely(!(HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_INITIALIZED))) {
+@@ -1152,0 +1156,2 @@
++	poller_rd_pipe_by_thread[tid] = poller_rd_pipe;
++	poller_wr_pipe_initialized[tid] = 1;
+@@ -1162 +1167,2 @@
+-		fd_delete(poller_rd_pipe);
++		/* Keep both ends open until every thread has joined. A late
++		 * peer wakeup must neither use a closed FD nor hit a broken pipe. */
+@@ -1164,2 +1169,0 @@
+-		fd_delete(poller_wr_pipe[tid]);
+-		poller_wr_pipe[tid] = -1;
+@@ -1244,0 +1249,14 @@
++
++	/* Thread-local update storage has already been freed. No worker
++	 * can access these descriptors now; close them before fdtab teardown. */
++	for (p = 0; p < MAX_THREADS; p++) {
++		if (poller_wr_pipe_initialized[p]) {
++			close(poller_wr_pipe[p]);
++			close(poller_rd_pipe_by_thread[p]);
++			poller_wr_pipe[p] = -1;
++			poller_rd_pipe_by_thread[p] = -1;
++			poller_wr_pipe_initialized[p] = 0;
++			_HA_ATOMIC_DEC(&ha_used_fds);
++			_HA_ATOMIC_DEC(&ha_used_fds);
++		}
++	}
+@@ -1324 +1342 @@
+-		if (fdtab[fd].owner) {
++		if (HA_ATOMIC_LOAD(&fdtab[fd].owner)) {
+diff --git a/src/filters.c b/src/filters.c
+--- a/src/filters.c
++++ b/src/filters.c
+@@ -714,0 +715,7 @@
++		/* A native local reply or abort may end analysis and replace
++		 * this channel. Do not visit stale offsets or another filter. */
++		if (!(msg->chn->analysers & ((msg->chn->flags & CF_ISRESP) ?
++		                            AN_RES_HTTP_XFER_BODY : AN_REQ_HTTP_XFER_BODY))) {
++			DBG_TRACE_LEAVE(STRM_EV_STRM_ANA|STRM_EV_HTTP_ANA|STRM_EV_FLT_ANA, s);
++			return 0;
++		}
+@@ -742,3 +749,5 @@
+-	htx->flags |= HTX_FL_ALTERED_PAYLOAD;
+-	if (msg->flags & HTTP_MSGF_XFER_LEN)
+-		htx->extra = 0;
++	if (htx != &htx_empty) {
++		htx->flags |= HTX_FL_ALTERED_PAYLOAD;
++		if (msg->flags & HTTP_MSGF_XFER_LEN)
++			htx->extra = 0;
++	}
+diff --git a/src/frontend.c b/src/frontend.c
+--- a/src/frontend.c
++++ b/src/frontend.c
+@@ -188 +188 @@
+-		count = actconn;
++		count = _HA_ATOMIC_LOAD(&actconn);
+diff --git a/src/h1.c b/src/h1.c
+--- a/src/h1.c
++++ b/src/h1.c
+@@ -21,0 +22 @@
++#include <haproxy/net_helper.h>
+@@ -552 +553 @@
+-			if (is_char4_outside(*(uint *)ptr, 0x24, 0x7e))
++			if (is_char4_outside(read_u32(ptr), 0x24, 0x7e))
+@@ -912 +913 @@
+-			if (is_char8_below_opt(*(ulong *)ptr, 0x0e))
++			if (is_char8_below_opt(read_u64(ptr), 0x0e))
+@@ -919 +920 @@
+-			if (is_char4_below_opt(*(uint *)ptr, 0x0e))
++			if (is_char4_below_opt(read_u32(ptr), 0x0e))
+diff --git a/src/haproxy.c b/src/haproxy.c
+--- a/src/haproxy.c
++++ b/src/haproxy.c
+@@ -223,0 +224 @@
++unsigned int busy_polling_disabled;
+@@ -1367,0 +1369 @@
++	busy_polling_disabled = 0;
+@@ -2895 +2897 @@
+-		if (signal_queue_len && tid == 0) {
++		if (HA_ATOMIC_LOAD(&signal_queue_len) && tid == 0) {
+@@ -2920 +2922 @@
+-			} else if (signal_queue_len && tid == 0) {
++			} else if (HA_ATOMIC_LOAD(&signal_queue_len) && tid == 0) {
+@@ -2932 +2934 @@
+-		if (!wake && !signal_queue_len) {
++		if (!wake && !HA_ATOMIC_LOAD(&signal_queue_len)) {
+@@ -2937 +2939 @@
+-				if (!(tg_ctx->stopping_threads & ti->ltid_bit)) {
++				if (!(_HA_ATOMIC_LOAD(&tg_ctx->stopping_threads) & ti->ltid_bit)) {
+@@ -2955,2 +2957,2 @@
+-			if ((jobs - unstoppable_jobs) == 0 &&
+-			    (_HA_ATOMIC_LOAD(&stopping_tgroup_mask) & all_tgroups_mask) == all_tgroups_mask) {
++			if ((_HA_ATOMIC_LOAD(&jobs) - _HA_ATOMIC_LOAD(&unstoppable_jobs)) == 0 &&
++			    (_HA_ATOMIC_LOAD(&stopping_tgroup_mask) & _HA_ATOMIC_LOAD(&all_tgroups_mask)) == _HA_ATOMIC_LOAD(&all_tgroups_mask)) {
+diff --git a/src/http.c b/src/http.c
+--- a/src/http.c
++++ b/src/http.c
+@@ -16,0 +17 @@
++#include <haproxy/net_helper.h>
+@@ -897 +898 @@
+-		unsigned int c = *(int *)s; // comma
++		unsigned int c = read_u32(s); // comma
+diff --git a/src/http_ana.c b/src/http_ana.c
+--- a/src/http_ana.c
++++ b/src/http_ana.c
+@@ -972,0 +973,6 @@
++		/* The callback may have generated a terminal local reply.
++		 * Its channel and HTX pointer must not be used again. */
++		if (!(req->analysers & an_bit)) {
++			DBG_TRACE_LEAVE(STRM_EV_STRM_ANA|STRM_EV_HTTP_ANA, s, txn);
++			return 0;
++		}
+@@ -974,0 +981 @@
++		htx = htxbuf(&req->buf);
+@@ -2157,0 +2165,6 @@
++		/* The callback may have generated a terminal local reply.
++		 * Its channel and HTX pointer must not be used again. */
++		if (!(res->analysers & an_bit)) {
++			DBG_TRACE_LEAVE(STRM_EV_STRM_ANA|STRM_EV_HTTP_ANA, s, txn);
++			return 0;
++		}
+@@ -2159,0 +2173 @@
++		htx = htxbuf(&res->buf);
+diff --git a/src/listener.c b/src/listener.c
+--- a/src/listener.c
++++ b/src/listener.c
+@@ -89 +89 @@
+-		ptr = *e;
++		ptr = HA_ATOMIC_LOAD(e);
+@@ -97 +97 @@
+-	*e = NULL;
++	HA_ATOMIC_STORE(e, NULL);
+@@ -133 +133 @@
+-	ring->entry[pos] = conn;
++	HA_ATOMIC_STORE(&ring->entry[pos], conn);
+@@ -249 +249 @@
+-	if (!l->bind_conf->maxconn || l->nbconn < l->bind_conf->maxconn) {
++	if (!l->bind_conf->maxconn || _HA_ATOMIC_LOAD(&l->nbconn) < l->bind_conf->maxconn) {
+@@ -340 +340 @@
+-		else if (!listener->bind_conf->maxconn || listener->nbconn < listener->bind_conf->maxconn) {
++		else if (!listener->bind_conf->maxconn || _HA_ATOMIC_LOAD(&listener->nbconn) < listener->bind_conf->maxconn) {
+@@ -602 +602 @@
+-	if (l->bind_conf->maxconn && l->nbconn >= l->bind_conf->maxconn) {
++	if (l->bind_conf->maxconn && _HA_ATOMIC_LOAD(&l->nbconn) >= l->bind_conf->maxconn) {
+@@ -1121 +1121 @@
+-			count = l->nbconn;
++			count = _HA_ATOMIC_LOAD(&l->nbconn);
+@@ -1135 +1135 @@
+-				count = p->feconn;
++				count = _HA_ATOMIC_LOAD(&p->feconn);
+@@ -1566 +1566 @@
+-	if ((l->state == LI_FULL && (!l->bind_conf->maxconn || l->nbconn < l->bind_conf->maxconn)) ||
++	if ((l->state == LI_FULL && (!l->bind_conf->maxconn || _HA_ATOMIC_LOAD(&l->nbconn) < l->bind_conf->maxconn)) ||
+@@ -1568 +1568 @@
+-	     ((!p || p->feconn < p->maxconn) && (actconn < global.maxconn) &&
++	     ((!p || _HA_ATOMIC_LOAD(&p->feconn) < p->maxconn) && (_HA_ATOMIC_LOAD(&actconn) < global.maxconn) &&
+@@ -1694 +1694 @@
+-	if (unlikely(actconn >= global.maxconn))
++	if (unlikely(_HA_ATOMIC_LOAD(&actconn) >= global.maxconn))
+@@ -2103 +2103 @@
+-	smp->data.u.sint = smp->sess->listener->nbconn;
++	smp->data.u.sint = _HA_ATOMIC_LOAD(&smp->sess->listener->nbconn);
+diff --git a/src/mworker.c b/src/mworker.c
+--- a/src/mworker.c
++++ b/src/mworker.c
+@@ -752,0 +753,3 @@
++	if (tid != 0)
++		return 1;
++
+@@ -754,3 +756,0 @@
+-		return 1;
+-
+-	if (tid != 0)
+@@ -1276 +1276 @@
+-	global.tune.options &= ~GTUNE_BUSY_POLLING;
++	HA_ATOMIC_STORE(&busy_polling_disabled, 1);
+diff --git a/src/proto_quic.c b/src/proto_quic.c
+--- a/src/proto_quic.c
++++ b/src/proto_quic.c
+@@ -716 +716 @@
+-static int quic_deallocate_dghdlrs(void)
++static void quic_deallocate_dghdlrs(void)
+@@ -726 +726 @@
+-	return 1;
++	return;
+diff --git a/src/proxy.c b/src/proxy.c
+--- a/src/proxy.c
++++ b/src/proxy.c
+@@ -2374 +2374 @@
+-	global.tune.options &= ~GTUNE_BUSY_POLLING;
++	HA_ATOMIC_STORE(&busy_polling_disabled, 1);
+diff --git a/src/quic_cid.c b/src/quic_cid.c
+--- a/src/quic_cid.c
++++ b/src/quic_cid.c
+@@ -467 +467 @@
+-static int quic_deallocate_global_cid_tree(void)
++static void quic_deallocate_global_cid_tree(void)
+@@ -470 +470 @@
+-	return 1;
++	return;
+diff --git a/src/quic_sock.c b/src/quic_sock.c
+--- a/src/quic_sock.c
++++ b/src/quic_sock.c
+@@ -1300 +1300 @@
+-static int quic_deallocate_accept_queues(void)
++static void quic_deallocate_accept_queues(void)
+@@ -1310 +1310 @@
+-	return 1;
++	return;
+diff --git a/src/server.c b/src/server.c
+--- a/src/server.c
++++ b/src/server.c
+@@ -2745 +2745 @@
+-	if (src == &srv->proxy->defsrv && src->use_ssl == 1)
++	if (srv->proxy && src == &srv->proxy->defsrv && src->use_ssl == 1)
+@@ -7373 +7373 @@
+-	    ha_used_fds < global.tune.pool_high_count &&
++	    HA_ATOMIC_LOAD(&ha_used_fds) < global.tune.pool_high_count &&
+@@ -7377 +7377 @@
+-	     (ha_used_fds < global.tune.pool_low_count &&
++	     (HA_ATOMIC_LOAD(&ha_used_fds) < global.tune.pool_low_count &&
+diff --git a/src/signal.c b/src/signal.c
+--- a/src/signal.c
++++ b/src/signal.c
+@@ -12,0 +13 @@
++#include <errno.h>
+@@ -40,0 +42 @@
++	int queued, saved_errno = errno;
+@@ -48,0 +51 @@
++		errno = saved_errno;
+@@ -54,2 +57,5 @@
+-		if (signal_queue_len < MAX_SIGNAL)
+-			signal_queue[signal_queue_len++] = sig;
++		queued = HA_ATOMIC_LOAD(&signal_queue_len);
++		if (queued < MAX_SIGNAL) {
++			signal_queue[queued] = sig;
++			HA_ATOMIC_STORE(&signal_queue_len, queued + 1);
++		}
+@@ -66,0 +73 @@
++	errno = saved_errno;
+@@ -89 +96 @@
+-	for (cur_pos = 0; cur_pos < signal_queue_len; cur_pos++) {
++	for (cur_pos = 0; cur_pos < HA_ATOMIC_LOAD(&signal_queue_len); cur_pos++) {
+@@ -103 +110 @@
+-	signal_queue_len = 0;
++	HA_ATOMIC_STORE(&signal_queue_len, 0);
+@@ -121 +128 @@
+-	signal_queue_len = 0;
++	HA_ATOMIC_STORE(&signal_queue_len, 0);
+diff --git a/src/sock.c b/src/sock.c
+--- a/src/sock.c
++++ b/src/sock.c
+@@ -140 +140 @@
+-		if (fdtab[l->rx.fd].state & (FD_POLL_HUP|FD_POLL_ERR)) {
++		if (HA_ATOMIC_LOAD(&fdtab[l->rx.fd].state) & (FD_POLL_HUP|FD_POLL_ERR)) {
+@@ -942 +942 @@
+-	if (!fd_send_ready(fd) && !(fdtab[fd].state & (FD_POLL_ERR|FD_POLL_HUP)))
++	if (!fd_send_ready(fd) && !(HA_ATOMIC_LOAD(&fdtab[fd].state) & (FD_POLL_ERR|FD_POLL_HUP)))
+@@ -958 +958 @@
+-		if ((fdtab[fd].state & (FD_POLL_IN|FD_POLL_ERR|FD_POLL_HUP)) == FD_POLL_IN)
++		if ((HA_ATOMIC_LOAD(&fdtab[fd].state) & (FD_POLL_IN|FD_POLL_ERR|FD_POLL_HUP)) == FD_POLL_IN)
+@@ -960 +960 @@
+-		if ((fdtab[fd].state & (FD_POLL_OUT|FD_POLL_ERR|FD_POLL_HUP)) == FD_POLL_OUT)
++		if ((HA_ATOMIC_LOAD(&fdtab[fd].state) & (FD_POLL_OUT|FD_POLL_ERR|FD_POLL_HUP)) == FD_POLL_OUT)
+@@ -962 +962 @@
+-		if (!(fdtab[fd].state & (FD_POLL_ERR|FD_POLL_HUP)))
++		if (!(HA_ATOMIC_LOAD(&fdtab[fd].state) & (FD_POLL_ERR|FD_POLL_HUP)))
+@@ -984 +984 @@
+-		if (unlikely((fdtab[fd].state & (FD_POLL_HUP|FD_POLL_ERR)) == FD_POLL_HUP)) {
++		if (unlikely((HA_ATOMIC_LOAD(&fdtab[fd].state) & (FD_POLL_HUP|FD_POLL_ERR)) == FD_POLL_HUP)) {
+@@ -986 +986 @@
+-			fdtab[fd].state &= ~FD_POLL_HUP;
++			HA_ATOMIC_AND(&fdtab[fd].state, ~FD_POLL_HUP);
+@@ -1038 +1038 @@
+-	if (fdtab[fd].state & FD_POLL_ERR) {
++	if (HA_ATOMIC_LOAD(&fdtab[fd].state) & FD_POLL_ERR) {
+@@ -1156 +1156 @@
+-	if (fdtab[fd].state & (FD_POLL_ERR|FD_POLL_HUP))
++	if (HA_ATOMIC_LOAD(&fdtab[fd].state) & (FD_POLL_ERR|FD_POLL_HUP))
+diff --git a/src/ssl_sock.c b/src/ssl_sock.c
+--- a/src/ssl_sock.c
++++ b/src/ssl_sock.c
+@@ -5361 +5361 @@
+-		count = global.sslconns;
++		count = HA_ATOMIC_LOAD(&global.sslconns);
+diff --git a/src/stats.c b/src/stats.c
+--- a/src/stats.c
++++ b/src/stats.c
+@@ -814 +814 @@
+-	line[ST_I_INF_BUSY_POLLING]                   = mkf_u32(0, !!(global.tune.options & GTUNE_BUSY_POLLING));
++	line[ST_I_INF_BUSY_POLLING]                   = mkf_u32(0, !!ha_busy_polling_active());
+diff --git a/src/stream.c b/src/stream.c
+--- a/src/stream.c
++++ b/src/stream.c
+@@ -2720 +2720 @@
+-			srv->counters.p.http.cum_req : srv->counters.cum_lbconn) > TIME_STATS_SAMPLES) ? TIME_STATS_SAMPLES : 0;
++			HA_ATOMIC_LOAD(&srv->counters.p.http.cum_req) : HA_ATOMIC_LOAD(&srv->counters.cum_lbconn)) > TIME_STATS_SAMPLES) ? TIME_STATS_SAMPLES : 0;
+@@ -2731 +2731 @@
+-		s->be->be_counters.p.http.cum_req : s->be->be_counters.cum_lbconn) > TIME_STATS_SAMPLES) ? TIME_STATS_SAMPLES : 0;
++		HA_ATOMIC_LOAD(&s->be->be_counters.p.http.cum_req) : HA_ATOMIC_LOAD(&s->be->be_counters.cum_lbconn)) > TIME_STATS_SAMPLES) ? TIME_STATS_SAMPLES : 0;
+diff --git a/src/task.c b/src/task.c
+--- a/src/task.c
++++ b/src/task.c
+@@ -581 +581 @@
+-		if (th_ctx->sched_wake_date || (t->state & TASK_F_WANTS_TIME)) {
++		if (th_ctx->sched_wake_date || (HA_ATOMIC_LOAD(&t->state) & TASK_F_WANTS_TIME)) {
+@@ -744 +744 @@
+-	if (max_processed < th_ctx->rq_total && th_ctx->rq_total <= 2*max_processed) {
++	if (max_processed < _HA_ATOMIC_LOAD(&th_ctx->rq_total) && _HA_ATOMIC_LOAD(&th_ctx->rq_total) <= 2*max_processed) {
+@@ -748 +748 @@
+-		max_processed = th_ctx->rq_total / 2;
++		max_processed = _HA_ATOMIC_LOAD(&th_ctx->rq_total) / 2;
+@@ -808 +808 @@
+-			budget = 1 + tt->rq_total / 1024;
++			budget = 1 + _HA_ATOMIC_LOAD(&tt->rq_total) / 1024;
+@@ -810 +810 @@
+-			budget = 1 + tt->rq_total / 128;
++			budget = 1 + _HA_ATOMIC_LOAD(&tt->rq_total) / 128;
+diff --git a/src/tools.c b/src/tools.c
+--- a/src/tools.c
++++ b/src/tools.c
+@@ -5147,0 +5148,2 @@
++	if (!ptr)
++		return 0;
+@@ -6819 +6821 @@
+-							args[arg] = out + arg_start;
++							args[arg] = out && arg_start < outmax ? out + arg_start : NULL;
+@@ -6860 +6862 @@
+-				args[arg] = out + arg_start;
++				args[arg] = out && arg_start < outmax ? out + arg_start : NULL;
+@@ -6905 +6907 @@
+-		args[arg++] = out + outpos - 1;
++		args[arg++] = out && outpos && outpos <= outmax ? out + outpos - 1 : NULL;
+diff --git a/src/wdt.c b/src/wdt.c
+--- a/src/wdt.c
++++ b/src/wdt.c
+@@ -70,0 +71 @@
++	int saved_errno = errno;
+@@ -139,0 +141 @@
++		errno = saved_errno;
+@@ -205,0 +208 @@
++	errno = saved_errno;

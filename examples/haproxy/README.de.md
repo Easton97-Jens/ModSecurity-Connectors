@@ -27,6 +27,26 @@ Inspektionslimits und Limitaktionen gehören in Engine-Regeln. Syntax,
 Defaults und routenspezifische Einstellungen stehen in der generierten
 [Konfigurationsreferenz](configuration-reference.de.md).
 
+Für natives `safe`, `strict` und `all` das konfigurierte `request-spool-dir`
+vor dem Start anlegen: absolutes Verzeichnis auf einem Linux-Dateisystem mit
+`O_TMPFILE`, Eigentümer entsprechend dem HAProxy-Worker, für diesen beschreibbar
+und Modus `0700`. Vor diesem Beispiel Benutzer, Gruppe und Pfad anpassen:
+
+~~~sh
+install -d -o haproxy -g haproxy -m 0700 /var/lib/haproxy/modsecurity-spool
+~~~
+
+Der Host fixiert das Verzeichnis und verwendet anonyme `0600`-Replaydateien.
+Gepufferte Requests geben Header und Body erst nach P2-Allow zum Upstream frei;
+ein voller HTX-Kanal wird in die Datei entleert und gilt nicht als Bodygrößenfehler.
+`request-spool-limit` beträgt standardmäßig 67108864 Bytes je Request und erlaubt
+1..1073741824 Bytes. Ein ausgeschöpftes separates Speicherbudget liefert 413;
+echte IO-Fehler bleiben Fehler. Native Engine-Limits getrennt konfigurieren.
+Aktive Uploads, Dateideskriptoren und Dateisystem-Quotas einplanen; es gibt keine
+gemeinsame Reservierung, und synchrone Datenträger-IO kann einen Worker anhalten.
+Bei Chroot oder geänderter Worker-Identität die echte Dateierstellung mit dieser
+Identität prüfen. Streaming- und SPOP-Routen erhalten diese direkte Sperre nicht.
+
 ## Profile
 
 ### DetectionOnly-Profil
@@ -51,15 +71,20 @@ die Engine-Auswertung über `SecRuleEngine Off`.
 | P3 | Response-Header an Engine | HTX-Companion beansprucht opaken MRC1-Handle über private UDS |
 | P4 | Response-Chunks und EOS an Engine | HTX-Companion sendet begrenzte Chunks und genau ein EOS |
 
-Safe zeichnet eine späte P4-Entscheidung nach Response-Ausgabebeginn als
-log-only auf. Die SPOE-Request-Route behält ihre Host-Buffering- und Frame-Limits.
+Safe protokolliert jede gültige P4-Regelintervention ausschließlich, auch bei
+kleinen, leeren und Header-only-Antworten. Native Fehler und Body-Limits bleiben
+Fehler. Die SPOE-Request-Route behält ihre Host-Buffering- und Frame-Limits.
 
 ## Strict-Profilgrenze <a id="strict-profilgrenze"></a>
 
-Der Parser akzeptiert `phase4-mode strict`. Der aktuelle Hostpfad zeichnet
-eine Post-Commit-Abbruchanforderung als `not_attempted` auf, wenn der Abbruch
-nicht sicher ausführbar ist. Client-sichtbares Verhalten für den gewählten
-Host und das Profil validieren.
+Direktes `phase4-mode strict` hält einen terminalen Antwortrest von 8192 Bytes
+außerhalb HTX und den Antwortabschluss bis P4 zurück. Deny bricht den betroffenen
+Stream ab: HTTP/1.1 muss die Verbindung schließen, HTTP/2 diesen Stream resetten
+und unabhängige Streams erhalten. Bereits ausgelieferte Bytes sind nicht
+rückholbar. Native Reset-Codes können Clients zu Wiederholungen veranlassen;
+ein Abbruch garantiert keine einmalige Verarbeitung in der Anwendung.
+Transport und Profil einzeln prüfen; diese Steuerung qualifiziert weder HTTP/3,
+SSE, gRPC noch den SPOP-Response-Companion.
 
 ## SPOE/SPOP-Response-Companion-Lösung
 
@@ -116,3 +141,9 @@ Den tatsächlichen installierten Konfigurationspfad wählen. Runtime-Enforcement
 benötigt profilspezifische Traffic-Evidenz. Siehe den
 [HAProxy-Connector-Leitfaden](../../connectors/haproxy/README.de.md) und
 [Beispielindex](../README.de.md).
+
+`haproxy -c` prüft die Syntax, führt aber den Lifecycle-Startcallback des Filters
+nicht aus. Spool-Verzeichnisrechte und Unterstützung anonymer Dateien werden
+beim tatsächlichen Start des gepatchten Prozesses geprüft. Vor der Weiterleitung
+von Traffic den Start und Worker-Dateizugriff im vorgesehenen Dienst-/Chroot-
+Kontext überprüfen.
