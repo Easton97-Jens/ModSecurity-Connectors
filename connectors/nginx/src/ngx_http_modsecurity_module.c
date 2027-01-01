@@ -440,7 +440,7 @@ ngx_http_modsecurity_process_redirect_intervention(ngx_http_request_t *r,
     const u_char *redirect_url;
     u_char location_name[] = "Location";
 
-    if (r->header_sent) {
+    if (ngx_http_modsecurity_response_started(r)) {
         dd("Headers are already sent. Cannot perform the redirection at this point.");
         return -1;
     }
@@ -590,7 +590,7 @@ ngx_http_modsecurity_process_status_intervention(ngx_http_request_t *r,
         ctx->logged = 1;
     }
 
-    if (r->header_sent) {
+    if (ngx_http_modsecurity_response_started(r)) {
         dd("Headers are already sent. Cannot perform the redirection at this point.");
         return -1;
     }
@@ -1014,6 +1014,46 @@ ngx_http_modsecurity_cleanup(void *data)
 }
 
 
+/* A variable in the identifier can run a regex of its own, for instance a map
+ * with regex keys. NGINX keeps one capture vector for each request, so save
+ * the captures of the location and restore them for a later $1. */
+static ngx_int_t
+ngx_http_modsecurity_evaluate_transaction_id(ngx_http_request_t *r,
+    ngx_http_complex_value_t *id, ngx_str_t *value)
+{
+#if (NGX_PCRE)
+    const ngx_http_core_main_conf_t *cmcf;
+    int *captures = r->captures;
+    u_char *captures_data = r->captures_data;
+    ngx_uint_t ncaptures = r->ncaptures;
+#if defined(nginx_version) && nginx_version >= 1015008
+    ngx_uint_t realloc_captures = r->realloc_captures;
+#endif
+    ngx_int_t rc;
+
+    if (captures != NULL && ncaptures > 0U) {
+        /* A regex writes into the vector in place. The copy has the full
+         * size because later regexes of the request write into it. */
+        cmcf = ngx_http_get_module_main_conf(r, ngx_http_core_module);
+        captures = ngx_palloc(r->pool, cmcf->ncaptures * sizeof(int));
+        if (captures == NULL) {
+            return NGX_ERROR;
+        }
+        ngx_memcpy(captures, r->captures, ncaptures * sizeof(int));
+    }
+    rc = ngx_http_complex_value(r, id, value);
+    r->captures = captures;
+    r->captures_data = captures_data;
+    r->ncaptures = ncaptures;
+#if defined(nginx_version) && nginx_version >= 1015008
+    r->realloc_captures = realloc_captures ? 1 : 0;
+#endif
+    return rc;
+#else
+    return ngx_http_complex_value(r, id, value);
+#endif
+}
+
 ngx_http_modsecurity_ctx_t *
 ngx_http_modsecurity_create_ctx(ngx_http_request_t *r)
 {
@@ -1045,7 +1085,8 @@ ngx_http_modsecurity_create_ctx(ngx_http_request_t *r)
     dd("creating transaction with the following rules: '%p' -- ms: '%p'", mcf->rules_set, mmcf->modsec);
 
     if (mcf->transaction_id) {
-        if (ngx_http_complex_value(r, mcf->transaction_id, &s) != NGX_OK) {
+        if (ngx_http_modsecurity_evaluate_transaction_id(r,
+                mcf->transaction_id, &s) != NGX_OK) {
             return NULL;
         }
     } else {
@@ -1189,7 +1230,10 @@ ngx_http_modsecurity_is_block_error_page(const ngx_http_request_t *r,
     if (!r->internal || ctx->r != r || !ctx->intervention_triggered ||
         ctx->contract.error_class != MSCONNECTOR_TRANSACTION_ERROR_NONE ||
         ctx->error_page.target.len == 0U ||
-        ctx->error_page.response_status != (ngx_int_t)r->err_status ||
+        /* A header filter can replace the error page with a page of its own,
+         * such as a 412. That changes the status and clears r->ctx. */
+        (!r->filter_finalize &&
+         ctx->error_page.response_status != (ngx_int_t)r->err_status) ||
         ctx->error_page.status != ctx->last_intervention_status ||
         (ctx->contract.engine_decision != MSCONNECTOR_TRANSACTION_DECISION_BLOCK &&
          ctx->contract.engine_decision != MSCONNECTOR_TRANSACTION_DECISION_RATE_LIMIT)) {
@@ -1279,6 +1323,55 @@ ngx_http_modsecurity_get_module_ctx(ngx_http_request_t *r)
         }
     }
     return NULL;
+}
+
+/* The transaction that ended this request, in whatever location that was. */
+ngx_http_modsecurity_ctx_t *
+ngx_http_modsecurity_get_ended_ctx(ngx_http_request_t *r)
+{
+    ngx_http_modsecurity_ctx_t *ctx;
+
+    if (r == NULL || r->pool == NULL) {
+        return NULL;
+    }
+    for (ngx_pool_cleanup_t *cln = r->pool->cleanup; cln; cln = cln->next) {
+        if (cln->handler != &ngx_http_modsecurity_cleanup || cln->data == NULL) {
+            continue;
+        }
+        ctx = cln->data;
+        if (ctx->r == r && ctx->ended_status > 0) {
+            return ctx;
+        }
+    }
+    return NULL;
+}
+
+/* Forget the cached values of the request body variables after the body of an
+ * ended request was dropped, so that an error page gets neither the body nor
+ * its length. Only a variable that the configuration uses is indexed. */
+void
+ngx_http_modsecurity_flush_body_variables(ngx_http_request_t *r)
+{
+    static const ngx_str_t names[] = {
+        ngx_string("content_length"),
+        ngx_string("request_body"),
+        ngx_string("request_body_file")
+    };
+    const ngx_http_core_main_conf_t *cmcf =
+        ngx_http_get_module_main_conf(r, ngx_http_core_module);
+    const ngx_http_variable_t *variables = cmcf->variables.elts;
+
+    for (ngx_uint_t index = 0; index < cmcf->variables.nelts; index++) {
+        for (size_t k = 0; k < sizeof(names) / sizeof(names[0]); k++) {
+            if (variables[index].name.len == names[k].len &&
+                ngx_strncmp(variables[index].name.data, names[k].data,
+                    names[k].len) == 0) {
+                r->variables[index].valid = 0;
+                r->variables[index].not_found = 0;
+                break;
+            }
+        }
+    }
 }
 
 ngx_int_t
@@ -1525,6 +1618,9 @@ ngx_conf_set_common_flag_slot(ngx_conf_t *cf, ngx_command_t *cmd, void *conf)
     }
     if (cmd->offset == offsetof(ngx_http_modsecurity_conf_t, enable)) {
         mcf->common_config.enable = parsed;
+        if (cf->cmd_type == NGX_HTTP_LOC_CONF) {
+            mcf->enable_in_location = 1;
+        }
     } else if (cmd->offset == offsetof(ngx_http_modsecurity_conf_t, use_error_log)) {
         mcf->common_config.use_error_log = parsed;
     }
@@ -1677,6 +1773,7 @@ static ngx_int_t
 ngx_http_modsecurity_init(ngx_conf_t *cf)
 {
     ngx_http_handler_pt *h_access;
+    ngx_http_handler_pt *h_rewrite;
     ngx_http_handler_pt *h_log;
     ngx_http_core_main_conf_t *cmcf;
     ngx_int_t rc = 0;
@@ -1701,6 +1798,15 @@ ngx_http_modsecurity_init(ngx_conf_t *cf)
         return NGX_ERROR;
     }
     *h_access = ngx_http_modsecurity_access_handler;
+
+    /* Filter modules follow ngx_http_rewrite_module, and NGINX runs the
+     * handlers of a phase in reverse order: the mark is set before a
+     * "rewrite", "if" or "return" of the named location runs. */
+    h_rewrite = ngx_array_push(&cmcf->phases[NGX_HTTP_REWRITE_PHASE].handlers);
+    if (h_rewrite == NULL) {
+        return NGX_ERROR;
+    }
+    *h_rewrite = ngx_http_modsecurity_rewrite_handler;
 
 #if defined(nginx_version) && nginx_version >= 1013004
     /* Another access module can complete satisfy-any before our handler runs. */
@@ -1827,6 +1933,7 @@ ngx_http_modsecurity_create_conf(ngx_conf_t *cf)
 
     msconnector_config_init(&conf->common_config);
     conf->enable = NGX_CONF_UNSET;
+    conf->enable_in_location = NGX_CONF_UNSET;
     conf->rules_set = msc_create_rules_set();
     conf->rules_identity = conf;
     conf->pool = cf->pool;
@@ -1890,6 +1997,7 @@ ngx_http_modsecurity_merge_conf(ngx_conf_t *cf, void *parent, void *child)
     }
 
     ngx_conf_merge_value(c->enable, p->enable, c->common_config.enable);
+    ngx_conf_merge_value(c->enable_in_location, p->enable_in_location, 0);
     ngx_conf_merge_ptr_value(c->transaction_id, p->transaction_id, NULL);
     ngx_conf_merge_value(c->use_error_log, p->use_error_log, c->common_config.use_error_log);
     ngx_conf_merge_uint_value(c->early_hints, p->early_hints,

@@ -67,6 +67,15 @@ zu prüfen. Ein allgemeiner interner Redirect oder das Flag `error_page` erteilt
 keine Ausnahme. Die ursprüngliche native Audit-Transaktion behält ihren
 Blockstatus, auch wenn die konfigurierte Seite den Client-Status ändert.
 
+Eine Anfrage, die der Connector beendet hat, wird von keiner anderen Location
+erneut bedient. In einer benannten `error_page`-Location und in einem
+`post_action` wird sie mit demselben Status wieder beendet, auch wenn die
+Location `modsecurity off` nur vom Server erbt oder die Anfrage mit `rewrite`,
+`if` oder `try_files` weiterleitet. Nur `modsecurity off` in der Location selbst
+oder in einer umschließenden Location bedient sie. Ein `return` in der benannten
+Location antwortet weiterhin. Ein `error_page` mit einer URI liefert die Seite,
+aber ohne den Request-Body. Das entspricht ModSecurity-nginx 1.0.6.
+
 Nach dem Response-Commit liefert `safe` bei einer späten Phase-4-Regelintervention
 die Antwort mit unverändertem sichtbarem Status weiter. Fehler ausschließlich
 bei optionaler Event-Serialisierung, Event-Metadaten-Allokation, Write oder
